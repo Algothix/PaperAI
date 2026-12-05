@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mistake Notebook & Revision — Paper AI</title>
+  <meta name="description" content="Review wrong answers from JEE, NEET and MHT-CET tests, tag mistakes, and master weak topics with spaced repetition." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true,
+        packages: { '[+]': ['ams', 'textmacros'] }
+      },
+      loader: { load: ['[tex]/ams', '[tex]/textmacros'] },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        ignoreHtmlClass: 'tex2jax_ignore',
+        processHtmlClass: 'tex2jax_process'
+      },
+      svg: { fontCache: 'global', scale: 1.0 }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script src="https://unpkg.com/smiles-drawer@2.0.1/dist/smiles-drawer.min.js" defer></script>
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-5xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Signed-out banner -->
+    <section id="signedOutState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto">
+      <div id="signedOutMascot" class="flex justify-center mb-md"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">SPACED REPETITION &amp; ERROR LOG</span>
+      <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-ink mt-xs">Sign in to open your Mistake Notebook</h1>
+      <p class="font-body text-body-md text-graphite mt-sm mb-lg">
+        Every wrong question from your JEE, NEET, and MHT-CET tests is automatically saved here with spaced-repetition intervals and mistake tags.
+      </p>
+      <button id="signInMainBtn" type="button" class="paper-btn-primary">
+        <span>Sign in with Google</span>
+      </button>
+    </section>
+
+    <!-- Main authenticated workspace -->
+    <div id="notebookWorkspace" class="hidden space-y-xl">
+
+      <!-- Page Header + KPI Summary -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-lg border-b-2 border-ink pb-lg">
+        <div>
+          <span class="font-label text-label-md text-examred uppercase tracking-widest">MISTAKE NOTEBOOK &amp; SRS</span>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink mt-1">Revise What Cost You Marks</h1>
+          <p class="font-body text-body-md text-graphite mt-1 max-w-2xl">
+            Tag why each error happened, add recall notes, and run active-recall cards before they fade.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-4 border-2 border-ink bg-white paper-stamp-shadow text-center shrink-0">
+          <div class="px-md py-sm border-r border-gridline">
+            <span id="statDue" class="font-display text-headline-md text-examred font-bold tabular-nums block">0</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Due Now</span>
+          </div>
+          <div class="px-md py-sm border-r border-gridline">
+            <span id="statUnresolved" class="font-display text-headline-md text-ink font-bold tabular-nums block">0</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Open</span>
+          </div>
+          <div class="px-md py-sm border-r border-gridline">
+            <span id="statMastered" class="font-display text-headline-md text-emerald font-bold tabular-nums block">0</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Mastered</span>
+          </div>
+          <div class="px-md py-sm">
+            <span id="statTotal" class="font-display text-headline-md text-jeeblue font-bold tabular-nums block">0</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Saved</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-md">
+        <div class="inline-flex border-2 border-ink bg-white" role="tablist" aria-label="Notebook views">
+          <button id="tabNotebookBtn" type="button" role="tab" aria-selected="true"
+            class="px-lg py-sm font-label text-label-md uppercase font-bold bg-ink text-paper border-r-2 border-ink cursor-pointer inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+            <span>Mistake Notebook</span>
+          </button>
+          <button id="tabRevisionBtn" type="button" role="tab" aria-selected="false"
+            class="px-lg py-sm font-label text-label-md uppercase font-bold bg-white text-ink hover:bg-paper cursor-pointer inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">style</span>
+            <span>Revision Queue</span>
+            <span id="tabDueBadge" class="px-1.5 py-0.5 bg-examred text-paper text-[10px] font-bold tabular-nums">0</span>
+          </button>
+        </div>
+
+        <div id="notebookActionsBar" class="flex flex-wrap items-center gap-sm">
+          <span id="notebookExportMount"></span>
+          <button id="aiTagBtn" type="button" class="paper-btn-secondary py-2 px-3 text-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span id="aiTagBtnText">AI Auto-Tag Mistakes</span>
+          </button>
+          <button id="startRevisionQuickBtn" type="button" class="paper-btn-primary py-2 px-4 text-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+            <span>Start Revision</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading indicator -->
+      <div id="loadingBox" class="bg-white border-2 border-ink p-xl text-center font-label text-label-md text-pencil">
+        Loading your saved mistakes (max 100 recent)...
+      </div>
+
+      <!-- TAB 1: MISTAKE NOTEBOOK -->
+      <section id="notebookPanel" class="space-y-lg hidden">
+        <div id="notebookExportStatus" class="hidden"></div>
+        <!-- Filters -->
+        <div class="bg-white border-2 border-ink p-md paper-card-shadow grid grid-cols-2 sm:grid-cols-4 gap-sm">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Exam</span>
+            <select id="filterExam" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+              <option value="all">All Exams</option>
+              <option value="jee">JEE Main &amp; Adv</option>
+              <option value="neet">NEET UG</option>
+              <option value="mhtcet">MHT-CET</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Subject</span>
+            <select id="filterSubject" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+              <option value="all">All Subjects</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Mistake Tag</span>
+            <select id="filterTag" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+              <option value="all">All Tags</option>
+              <option value="concept">Concept Gap</option>
+              <option value="calculation">Calculation Error</option>
+              <option value="silly">Silly / Rushed</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Status</span>
+            <select id="filterStatus" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+              <option value="unresolved" selected>Unresolved</option>
+              <option value="due">Due Now</option>
+              <option value="resolved">Mastered / Resolved</option>
+              <option value="all">All Cards</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="notebookEmptyState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+          <div id="emptyMascot" class="flex justify-center"></div>
+          <h2 class="font-display text-headline-md text-ink">No matching mistakes here</h2>
+          <p class="font-body text-body-md text-graphite max-w-md mx-auto">
+            Complete a mock test or adjust your filters above. Every wrong question you score automatically lands here for targeted revision.
+          </p>
+          <a href="practice.html" class="paper-btn-primary">Practise a New Paper</a>
+        </div>
+
+        <div id="mistakesList" class="space-y-lg"></div>
+      </section>
+
+      <!-- TAB 2: REVISION QUEUE (SPACED REPETITION) -->
+      <section id="revisionPanel" class="hidden space-y-lg">
+
+        <!-- No cards due state -->
+        <div id="revisionEmptyBox" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+          <div id="revisionEmptyMascot" class="flex justify-center"></div>
+          <span class="font-label text-label-md text-emerald uppercase tracking-widest">QUEUE CLEAR</span>
+          <h2 class="font-display text-headline-lg text-ink">All due cards reviewed!</h2>
+          <p id="revisionEmptyText" class="font-body text-body-md text-graphite"></p>
+          <div class="flex flex-wrap items-center justify-center gap-sm pt-xs">
+            <button id="practiceAheadBtn" type="button" class="paper-btn-primary hidden">Practise Upcoming Cards</button>
+            <button id="backToNotebookFromEmptyBtn" type="button" class="paper-btn-secondary">Browse Mistake Notebook</button>
+          </div>
+        </div>
+
+        <!-- Active Flashcard View -->
+        <div id="revisionCardView" class="hidden max-w-2xl mx-auto space-y-md">
+          <div class="bg-paper border-2 border-ink px-lg py-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <button id="exitRevisionBtn" type="button" class="font-label text-label-md text-ink uppercase inline-flex items-center gap-xs hover:text-examred cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                <span id="revProgressLabel">Revise, 1 of 1</span>
+              </button>
+              <span id="revBoxChip" class="px-sm py-xs border border-ink bg-white font-label text-label-md text-ink uppercase">BOX 0</span>
+            </div>
+            <div class="w-full h-2.5 bg-white border border-ink">
+              <div id="revProgressBar" class="h-full bg-emerald transition-all duration-200" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <article class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-lg">
+            <div class="flex flex-wrap items-center justify-between gap-xs">
+              <div class="flex flex-wrap items-center gap-xs">
+                <span id="revExamChip" class="font-label text-[10px] border border-jeeblue text-jeeblue px-2 py-0.5 uppercase">JEE</span>
+                <span id="revSubjectTopic" class="font-label text-xs text-pencil"></span>
+              </div>
+              <span id="revTagChip" class="font-label text-[10px] border border-gridline px-2 py-0.5 uppercase"></span>
+            </div>
+
+            <div id="revQuestionText" class="font-body text-body-lg text-ink leading-relaxed"></div>
+
+            <div id="revOptionsGrid" class="grid sm:grid-cols-2 gap-sm"></div>
+
+            <div id="revRevealControls" class="pt-xs">
+              <button id="revRevealBtn" type="button" class="paper-btn-primary w-full">
+                <span>Show Answer &amp; Explanation</span>
+              </button>
+            </div>
+
+            <div id="revAnswerRevealBox" class="hidden border-t-2 border-ink pt-lg space-y-md">
+              <div class="flex flex-wrap items-center justify-between gap-sm bg-emerald-tint border border-emerald px-md py-sm">
+                <span class="font-label text-xs uppercase text-ink font-semibold">Correct Answer</span>
+                <span id="revCorrectAnswer" class="font-display text-title-md text-emerald font-bold"></span>
+              </div>
+
+              <div id="revExplanation" class="bg-paper border-l-2 border-jeeblue px-md py-sm font-body text-body-md text-graphite"></div>
+
+              <div id="revNoteWrap" class="hidden bg-paper border border-gridline px-md py-sm">
+                <span class="font-label text-[10px] text-pencil uppercase block mb-1">Your Recall Note</span>
+                <p id="revNoteText" class="font-body text-sm text-ink"></p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm pt-xs">
+                <button id="revForgotBtn" type="button" class="paper-btn-secondary w-full border-examred text-examred hover:bg-examred hover:text-paper">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+                  <span>Didn't Know (Box 1 · Tomorrow)</span>
+                </button>
+                <button id="revKnewBtn" type="button" class="paper-btn-primary w-full bg-emerald border-ink hover:bg-ink">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                  <span id="revKnewLabel">Got It (Promote Box)</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Summary Screen (Stitch revision_session_summary) -->
+        <div id="revisionSummaryView" class="hidden max-w-md mx-auto space-y-lg">
+          <div class="bg-paper border-2 border-ink px-lg py-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-md text-ink uppercase">Revision Complete</span>
+              <span class="px-sm py-xs border border-emerald bg-emerald-tint font-label text-label-md text-ink uppercase">COMPLETE</span>
+            </div>
+            <div class="w-full h-2.5 bg-white border border-ink">
+              <div class="h-full bg-emerald" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <section class="bg-white border-2 border-ink p-xl paper-card-shadow flex flex-col items-center text-center gap-lg motion-enter">
+            <div id="summaryMascot"></div>
+
+            <div class="space-y-xs">
+              <h2 class="font-display text-headline-lg text-ink">Session complete!</h2>
+              <p class="font-body text-body-md text-graphite">
+                Solid recall today. Every card you reviewed is locked into your schedule.
+              </p>
+            </div>
+
+            <div class="w-full grid grid-cols-2 border-2 border-ink bg-paper">
+              <div class="p-md border-r-2 border-ink flex flex-col items-center gap-xs">
+                <span id="sumReviewedCount" class="font-display text-headline-lg text-ink tabular-nums">0</span>
+                <span class="font-label text-label-md text-pencil uppercase">Cards reviewed</span>
+              </div>
+              <div class="p-md flex flex-col items-center gap-xs">
+                <span id="sumCorrectFrac" class="font-display text-headline-lg text-ink tabular-nums">0 / 0</span>
+                <span class="font-label text-label-md text-pencil uppercase">Correct</span>
+              </div>
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-md">
+              <div class="border-2 border-ink bg-amber px-md py-md flex flex-col items-center justify-center gap-xs motion-stamp">
+                <span id="sumXpBadge" class="font-display text-headline-md font-bold text-ink tabular-nums">+0 XP</span>
+                <span class="font-label text-label-md text-ink uppercase">Revision bonus</span>
+              </div>
+              <div class="border-2 border-ink bg-white px-md py-md flex flex-col items-center justify-center gap-xs">
+                <div class="inline-flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-examred text-headline-md motion-flame" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+                  <span id="sumStreakVal" class="font-display text-headline-md font-bold text-ink tabular-nums">1 day</span>
+                </div>
+                <span id="sumStreakSub" class="font-label text-label-md text-pencil uppercase">Active streak</span>
+              </div>
+            </div>
+
+            <div class="w-full border border-ink bg-paper px-md py-sm flex items-center justify-between gap-sm">
+              <span class="font-label text-label-md text-pencil uppercase inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-label-md text-ink" aria-hidden="true">event</span>
+                <span>Next due</span>
+              </span>
+              <span id="sumNextDue" class="font-label text-label-md text-ink font-semibold uppercase">—</span>
+            </div>
+
+            <div class="w-full flex flex-col gap-sm pt-xs">
+              <a href="index.html" class="paper-btn-primary w-full">Back home</a>
+              <button id="sumDoneNotebookBtn" type="button" class="paper-btn-secondary w-full">Back to Mistake Notebook</button>
+            </div>
+          </section>
+
+          <p id="sumFooterStats" class="font-label text-label-md text-pencil text-center"></p>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNav"></div>
+
+<script type="module">
+  import {
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc,
+    setDoc,
+    deleteDoc,
+    collection,
+    query,
+    orderBy,
+    limit,
+    getDocs,
+    writeBatch,
+  } from "./js/firebase-init.js";
+  import { apiPost } from "./js/api.js";
+  import { initNotebookExportUI } from "./js/notebook-export/ui.js";
+  import {
+    MISTAKE_TAGS,
+    computeNextSrsState,
+    isMistakeDue,
+    formatNextDueLabel,
+    summarizeMistakeQueue,
+    SRS_INTERVALS_DAYS,
+  } from "./js/srs.js";
+  import {
+    setupAvatar,
+    initTheme,
+    escapeHtml,
+    formatMathText,
+    renderScienceContentInContainer,
+    renderAppHeader,
+    renderBottomNav,
+    renderAppFooter,
+    showToast,
+  } from "./js/ui.js";
+  import { renderMascot } from "./js/mascot.js";
+
+  renderAppHeader(document.getElementById("appHeader"), { activeTab: "revise", maxWidthClass: "max-w-5xl" });
+  renderBottomNav(document.getElementById("appBottomNav"), { activeTab: "revise" });
+  renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-5xl" });
+
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const signInMainBtn = document.getElementById("signInMainBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  const signedOutState = document.getElementById("signedOutState");
+  const notebookWorkspace = document.getElementById("notebookWorkspace");
+  const loadingBox = document.getElementById("loadingBox");
+
+  const tabNotebookBtn = document.getElementById("tabNotebookBtn");
+  const tabRevisionBtn = document.getElementById("tabRevisionBtn");
+  const tabDueBadge = document.getElementById("tabDueBadge");
+  const notebookActionsBar = document.getElementById("notebookActionsBar");
+
+  const notebookPanel = document.getElementById("notebookPanel");
+  const revisionPanel = document.getElementById("revisionPanel");
+  const mistakesList = document.getElementById("mistakesList");
+  const notebookEmptyState = document.getElementById("notebookEmptyState");
+
+  const filterExam = document.getElementById("filterExam");
+  const filterSubject = document.getElementById("filterSubject");
+  const filterTag = document.getElementById("filterTag");
+  const filterStatus = document.getElementById("filterStatus");
+  const aiTagBtn = document.getElementById("aiTagBtn");
+  const aiTagBtnText = document.getElementById("aiTagBtnText");
+  const startRevisionQuickBtn = document.getElementById("startRevisionQuickBtn");
+
+  // Revision view elements
+  const revisionEmptyBox = document.getElementById("revisionEmptyBox");
+  const revisionEmptyText = document.getElementById("revisionEmptyText");
+  const practiceAheadBtn = document.getElementById("practiceAheadBtn");
+  const revisionCardView = document.getElementById("revisionCardView");
+  const revisionSummaryView = document.getElementById("revisionSummaryView");
+
+  document.getElementById("signedOutMascot").innerHTML = renderMascot("idle", { size: 76 });
+  document.getElementById("emptyMascot").innerHTML = renderMascot("happy", { size: 72 });
+  document.getElementById("revisionEmptyMascot").innerHTML = renderMascot("celebrate", { size: 80 });
+  document.getElementById("summaryMascot").innerHTML = renderMascot("celebrate", { size: 96 });
+
+  let currentUser = null;
+  let allMistakes = [];
+  let userHistoryData = { testHistory: [], topicAnalytics: {} };
+  let recentAttempts = [];
+  let activeTab = new URLSearchParams(window.location.search).get("tab") === "revision" ? "revision" : "notebook";
+
+  const notebookExportUI = initNotebookExportUI({
+    mountContainer: document.getElementById("notebookExportMount"),
+    statusContainer: document.getElementById("notebookExportStatus"),
+    getData: () => ({
+      mistakes: allMistakes,
+      testHistory: userHistoryData.testHistory,
+      topicAnalytics: userHistoryData.topicAnalytics,
+      attempts: recentAttempts,
+    }),
+    getFilters: () => ({
+      exam: filterExam?.value || "all",
+      subject: filterSubject?.value || "all",
+      tag: filterTag?.value || "all",
+      status: filterStatus?.value || "unresolved",
+    }),
+    apiPostFn: apiPost,
+    loadExportRecordsFn: async () => {
+      if (!currentUser) return {};
+      const snap = await getDocs(query(collection(db, "users", currentUser.uid, "exports"), limit(20)));
+      const map = {};
+      snap.forEach((d) => {
+        const data = d.data() || {};
+        if (data.scopeKey) map[data.scopeKey] = data;
+      });
+      return map;
+    },
+    saveExportRecordFn: async (meta) => {
+      if (!currentUser || !meta?.scopeKey) return;
+      await setDoc(doc(db, "users", currentUser.uid, "exports", meta.scopeKey), {
+        exam: meta.exam,
+        scopeKey: meta.scopeKey,
+        title: meta.title,
+        notebookName: meta.notebookName,
+        notebookUrl: meta.notebookUrl,
+        createdAt: meta.createdAt,
+        sourceCount: meta.sourceCount,
+        questionCount: meta.questionCount,
+      });
+    },
+  });
+
+  // Revision session state
+  let revQueue = [];
+  let revIndex = 0;
+  let revResults = [];
+  let revRevealed = false;
+  let revSelectedGuess = null;
+
+  async function doSignIn() {
+    try { await signInWithGoogle(); } catch (e) { console.error(e); }
+  }
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", doSignIn);
+  if (signInMainBtn) signInMainBtn.addEventListener("click", doSignIn);
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+  function examGeneratorUrl(examKey) {
+    const k = String(examKey || "").toLowerCase();
+    if (k === "neet") return "neet-generator.html";
+    if (k === "mhtcet") return "mht-cet-generator.html";
+    return "jee-generator.html";
+  }
+
+  function examBadgeInfo(examKey) {
+    const k = String(examKey || "").toLowerCase();
+    if (k === "neet") return { label: "NEET UG", cls: "border-examred text-examred" };
+    if (k === "mhtcet") return { label: "MHT-CET", cls: "border-emerald text-emerald" };
+    return { label: "JEE", cls: "border-jeeblue text-jeeblue" };
+  }
+
+  function updateSummaryStats() {
+    const s = summarizeMistakeQueue(allMistakes, Date.now());
+    document.getElementById("statDue").textContent = String(s.dueNow);
+    document.getElementById("statUnresolved").textContent = String(s.unresolved);
+    document.getElementById("statMastered").textContent = String(s.resolved);
+    document.getElementById("statTotal").textContent = String(s.total);
+    tabDueBadge.textContent = String(s.dueNow);
+    const dueDot = document.getElementById("reviseDueDot");
+    if (dueDot) dueDot.classList.toggle("hidden", s.dueNow <= 0);
+  }
+
+  function populateSubjectFilter() {
+    const prev = filterSubject.value;
+    const subjects = [...new Set(allMistakes.map((m) => m.subject).filter(Boolean))].sort();
+    filterSubject.innerHTML = `<option value="all">All Subjects</option>` +
+      subjects.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (subjects.includes(prev)) filterSubject.value = prev;
+  }
+
+  function setTab(tabName, { resetRevision = true } = {}) {
+    activeTab = tabName;
+    const isNotebook = tabName === "notebook";
+
+    tabNotebookBtn.setAttribute("aria-selected", String(isNotebook));
+    tabRevisionBtn.setAttribute("aria-selected", String(!isNotebook));
+    tabNotebookBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold border-r-2 border-ink cursor-pointer inline-flex items-center gap-xs ${isNotebook ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
+    tabRevisionBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold cursor-pointer inline-flex items-center gap-xs ${!isNotebook ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
+
+    notebookActionsBar.classList.toggle("hidden", !isNotebook);
+    notebookPanel.classList.toggle("hidden", !isNotebook);
+    revisionPanel.classList.toggle("hidden", isNotebook);
+
+    if (isNotebook) {
+      renderMistakesList();
+    } else if (resetRevision) {
+      startRevisionSession({ includeUpcoming: false });
+    }
+  }
+
+  tabNotebookBtn.addEventListener("click", () => setTab("notebook"));
+  tabRevisionBtn.addEventListener("click", () => setTab("revision"));
+  startRevisionQuickBtn.addEventListener("click", () => setTab("revision"));
+  document.getElementById("backToNotebookFromEmptyBtn").addEventListener("click", () => setTab("notebook"));
+  document.getElementById("exitRevisionBtn").addEventListener("click", () => setTab("notebook"));
+  document.getElementById("sumDoneNotebookBtn").addEventListener("click", () => setTab("notebook"));
+  practiceAheadBtn.addEventListener("click", () => startRevisionSession({ includeUpcoming: true }));
+
+  [filterExam, filterSubject, filterTag, filterStatus].forEach((sel) => {
+    sel.addEventListener("change", () => {
+      renderMistakesList();
+      notebookExportUI.refresh();
+    });
+  });
+
+  function getFilteredMistakes() {
+    const ex = filterExam.value;
+    const subj = filterSubject.value;
+    const tg = filterTag.value;
+    const st = filterStatus.value;
+    const now = Date.now();
+
+    return allMistakes.filter((m) => {
+      if (ex !== "all" && String(m.exam || "").toLowerCase() !== ex) return false;
+      if (subj !== "all" && m.subject !== subj) return false;
+      if (tg !== "all" && (m.tag || "concept") !== tg) return false;
+      if (st === "unresolved" && m.resolved) return false;
+      if (st === "resolved" && !m.resolved) return false;
+      if (st === "due" && !isMistakeDue(m, now)) return false;
+      return true;
+    });
+  }
+
+  async function saveCardPatch(cardId, patch) {
+    if (!currentUser || !cardId) return;
+    await setDoc(doc(db, "users", currentUser.uid, "mistakes", cardId), patch, { merge: true });
+    const item = allMistakes.find((m) => m.id === cardId);
+    if (item) Object.assign(item, patch);
+    updateSummaryStats();
+    notebookExportUI.refresh();
+  }
+
+  async function renderMistakesList() {
+    const filtered = getFilteredMistakes();
+    notebookEmptyState.classList.toggle("hidden", filtered.length > 0);
+    if (filtered.length === 0) {
+      mistakesList.innerHTML = "";
+      return;
+    }
+
+    const now = Date.now();
+    const letters = ["A", "B", "C", "D"];
+
+    mistakesList.innerHTML = filtered
+      .map((m) => {
+        const badge = examBadgeInfo(m.exam);
+        const tagKey = MISTAKE_TAGS[m.tag] ? m.tag : "concept";
+        const boxNum = Number(m.box) || 0;
+        const dueLabel = formatNextDueLabel(m.nextReviewAt, now, Boolean(m.resolved));
+        const isDue = isMistakeDue(m, now);
+        const srcLabel = m.tagSource === "ai" ? "AI" : m.tagSource === "user" ? "EDITED" : "AUTO";
+        const wrongCount = Number(m.wrongCount) || 1;
+        const options = Array.isArray(m.options) ? m.options : [];
+        const correctUpper = String(m.correctAnswer || "").toUpperCase();
+        const givenUpper = String(m.lastGiven || "").toUpperCase();
+
+        const optionsHtml = options.length > 0
+          ? `<div class="grid sm:grid-cols-2 gap-xs mt-md">
+              ${options
+                .map((opt, idx) => {
+                  const l = letters[idx] || String(idx + 1);
+                  const isCorrectOpt = correctUpper.split(",").map((s) => s.trim()).includes(l);
+                  const isChosenWrong = !isCorrectOpt && givenUpper.split(",").map((s) => s.trim()).includes(l);
+                  const optCls = isCorrectOpt
+                    ? "border-emerald bg-emerald-tint text-ink font-semibold"
+                    : isChosenWrong
+                    ? "border-examred bg-white text-examred"
+                    : "border-gridline bg-paper text-graphite";
+                  return `<div class="border px-sm py-xs text-xs flex items-start gap-xs ${optCls}">
+                    <span class="font-label font-bold shrink-0">${l}.</span>
+                    <span class="min-w-0 break-words">${formatMathText(opt)}</span>
+                  </div>`;
+                })
+                .join("")}
+            </div>`
+          : `<div class="mt-sm flex flex-wrap gap-md font-label text-xs">
+              <span class="border border-examred px-2 py-0.5 text-examred">Your answer: ${escapeHtml(m.lastGiven || "—")}</span>
+              <span class="border border-emerald bg-emerald-tint px-2 py-0.5 text-ink font-semibold">Correct: ${escapeHtml(m.correctAnswer || "—")}</span>
+            </div>`;
+
+        const tagButtonsHtml = Object.values(MISTAKE_TAGS)
+          .map((t) => {
+            const selected = t.key === tagKey;
+            return `<button type="button" data-action="tag" data-id="${escapeHtml(m.id)}" data-tag="${t.key}"
+              class="px-2 py-1 border font-label text-[10px] uppercase inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                selected ? `${t.badgeClass} border-ink font-bold` : "border-gridline bg-paper text-pencil hover:border-ink"
+              }">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${t.icon}</span>
+              <span>${t.shortLabel}</span>
+            </button>`;
+          })
+          .join("");
+
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md" data-mistake-id="${escapeHtml(m.id)}">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+              <div class="flex flex-wrap items-center gap-xs">
+                <span class="font-label text-[10px] border px-2 py-0.5 uppercase font-bold ${badge.cls}">${badge.label}</span>
+                <span class="font-label text-xs font-semibold text-ink">${escapeHtml(m.subject || "General")}</span>
+                <span class="font-label text-xs text-pencil">&middot; ${escapeHtml(m.topic || "Topic")}</span>
+                <span class="font-label text-[10px] border border-gridline bg-paper px-1.5 py-0.5 text-pencil uppercase">Wrong ${wrongCount}&times;</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-xs">
+                <span class="font-label text-[10px] px-2 py-0.5 border uppercase ${
+                  m.resolved
+                    ? "border-emerald bg-emerald-tint text-ink"
+                    : isDue
+                    ? "border-examred bg-white text-examred font-bold"
+                    : "border-gridline bg-paper text-pencil"
+                }">Box ${boxNum} &middot; ${escapeHtml(dueLabel)}</span>
+              </div>
+            </div>
+
+            <div class="font-body text-body-md text-ink leading-relaxed">
+              ${formatMathText(m.question || "")}
+            </div>
+
+            ${optionsHtml}
+
+            ${
+              m.explanation
+                ? `<details class="bg-paper border border-gridline px-md py-sm">
+                    <summary class="font-label text-xs text-jeeblue uppercase font-bold cursor-pointer">View Solution / Explanation</summary>
+                    <div class="mt-sm text-sm text-graphite font-body leading-relaxed">${formatMathText(m.explanation)}</div>
+                  </details>`
+                : ""
+            }
+
+            <!-- Mistake Tag & AI Rationale -->
+            <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
+              <div class="flex flex-wrap items-center gap-xs">
+                <span class="font-label text-[10px] text-pencil uppercase mr-1">Tag (${srcLabel}):</span>
+                ${tagButtonsHtml}
+              </div>
+              ${m.aiRationale ? `<span class="font-label text-[11px] text-pencil italic">"${escapeHtml(m.aiRationale)}"</span>` : ""}
+            </div>
+
+            <!-- Personal Recall Note -->
+            <div class="bg-paper border border-gridline p-sm space-y-xs">
+              <label class="font-label text-[10px] text-pencil uppercase block">Personal Note (what to remember)</label>
+              <div class="flex flex-col sm:flex-row gap-xs">
+                <textarea rows="2" data-note-input="${escapeHtml(m.id)}" placeholder="e.g., Check units before substituting g = 9.8..."
+                  class="flex-1 border border-ink bg-white px-2.5 py-1.5 font-body text-xs text-ink resize-y">${escapeHtml(m.note || "")}</textarea>
+                <button type="button" data-action="save-note" data-id="${escapeHtml(m.id)}"
+                  class="paper-btn-secondary py-1.5 px-3 text-[11px] shrink-0 self-end sm:self-stretch">Save Note</button>
+              </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-gridline">
+              <a href="${examGeneratorUrl(m.exam)}" class="font-label text-xs text-jeeblue hover:underline uppercase inline-flex items-center gap-1 font-bold">
+                <span>Practise Topic</span>
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+              </a>
+              <div class="flex items-center gap-sm">
+                <button type="button" data-action="toggle-resolve" data-id="${escapeHtml(m.id)}"
+                  class="font-label text-xs border border-ink bg-white hover:bg-ink hover:text-paper px-2.5 py-1 uppercase cursor-pointer transition-colors">
+                  ${m.resolved ? "Reopen Card" : "Mark Resolved"}
+                </button>
+                <button type="button" data-action="delete" data-id="${escapeHtml(m.id)}"
+                  class="font-label text-xs text-examred hover:underline uppercase cursor-pointer">Delete</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    await renderScienceContentInContainer(mistakesList);
+  }
+
+  // Event delegation on Mistake Notebook cards
+  mistakesList.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn || !currentUser) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+    const card = allMistakes.find((m) => m.id === id);
+    if (!card) return;
+
+    try {
+      if (action === "tag") {
+        const nextTag = btn.dataset.tag;
+        await saveCardPatch(id, { tag: nextTag, tagSource: "user" });
+        await renderMistakesList();
+        showToast(`Tagged as ${MISTAKE_TAGS[nextTag]?.shortLabel || nextTag}.`, "success", 2200);
+      } else if (action === "save-note") {
+        const input = mistakesList.querySelector(`[data-note-input="${CSS.escape(id)}"]`);
+        const noteText = input ? input.value.trim() : "";
+        await saveCardPatch(id, { note: noteText });
+        showToast("Recall note saved.", "success", 2200);
+      } else if (action === "toggle-resolve") {
+        const nextResolved = !card.resolved;
+        const patch = nextResolved
+          ? { resolved: true }
+          : { resolved: false, box: 0, nextReviewAt: Date.now() };
+        await saveCardPatch(id, patch);
+        await renderMistakesList();
+        showToast(nextResolved ? "Marked as resolved." : "Reopened into revision queue.", "info", 2200);
+      } else if (action === "delete") {
+        if (!confirm("Remove this card from your Mistake Notebook?")) return;
+        await deleteDoc(doc(db, "users", currentUser.uid, "mistakes", id));
+        allMistakes = allMistakes.filter((m) => m.id !== id);
+        updateSummaryStats();
+        await renderMistakesList();
+        showToast("Mistake card removed.", "info", 2200);
+      }
+    } catch (err) {
+      console.error("Mistake action failed:", err);
+      showToast(err?.message || "Could not update card.", "error");
+    }
+  });
+
+  // AI Auto-Tagging (batch of up to 15 unresolved items)
+  aiTagBtn.addEventListener("click", async () => {
+    if (!currentUser || allMistakes.length === 0) return;
+
+    const candidates = allMistakes
+      .filter((m) => !m.resolved && m.tagSource !== "user" && m.tagSource !== "ai")
+      .slice(0, 15);
+    const fallbackCandidates = candidates.length > 0
+      ? candidates
+      : allMistakes.filter((m) => !m.resolved && m.tagSource !== "user").slice(0, 15);
+
+    if (fallbackCandidates.length === 0) {
+      showToast("All open cards are already AI-tagged or edited.", "info");
+      return;
+    }
+
+    aiTagBtn.disabled = true;
+    aiTagBtnText.textContent = `Tagging ${fallbackCandidates.length}...`;
+
+    try {
+      const payloadItems = fallbackCandidates.map((m) => ({
+        id: m.id,
+        subject: m.subject,
+        topic: m.topic,
+        type: m.type,
+        given: m.lastGiven || "",
+        correctAnswer: m.correctAnswer || "",
+        question: m.question || "",
+        explanation: m.explanation || "",
+      }));
+
+      const res = await apiPost("/api/classify-mistakes", { items: payloadItems });
+      const results = Array.isArray(res?.results) ? res.results : [];
+      for (const r of results) {
+        const local = allMistakes.find((m) => m.id === r.id);
+        if (local) {
+          local.tag = r.tag;
+          local.tagSource = "ai";
+          local.aiRationale = r.aiRationale || "";
+        }
+      }
+      await renderMistakesList();
+      showToast(`AI classified ${results.length} mistake${results.length === 1 ? "" : "s"}.`, "success");
+    } catch (err) {
+      showToast(err?.message || "AI classification unavailable right now.", "error", 4500);
+    } finally {
+      aiTagBtn.disabled = false;
+      aiTagBtnText.textContent = "AI Auto-Tag Mistakes";
+    }
+  });
+
+  // ================= REVISION QUEUE (SRS) =================
+
+  function startRevisionSession({ includeUpcoming = false } = {}) {
+    const now = Date.now();
+    revisionSummaryView.classList.add("hidden");
+
+    const due = allMistakes
+      .filter((m) => isMistakeDue(m, now))
+      .sort((a, b) => (Number(a.box) || 0) - (Number(b.box) || 0) || (Number(a.nextReviewAt) || 0) - (Number(b.nextReviewAt) || 0));
+
+    const openCards = allMistakes
+      .filter((m) => !m.resolved)
+      .sort((a, b) => (Number(a.nextReviewAt) || 0) - (Number(b.nextReviewAt) || 0));
+
+    revQueue = (due.length > 0 ? due : includeUpcoming ? openCards : []).slice(0, 20);
+    revIndex = 0;
+    revResults = [];
+
+    if (revQueue.length === 0) {
+      revisionCardView.classList.add("hidden");
+      revisionEmptyBox.classList.remove("hidden");
+      const stats = summarizeMistakeQueue(allMistakes, now);
+      if (stats.unresolved > 0) {
+        revisionEmptyText.textContent = `You have ${stats.unresolved} open card${stats.unresolved === 1 ? "" : "s"} scheduled for future days. Want to review them early?`;
+        practiceAheadBtn.classList.remove("hidden");
+      } else {
+        revisionEmptyText.textContent = "No unresolved mistakes remaining. Take a mock test to log new practice cards.";
+        practiceAheadBtn.classList.add("hidden");
+      }
+      return;
+    }
+
+    revisionEmptyBox.classList.add("hidden");
+    revisionCardView.classList.remove("hidden");
+    renderCurrentRevisionCard();
+  }
+
+  async function renderCurrentRevisionCard() {
+    const card = revQueue[revIndex];
+    if (!card) return finishRevisionSession();
+
+    revRevealed = false;
+    revSelectedGuess = null;
+
+    const total = revQueue.length;
+    const pct = Math.round(((revIndex) / total) * 100);
+    document.getElementById("revProgressLabel").textContent = `Revise, ${revIndex + 1} of ${total}`;
+    document.getElementById("revProgressBar").style.width = `${pct}%`;
+
+    const box = Number(card.box) || 0;
+    document.getElementById("revBoxChip").textContent = `BOX ${box}`;
+    const nextWinBox = Math.min(5, box + 1);
+    const nextWinDays = SRS_INTERVALS_DAYS[nextWinBox] || 1;
+    document.getElementById("revKnewLabel").textContent =
+      nextWinBox >= 5 ? "Got It (Master · Box 5)" : `Got It (Box ${nextWinBox} · +${nextWinDays}d)`;
+
+    const badge = examBadgeInfo(card.exam);
+    const revExamChip = document.getElementById("revExamChip");
+    revExamChip.textContent = badge.label;
+    revExamChip.className = `font-label text-[10px] border px-2 py-0.5 uppercase font-bold ${badge.cls}`;
+
+    document.getElementById("revSubjectTopic").textContent = `${card.subject || ""} · ${card.topic || ""}`;
+    const tagInfo = MISTAKE_TAGS[card.tag] || MISTAKE_TAGS.concept;
+    const revTagChip = document.getElementById("revTagChip");
+    revTagChip.textContent = tagInfo.shortLabel;
+    revTagChip.className = `font-label text-[10px] border px-2 py-0.5 uppercase ${tagInfo.badgeClass}`;
+
+    document.getElementById("revQuestionText").innerHTML = formatMathText(card.question || "");
+
+    const optGrid = document.getElementById("revOptionsGrid");
+    const options = Array.isArray(card.options) ? card.options : [];
+    const letters = ["A", "B", "C", "D"];
+
+    if (options.length > 0) {
+      optGrid.innerHTML = options
+        .map((opt, idx) => {
+          const l = letters[idx] || String(idx + 1);
+          return `<button type="button" data-rev-opt="${l}"
+            class="rev-opt-btn border-2 border-gridline bg-paper hover:border-ink px-md py-sm text-left text-sm flex items-start gap-sm cursor-pointer transition-colors">
+            <span class="font-label font-bold text-ink shrink-0">${l}</span>
+            <span class="min-w-0 break-words">${formatMathText(opt)}</span>
+          </button>`;
+        })
+        .join("");
+    } else {
+      optGrid.innerHTML = `<p class="font-label text-xs text-pencil col-span-2">Recall the numerical/exact value mentally, then reveal the solution.</p>`;
+    }
+
+    document.getElementById("revRevealControls").classList.remove("hidden");
+    document.getElementById("revAnswerRevealBox").classList.add("hidden");
+
+    await renderScienceContentInContainer(revisionCardView);
+  }
+
+  document.getElementById("revOptionsGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-rev-opt]");
+    if (!btn || revRevealed) return;
+    revSelectedGuess = btn.dataset.revOpt;
+    revealRevisionAnswer();
+  });
+
+  function revealRevisionAnswer() {
+    const card = revQueue[revIndex];
+    if (!card || revRevealed) return;
+    revRevealed = true;
+
+    const correctTokens = String(card.correctAnswer || "")
+      .toUpperCase()
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    document.querySelectorAll("#revOptionsGrid .rev-opt-btn").forEach((btn) => {
+      const opt = btn.dataset.revOpt;
+      btn.disabled = true;
+      btn.classList.remove("hover:border-ink", "bg-paper");
+      if (correctTokens.includes(opt)) {
+        btn.classList.remove("border-gridline");
+        btn.classList.add("border-emerald", "bg-emerald-tint");
+      } else if (revSelectedGuess === opt) {
+        btn.classList.remove("border-gridline");
+        btn.classList.add("border-examred", "bg-white");
+      } else {
+        btn.classList.add("bg-paper", "opacity-75");
+      }
+    });
+
+    document.getElementById("revCorrectAnswer").textContent = String(card.correctAnswer || "—");
+    document.getElementById("revExplanation").innerHTML = card.explanation
+      ? formatMathText(card.explanation)
+      : "Review the formula or NCERT concept carefully before rating your recall.";
+
+    const noteWrap = document.getElementById("revNoteWrap");
+    if (card.note && card.note.trim()) {
+      noteWrap.classList.remove("hidden");
+      document.getElementById("revNoteText").textContent = card.note;
+    } else {
+      noteWrap.classList.add("hidden");
+    }
+
+    document.getElementById("revRevealControls").classList.add("hidden");
+    document.getElementById("revAnswerRevealBox").classList.remove("hidden");
+    renderScienceContentInContainer(document.getElementById("revAnswerRevealBox"));
+  }
+
+  document.getElementById("revRevealBtn").addEventListener("click", revealRevisionAnswer);
+
+  function recordRevisionStep(knewIt) {
+    const card = revQueue[revIndex];
+    if (!card) return;
+    revResults.push({ id: card.id, knewIt: Boolean(knewIt) });
+    revIndex += 1;
+    if (revIndex >= revQueue.length) {
+      finishRevisionSession();
+    } else {
+      renderCurrentRevisionCard();
+    }
+  }
+
+  document.getElementById("revForgotBtn").addEventListener("click", () => recordRevisionStep(false));
+  document.getElementById("revKnewBtn").addEventListener("click", () => recordRevisionStep(true));
+
+  async function finishRevisionSession() {
+    revisionCardView.classList.add("hidden");
+    revisionSummaryView.classList.remove("hidden");
+
+    const total = revResults.length;
+    const localKnew = revResults.filter((r) => r.knewIt).length;
+
+    document.getElementById("sumReviewedCount").textContent = String(total);
+    document.getElementById("sumCorrectFrac").textContent = `${localKnew} / ${total}`;
+    document.getElementById("sumXpBadge").textContent = "SAVING…";
+    document.getElementById("sumStreakVal").textContent = "—";
+    document.getElementById("sumNextDue").textContent = "Updating schedule…";
+    document.getElementById("sumFooterStats").textContent = "";
+
+    let summary = null;
+    try {
+      summary = await apiPost("/api/submit-revision", { reviews: revResults });
+      if (Array.isArray(summary?.updatedCards)) {
+        for (const u of summary.updatedCards) {
+          const item = allMistakes.find((m) => m.id === u.id);
+          if (item) {
+            item.box = u.box;
+            item.nextReviewAt = u.nextReviewAt;
+            item.lastReviewedAt = u.lastReviewedAt;
+            item.reviewStreak = u.reviewStreak;
+            item.resolved = u.resolved;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("submit-revision fallback to client SRS batch:", err?.message || err);
+      const now = Date.now();
+      const batch = writeBatch(db);
+      let movedToBox1 = 0;
+      let promoted = 0;
+      let tomorrowCount = 0;
+
+      for (const r of revResults) {
+        const card = allMistakes.find((m) => m.id === r.id);
+        const next = computeNextSrsState(card || {}, { knewIt: r.knewIt, nowMs: now });
+        if (r.knewIt) promoted += 1;
+        else movedToBox1 += 1;
+        if (!next.resolved && next.intervalDays <= 1) tomorrowCount += 1;
+
+        if (card) {
+          card.box = next.box;
+          card.nextReviewAt = next.nextReviewAt;
+          card.lastReviewedAt = next.lastReviewedAt;
+          card.reviewStreak = next.reviewStreak;
+          card.resolved = next.resolved;
+        }
+        batch.set(
+          doc(db, "users", currentUser.uid, "mistakes", r.id),
+          {
+            box: next.box,
+            nextReviewAt: next.nextReviewAt,
+            lastReviewedAt: next.lastReviewedAt,
+            reviewStreak: next.reviewStreak,
+            resolved: next.resolved,
+          },
+          { merge: true }
+        );
+      }
+      await batch.commit();
+      summary = {
+        reviewedCount: total,
+        knewCount: localKnew,
+        movedToBox1Count: movedToBox1,
+        promotedCount: promoted,
+        tomorrowCount,
+        nextDueLabel: tomorrowCount > 0 ? `Tomorrow · ${tomorrowCount} card${tomorrowCount === 1 ? "" : "s"}` : "Schedule updated",
+        xpAwarded: total > 0 ? 20 : 0,
+        streak: 1,
+        streakGrew: false,
+      };
+    }
+
+    updateSummaryStats();
+
+    const xp = Number(summary?.xpAwarded) || 0;
+    const streak = Number(summary?.streak) || 1;
+    const moved1 = Number(summary?.movedToBox1Count) || 0;
+    const promoted = Number(summary?.promotedCount) || 0;
+
+    document.getElementById("sumXpBadge").textContent = `+${xp} XP`;
+    document.getElementById("sumStreakVal").textContent = `${streak} day${streak === 1 ? "" : "s"}`;
+    document.getElementById("sumStreakSub").textContent = summary?.streakGrew ? "Streak grew +1" : "Streak active";
+    document.getElementById("sumNextDue").textContent = summary?.nextDueLabel || "Schedule updated";
+    document.getElementById("sumFooterStats").textContent = `${moved1} card${moved1 === 1 ? "" : "s"} moved to Box 1 · ${promoted} card${promoted === 1 ? "" : "s"} promoted`;
+  }
+
+  async function loadMistakes(uid) {
+    loadingBox.classList.remove("hidden");
+    notebookPanel.classList.add("hidden");
+    revisionPanel.classList.add("hidden");
+
+    try {
+      const mistakesQ = query(
+        collection(db, "users", uid, "mistakes"),
+        orderBy("lastWrongAt", "desc"),
+        limit(100)
+      );
+      const attemptsQ = query(
+        collection(db, "users", uid, "attempts"),
+        orderBy("timestamp", "desc"),
+        limit(10)
+      );
+      const [mSnap, uSnap, aSnap] = await Promise.all([
+        getDocs(mistakesQ),
+        getDoc(doc(db, "users", uid)).catch(() => null),
+        getDocs(attemptsQ).catch(() => null),
+      ]);
+      allMistakes = mSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const uData = uSnap && uSnap.exists() ? uSnap.data() || {} : {};
+      userHistoryData = {
+        testHistory: Array.isArray(uData.testHistory) ? uData.testHistory : [],
+        topicAnalytics: uData.topicAnalytics || {},
+      };
+      recentAttempts = aSnap ? aSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+    } catch (err) {
+      console.error("Failed to load mistakes:", err);
+      allMistakes = [];
+      userHistoryData = { testHistory: [], topicAnalytics: {} };
+      recentAttempts = [];
+      showToast("Could not load Mistake Notebook right now.", "error");
+    }
+
+    loadingBox.classList.add("hidden");
+    updateSummaryStats();
+    populateSubjectFilter();
+    await notebookExportUI.syncRecentExports();
+    notebookExportUI.refresh();
+    setTab(activeTab, { resetRevision: true });
+  }
+
+  onAuth((user) => {
+    currentUser = user || null;
+    if (user) {
+      const displayName = user.displayName || (user.email || "").split("@")[0];
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.remove("hidden");
+        userProfileNav.classList.add("flex");
+      }
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+
+      signedOutState.classList.add("hidden");
+      notebookWorkspace.classList.remove("hidden");
+      loadMistakes(user.uid);
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.add("hidden");
+        userProfileNav.classList.remove("flex");
+      }
+      allMistakes = [];
+      notebookWorkspace.classList.add("hidden");
+      signedOutState.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>

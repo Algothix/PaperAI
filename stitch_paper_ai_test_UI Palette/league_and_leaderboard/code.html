@@ -1,0 +1,244 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>League &amp; Leaderboard — Paper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1D33',
+        'paper': '#F7F4EC',
+        'graphite': '#2B2B2B',
+        'pencil': '#5B6472',
+        'gridline': '#DCE6F0',
+        'examred': '#B23327',
+        'jeeblue': '#1E4C8A',
+        'emerald': '#059669',
+        'emerald-tint': '#ECFDF5',
+        'amber': '#F59E0B',
+        'white': '#FFFFFF',
+        'light-primary': '#0B1D33',
+        'light-on-primary': '#F7F4EC',
+        'light-background': '#F7F4EC',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1D33',
+        'light-on-surface-muted': '#5B6472',
+        'light-border': '#0B1D33',
+        'light-grid': '#DCE6F0',
+        'dark-primary': '#E2E8F0',
+        'dark-on-primary': '#0B131E',
+        'dark-background': '#0B131E',
+        'dark-surface': '#121E2D',
+        'dark-on-surface': '#E2E8F0',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-border': '#1E2D40',
+        'dark-grid': '#1E2D40',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'grid-step': '28px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '150ms',
+        'card-enter': '240ms',
+        'reward-stamp': '450ms',
+        'banner-slide': '240ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'card-enter': '0ms',
+        'reward-stamp': '0ms',
+        'banner-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'reward-stamp': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'banner-slide': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Source+Serif+4:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .paper-grid {
+      background-color: #F7F4EC;
+      background-image:
+        linear-gradient(#DCE6F0 1px, transparent 1px),
+        linear-gradient(90deg, #DCE6F0 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .paper-card-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    .stamp-tilt { transform: rotate(-3deg); box-shadow: 3px 3px 0 #0B1D33; }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes stampSlam {
+      0% { opacity: 0; transform: scale(1.5) rotate(-10deg); }
+      70% { opacity: 1; transform: scale(0.95) rotate(-1deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-3deg); }
+    }
+    .motion-enter { animation: cardRise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .motion-delay-1 { animation-delay: 40ms; }
+    .motion-delay-2 { animation-delay: 80ms; }
+    .motion-stamp-slam { animation: stampSlam 600ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms both; }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-enter, .motion-stamp-slam { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="paper-grid text-ink antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col pb-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-paper border-b-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
+      <a href="#home" class="min-h-11 inline-flex items-center gap-xs font-label text-label-md text-ink uppercase">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span>Home</span>
+      </a>
+      <span class="font-label text-label-md text-pencil uppercase tabular-nums">ENDS IN 2D 5H</span>
+    </header>
+
+    <main class="px-lg py-xl flex flex-col gap-xl">
+      <!-- Title & League Stamp -->
+      <section class="flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY COHORT · 30 STUDENTS</span>
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-ink">This week&#39;s league</h1>
+        </div>
+        <div class="stamp-tilt motion-stamp-slam shrink-0 bg-amber text-ink border-2 border-ink px-md py-sm font-label text-label-md uppercase">
+          GOLD LEAGUE
+        </div>
+      </section>
+
+      <!-- Top 3 Podium -->
+      <section class="grid grid-cols-3 gap-sm items-end">
+        <!-- 2nd -->
+        <article class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span class="font-label text-label-md text-pencil">#2</span>
+          <div class="w-10 h-10 rounded-full border-2 border-ink bg-paper flex items-center justify-center font-label text-label-md text-ink">RM</div>
+          <span class="font-title text-title-md text-ink">Riya M.</span>
+          <span class="font-label text-label-md text-pencil tabular-nums">1,490 XP</span>
+        </article>
+        <!-- 1st -->
+        <article class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col items-center text-center gap-xs">
+          <span class="material-symbols-outlined text-amber text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">workspace_premium</span>
+          <div class="w-12 h-12 rounded-full border-2 border-ink bg-amber text-ink flex items-center justify-center font-label text-label-md">VS</div>
+          <span class="font-title text-title-md text-ink">Vikram S.</span>
+          <span class="font-label text-label-md text-ink tabular-nums">1,680 XP</span>
+        </article>
+        <!-- 3rd -->
+        <article class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span class="font-label text-label-md text-pencil">#3</span>
+          <div class="w-10 h-10 rounded-full border-2 border-ink bg-paper flex items-center justify-center font-label text-label-md text-ink">NP</div>
+          <span class="font-title text-title-md text-ink">Neha P.</span>
+          <span class="font-label text-label-md text-pencil tabular-nums">1,410 XP</span>
+        </article>
+      </section>
+
+      <!-- Beat Your Rank Card -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-pencil uppercase">BEAT YOUR RANK</span>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink">A 5-question daily challenge gives +50 XP.</p>
+        </div>
+        <button type="button" class="min-h-12 shrink-0 px-lg py-sm bg-ink text-paper border-2 border-ink font-display font-bold uppercase tracking-wider hover:bg-examred cursor-pointer">
+          Start
+        </button>
+      </article>
+
+      <!-- Ranked List -->
+      <section class="flex flex-col gap-sm">
+        <div class="bg-white border border-gridline px-md py-sm flex items-center justify-between">
+          <div class="flex items-center gap-md">
+            <span class="font-label text-label-md text-pencil tabular-nums w-6">#7</span>
+            <span class="font-title text-title-md text-ink">Karan Verma</span>
+          </div>
+          <span class="font-label text-label-md text-ink tabular-nums">1,265 XP</span>
+        </div>
+
+        <!-- Current User Highlighted -->
+        <div class="bg-white border-2 border-ink px-md py-md paper-card-shadow flex items-center justify-between">
+          <div class="flex items-center gap-md">
+            <span class="font-label text-label-md text-ink tabular-nums w-6">#8</span>
+            <span class="font-title text-title-md text-ink">Aditya Kulkarni</span>
+            <span class="px-sm py-xs bg-ink text-paper font-label text-label-md uppercase">YOU</span>
+          </div>
+          <span class="font-label text-label-md text-ink tabular-nums">1,240 XP</span>
+        </div>
+
+        <div class="bg-white border border-gridline px-md py-sm flex items-center justify-between">
+          <div class="flex items-center gap-md">
+            <span class="font-label text-label-md text-pencil tabular-nums w-6">#9</span>
+            <span class="font-title text-title-md text-ink">Sanya Iyer</span>
+          </div>
+          <span class="font-label text-label-md text-ink tabular-nums">1,190 XP</span>
+        </div>
+
+        <!-- Promotion Zone Divider -->
+        <div class="border-t-2 border-b-2 border-dashed border-emerald bg-emerald-tint px-md py-xs text-center">
+          <span class="font-label text-label-md text-ink uppercase">TOP 10 MOVE UP TO DIAMOND LEAGUE</span>
+        </div>
+
+        <div class="bg-white border border-gridline px-md py-sm flex items-center justify-between">
+          <div class="flex items-center gap-md">
+            <span class="font-label text-label-md text-pencil tabular-nums w-6">#11</span>
+            <span class="font-title text-title-md text-ink">Arjun Deshmukh</span>
+          </div>
+          <span class="font-label text-label-md text-pencil tabular-nums">1,120 XP</span>
+        </div>
+
+        <!-- Gentle Demotion Note -->
+        <div class="border border-dashed border-pencil bg-white px-md py-sm flex items-center justify-center gap-xs text-center">
+          <span class="material-symbols-outlined text-pencil text-label-lg shrink-0" aria-hidden="true">info</span>
+          <span class="font-body text-body-md text-graphite">Bottom 5 move down a league. Even one short quiz helps.</span>
+        </div>
+
+        <p class="font-label text-label-md text-pencil text-center pt-xs">
+          Quiet mode is available in Profile if you prefer solo practice.
+        </p>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

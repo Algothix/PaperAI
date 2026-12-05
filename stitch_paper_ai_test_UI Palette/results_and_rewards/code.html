@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results &amp; Rewards — Paper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1D33',
+        'paper': '#F7F4EC',
+        'graphite': '#2B2B2B',
+        'pencil': '#5B6472',
+        'gridline': '#DCE6F0',
+        'examred': '#B23327',
+        'jeeblue': '#1E4C8A',
+        'emerald': '#059669',
+        'emerald-tint': '#ECFDF5',
+        'amber': '#F59E0B',
+        'white': '#FFFFFF',
+        'light-primary': '#0B1D33',
+        'light-on-primary': '#F7F4EC',
+        'light-background': '#F7F4EC',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1D33',
+        'light-on-surface-muted': '#5B6472',
+        'light-border': '#0B1D33',
+        'light-grid': '#DCE6F0',
+        'dark-primary': '#E2E8F0',
+        'dark-on-primary': '#0B131E',
+        'dark-background': '#0B131E',
+        'dark-surface': '#121E2D',
+        'dark-on-surface': '#E2E8F0',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-border': '#1E2D40',
+        'dark-grid': '#1E2D40',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'grid-step': '28px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '150ms',
+        'card-enter': '240ms',
+        'reward-stamp': '450ms',
+        'banner-slide': '240ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'card-enter': '0ms',
+        'reward-stamp': '0ms',
+        'banner-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'reward-stamp': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'banner-slide': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Source+Serif+4:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .paper-grid {
+      background-color: #F7F4EC;
+      background-image:
+        linear-gradient(#DCE6F0 1px, transparent 1px),
+        linear-gradient(90deg, #DCE6F0 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .paper-card-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    .paper-btn-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    .stamp-badge { transform: rotate(-4deg); box-shadow: 3px 3px 0 #0B1D33; }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes stampSlam {
+      0% { opacity: 0; transform: scale(1.6) rotate(-12deg); }
+      70% { opacity: 1; transform: scale(0.94) rotate(-2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-4deg); }
+    }
+    @keyframes starFloat {
+      0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+      40% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-18px) scale(0.9); }
+    }
+    @keyframes barFill {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .motion-enter { animation: cardRise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .motion-delay-1 { animation-delay: 40ms; }
+    .motion-delay-2 { animation-delay: 80ms; }
+    .motion-delay-3 { animation-delay: 120ms; }
+    .motion-stamp-slam { animation: stampSlam 650ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both; }
+    .motion-star-float { animation: starFloat 1.4s ease-out infinite; }
+    .motion-bar { transform-origin: left; animation: barFill 750ms ease-out 200ms both; }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-enter, .motion-stamp-slam, .motion-star-float, .motion-bar { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="paper-grid text-ink antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col pb-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-paper border-b-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
+      <a href="#home" class="min-h-11 inline-flex items-center gap-xs font-label text-label-md text-ink uppercase">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span>Home</span>
+      </a>
+      <span data-design-text-token="label-md" class="font-label text-label-md text-jeeblue border border-jeeblue bg-white px-sm py-xs uppercase">JEE MAIN · MOCK #15</span>
+    </header>
+
+    <main class="px-lg py-xl flex flex-col gap-xl">
+      <!-- Score Card -->
+      <article class="bg-white border-2 border-ink p-xl paper-card-shadow flex flex-col gap-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">TEST COMPLETE</span>
+        <div class="flex items-baseline gap-sm">
+          <span data-design-text-token="display-lg" class="font-display text-display-lg text-ink tabular-nums">164</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-pencil tabular-nums">/ 300</span>
+        </div>
+
+        <div class="flex flex-wrap gap-sm">
+          <span class="px-sm py-xs border border-jeeblue bg-white text-jeeblue font-label text-label-md tabular-nums">EST. 96.4 %ILE</span>
+          <span class="px-sm py-xs border border-ink bg-paper text-ink font-label text-label-md tabular-nums">EST. RANK ~38,200</span>
+        </div>
+
+        <p data-design-text-token="label-md" class="font-label text-label-md text-pencil">
+          Estimated, based on previous-year trends. Not an official prediction.
+        </p>
+      </article>
+
+      <!-- Counts Row -->
+      <section class="grid grid-cols-4 gap-xs">
+        <div class="bg-emerald-tint border-2 border-emerald p-sm flex flex-col items-center text-center gap-xs">
+          <span class="material-symbols-outlined text-emerald text-title-md" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-ink tabular-nums">45</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Correct</span>
+        </div>
+        <div class="bg-white border-2 border-examred p-sm flex flex-col items-center text-center gap-xs">
+          <span class="material-symbols-outlined text-examred text-title-md" aria-hidden="true">cancel</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-examred tabular-nums">16</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Wrong</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-sm flex flex-col items-center text-center gap-xs">
+          <span class="material-symbols-outlined text-pencil text-title-md" aria-hidden="true">remove_circle</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-pencil tabular-nums">14</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Skipped</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-sm flex flex-col items-center text-center gap-xs">
+          <span class="material-symbols-outlined text-examred text-title-md" aria-hidden="true">trending_down</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-examred tabular-nums">-16</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Neg.</span>
+        </div>
+      </section>
+
+      <!-- Rewards Panel -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md motion-enter motion-delay-2">
+        <div class="flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs relative">
+            <span class="material-symbols-outlined text-amber text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            <span class="material-symbols-outlined text-amber text-label-md absolute -top-2 left-1 motion-star-float" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink tabular-nums">+120 XP earned</h2>
+          </div>
+          <!-- New Badge Stamp -->
+          <div class="stamp-badge motion-stamp-slam bg-amber text-ink border-2 border-ink px-sm py-xs font-label text-label-md uppercase">
+            SPEEDSTER
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-xs border-t border-b border-gridline py-sm">
+          <div class="flex justify-between font-label text-label-md text-graphite">
+            <span>Test completed</span><span class="tabular-nums">+50 XP</span>
+          </div>
+          <div class="flex justify-between font-label text-label-md text-graphite">
+            <span>Accuracy bonus (74%)</span><span class="tabular-nums">+45 XP</span>
+          </div>
+          <div class="flex justify-between font-label text-label-md text-graphite">
+            <span>5-day streak bonus</span><span class="tabular-nums">+25 XP</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div class="flex justify-between font-label text-label-md text-ink">
+            <span>Level 6: Mock Master</span><span class="tabular-nums">460 / 500 XP</span>
+          </div>
+          <div class="w-full h-3 bg-paper border border-ink">
+            <div class="h-full bg-amber border-r border-ink motion-bar" style="width: 92%;"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Per-subject Marks -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">SUBJECT BREAKDOWN</span>
+        <div class="flex flex-col gap-sm">
+          <div class="flex flex-col gap-xs">
+            <div class="flex justify-between font-label text-label-md text-ink"><span>Physics</span><span class="tabular-nums">62 / 100</span></div>
+            <div class="w-full h-3 bg-paper border border-ink"><div class="h-full bg-jeeblue" style="width: 62%;"></div></div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <div class="flex justify-between font-label text-label-md text-ink"><span>Chemistry</span><span class="tabular-nums">54 / 100</span></div>
+            <div class="w-full h-3 bg-paper border border-ink"><div class="h-full bg-emerald" style="width: 54%;"></div></div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <div class="flex justify-between font-label text-label-md text-ink"><span>Mathematics</span><span class="tabular-nums">48 / 100</span></div>
+            <div class="w-full h-3 bg-paper border border-ink"><div class="h-full bg-examred" style="width: 48%;"></div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Action Buttons -->
+      <section class="flex flex-col gap-sm">
+        <button type="button" class="w-full min-h-12 px-xl py-md bg-ink text-paper border-2 border-ink font-display font-bold uppercase tracking-wider paper-btn-shadow hover:bg-examred cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-display text-label-lg">Review mistakes</span>
+        </button>
+        <button type="button" class="w-full min-h-12 px-xl py-md bg-transparent text-ink border-2 border-ink font-display font-bold uppercase tracking-wider hover:bg-ink hover:text-paper cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-display text-label-lg">Practise weak topics</span>
+        </button>
+        <a href="#share" class="min-h-11 flex items-center justify-center font-label text-label-md text-pencil hover:text-ink underline uppercase">
+          Share result card
+        </a>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var el = document.querySelector('[data-design-text-token="display-lg"]');
+      if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var target = parseInt(el.textContent, 10) || 164;
+      var start = performance.now();
+      var duration = 750;
+      function step(now) {
+        var t = Math.min((now - start) / duration, 1);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(eased * target);
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    })();
+  </script>
+
+
+</body></html>

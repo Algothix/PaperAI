@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard — Paper AI Test Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="./js/tailwind-config.js"></script>
+<!-- Chart.js for Analytics Graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<link rel="icon" type="image/png" href="favicon.png">
+
+<link rel="apple-touch-icon" href="favicon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="./css/paper.css" />
+
+<style>
+  /* Speedometer Needle Smooth Transition */
+  .gauge-needle {
+    transform-origin: 100 90;
+    transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hist-filter-btn.active {
+    background-color: #0B1D33;
+    color: #F7F4EC;
+  }
+</style>
+</head>
+
+<body class="text-graphite font-serif min-h-screen flex flex-col justify-between">
+
+<!-- ============ GOOGLE AUTHENTICATION OVERLAY ============ -->
+<div id="adminAuthModal" class="fixed inset-0 z-50 bg-paper/95 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white border-4 border-ink max-w-md w-full p-6 sm:p-8 shadow-2xl text-center">
+    <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">🔐</div>
+    <h2 class="font-display font-bold text-2xl text-ink mb-1">Super Admin Access</h2>
+    <p class="font-serif text-pencil text-xs mb-6">
+      Sign in with an authorized administrator Google Account (<strong class="text-ink">paperaitestgenerator@gmail.com</strong>) to unlock the live portal.
+    </p>
+
+    <div id="loginErrorMsg" class="hidden mb-4 font-mono text-xs text-examred border border-examred/40 bg-examred/5 p-3 text-left"></div>
+
+    <button id="adminGoogleLoginBtn" class="w-full inline-flex items-center justify-center gap-3 bg-ink text-paper font-display font-bold text-xs tracking-wider py-3.5 border-2 border-ink hover:bg-examred hover:border-examred transition-colors">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C6.721,2,2,6.721,2,12.545S6.721,23.09,12.545,23.09c6.536,0,10.682-4.591,10.682-10.851c0-0.727-0.063-1.427-0.18-2.001H12.545z"/></svg>
+      SIGN IN WITH GOOGLE
+    </button>
+    
+    <div class="mt-5 pt-3 border-t border-gridline">
+      <a href="index.html" class="font-mono text-xs text-pencil hover:text-ink underline">&larr; Return to Student Dashboard</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HEADER ============ -->
+<header class="sticky top-0 z-30 bg-paper/90 backdrop-blur border-b border-ink/10">
+  <div class="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <a href="index.html" class="w-8 h-8 border-2 border-ink flex items-center justify-center font-display font-bold text-ink text-sm rotate-[-3deg]">P</a>
+      <span class="font-display font-semibold tracking-tight text-ink text-lg">Paper Admin</span>
+      <span class="hidden sm:inline text-xs font-mono text-examred border border-examred/40 px-2 py-0.5 ml-1 bg-examred/5">SUPER ADMIN PORTAL</span>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs font-mono text-pencil">
+      <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
+        🌙 DARK
+      </button>
+      <div class="flex items-center gap-2 border border-ink px-2.5 py-1 bg-white">
+        <span id="adminEmailNav" class="font-display font-medium text-ink">--</span>
+        <button id="logoutBtn" class="text-examred font-mono hover:underline text-[11px] uppercase cursor-pointer">LOCK PORTAL</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-5 py-8 flex-grow w-full">
+
+  <!-- ============ ADMIN NAVIGATION TABS ============ -->
+  <div role="tablist" aria-label="Admin Portal Sections" class="flex flex-wrap items-center gap-2 border-b-2 border-ink pb-3 mb-6">
+    <button type="button" role="tab" aria-selected="true" data-admin-tab="overview" class="admin-tab-btn px-4 py-2 border-2 border-ink bg-ink text-paper font-display font-bold text-xs tracking-wider uppercase cursor-pointer">
+      Overview &amp; Users
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="feedback" class="admin-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer inline-flex items-center gap-2 hover:bg-paper">
+      <span>Feedback</span>
+      <span id="adminFeedbackUnreadBadge" class="hidden px-1.5 py-0.5 bg-examred text-white font-mono text-[10px]">0</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="testimonials" class="admin-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer hover:bg-paper">
+      Testimonials
+    </button>
+  </div>
+
+  <div id="tabOverviewPanel">
+
+  <!-- ============ SYSTEM OVERVIEW & LINE GRAPH ============ -->
+  <section class="mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <p class="font-mono text-xs text-jeeblue tracking-widest uppercase">REAL-TIME SYSTEM MONITOR</p>
+        <h1 class="font-display text-3xl font-bold text-ink">User Directory & Usage Analytics</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="refreshAdminBtn" type="button" class="paper-btn-secondary py-1.5 px-3 text-xs">Refresh Data</button>
+        <button id="pruneSessionsBtn" type="button" class="paper-btn-secondary py-1.5 px-3 text-xs border-examred text-examred hover:bg-examred hover:text-paper">Prune Expired Sessions</button>
+      </div>
+    </div>
+
+    <!-- QUESTION BANK & VERIFICATION HEALTH (FROM /api/admin-metrics) -->
+    <div id="bankHealthSection" class="mb-6 bg-white border-2 border-ink p-5 paper-card-shadow">
+      <div class="border-b border-gridline pb-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-display font-bold text-lg text-ink">Question Bank &amp; Verification Health</h3>
+          <p class="font-mono text-[11px] text-pencil">Verified reusable bank inventory, verification rate, &amp; community histograms</p>
+        </div>
+        <span id="bankMetricsStatus" class="font-mono text-[11px] text-pencil uppercase">Loading metrics...</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="border border-gridline bg-paper p-3">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Verified Bank</span>
+          <span id="metricBankVerified" class="font-display text-2xl font-bold text-emerald-700 tabular-nums">—</span>
+          <span id="metricBankSplit" class="font-mono text-[10px] text-pencil block">JEE 0 · NEET 0 · CET 0</span>
+        </div>
+        <div class="border border-gridline bg-paper p-3">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Rejected / Pending</span>
+          <span id="metricBankUnverified" class="font-display text-2xl font-bold text-examred tabular-nums">—</span>
+          <span id="metricVerifyRate" class="font-mono text-[10px] text-pencil block">Accept rate: —</span>
+        </div>
+        <div class="border border-gridline bg-paper p-3">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Scored Histograms</span>
+          <span id="metricAttemptsTotal" class="font-display text-2xl font-bold text-jeeblue tabular-nums">—</span>
+          <span id="metricAttemptsSplit" class="font-mono text-[10px] text-pencil block">JEE 0 · NEET 0 · CET 0</span>
+        </div>
+        <div class="border border-gridline bg-paper p-3">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Session Docs</span>
+          <span id="metricSessionsCount" class="font-display text-2xl font-bold text-ink tabular-nums">—</span>
+          <span class="font-mono text-[10px] text-pencil block">Active + <24h cached</span>
+        </div>
+        <div class="border border-gridline bg-paper p-3 col-span-2 sm:col-span-1">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Loaded Users</span>
+          <span id="metricLoadedUsers" class="font-display text-2xl font-bold text-ink tabular-nums">0</span>
+          <span class="font-mono text-[10px] text-pencil block">Bounded query (max 100)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINE GRAPH: Registered Users & Tests Generated Growth -->
+    <div class="bg-white border-2 border-ink p-5">
+      <div class="border-b border-gridline pb-3 mb-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-ink">Growth & Usage Trends</h3>
+        <span class="font-mono text-xs text-pencil">USERS vs TESTS GENERATED</span>
+      </div>
+      <div class="relative h-72 w-full flex items-center justify-center">
+        <canvas id="overviewLineChart"></canvas>
+      </div>
+      <div class="flex flex-wrap justify-between items-center font-mono text-xs text-pencil mt-3 pt-2 border-t border-gridline">
+        <span>Cumulative growth chart by registered dates</span>
+        <span id="lineChartSummary" class="text-ink font-semibold">Total Users: 0 | Total Tests: 0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GENERATOR USAGE CHARTS & TRENDS ============ -->
+  <section class="mb-8 grid md:grid-cols-2 gap-6">
+    
+    <!-- Chart 1: Generator Distribution Pie/Doughnut Chart -->
+    <div class="bg-white border-2 border-ink p-5 flex flex-col justify-between">
+      <div class="border-b border-gridline pb-3 mb-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-ink">Most Used Test Generator</h3>
+        <span class="font-mono text-xs text-pencil">SHARE DISTRIBUTION</span>
+      </div>
+      <div class="relative h-64 w-full flex items-center justify-center">
+        <canvas id="generatorPieChart"></canvas>
+      </div>
+      <p id="mostUsedWinner" class="font-mono text-xs text-center text-jeeblue font-semibold mt-3 pt-2 border-t border-gridline">
+        Calculating top generator...
+      </p>
+    </div>
+
+    <!-- Chart 2: Generator Volume Bar Chart -->
+    <div class="bg-white border-2 border-ink p-5 flex flex-col justify-between">
+      <div class="border-b border-gridline pb-3 mb-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-ink">Test Generation Comparison</h3>
+        <span class="font-mono text-xs text-pencil">JEE vs NEET vs MHT-CET</span>
+      </div>
+      <div class="relative h-64 w-full flex items-center justify-center">
+        <canvas id="generatorBarChart"></canvas>
+      </div>
+      <p class="font-mono text-xs text-center text-pencil mt-3 pt-2 border-t border-gridline">
+        Total test paper count per examination type
+      </p>
+    </div>
+
+  </section>
+
+  <!-- ============ USER DIRECTORY TABLE ============ -->
+  <section class="bg-white border-2 border-ink overflow-hidden">
+    <div class="p-4 border-b border-ink bg-paper flex items-center justify-between">
+      <h2 class="font-display font-bold text-lg text-ink">Registered Student Accounts</h2>
+      <span class="font-mono text-xs text-pencil">CLICK ANY ROW FOR DETAILED DOSSIER</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left font-serif text-sm">
+        <thead class="bg-paper/80 font-mono text-xs text-pencil border-b border-gridline">
+          <tr>
+            <th class="py-3 px-4">STUDENT / EMAIL</th>
+            <th class="py-3 px-4">QUOTA USED</th>
+            <th class="py-3 px-4">TOTAL TESTS</th>
+            <th class="py-3 px-4">LAST GENERATED</th>
+            <th class="py-3 px-4 text-right">ACTION</th>
+          </tr>
+        </thead>
+        <tbody id="userTableBody" class="divide-y divide-gridline">
+          <tr>
+            <td colspan="5" class="py-8 text-center font-mono text-xs text-pencil">Please log in to unlock user directory…</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  </div> <!-- /#tabOverviewPanel -->
+
+  <!-- ============ TAB 2: STUDENT FEEDBACK QUEUE ============ -->
+  <section id="tabFeedbackPanel" class="hidden space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="font-display font-bold text-2xl text-ink">Student Feedback Queue</h2>
+        <p class="font-serif text-xs text-pencil">Verified student ratings and reviews. Never displayed publicly unless opted in and curated under Testimonials.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex items-center gap-2 font-mono text-xs text-ink cursor-pointer">
+          <input id="csvIncludeEmailCheckbox" type="checkbox" class="w-4 h-4 border-2 border-ink accent-jeeblue" />
+          Include contact emails in CSV
+        </label>
+        <button id="exportFeedbackCsvBtn" type="button" class="border-2 border-ink bg-white px-3 py-1.5 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-paper transition-colors cursor-pointer">
+          EXPORT CSV
+        </button>
+        <button id="refreshFeedbackBtn" type="button" class="border-2 border-ink bg-ink text-paper px-3 py-1.5 font-mono text-xs font-bold hover:bg-jeeblue hover:border-jeeblue transition-colors cursor-pointer">
+          REFRESH
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white border-2 border-ink p-4 paper-card-shadow">
+        <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">TOTAL REVIEWS</p>
+        <p id="fbKpiTotal" class="font-mono text-2xl font-bold text-ink mt-1">0</p>
+      </div>
+      <div class="bg-white border-2 border-ink p-4 paper-card-shadow">
+        <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">AVERAGE RATING</p>
+        <p id="fbKpiAvg" class="font-mono text-2xl font-bold text-amber mt-1">0.0 / 5</p>
+      </div>
+      <div class="bg-white border-2 border-ink p-4 paper-card-shadow">
+        <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">UNREAD (NEW)</p>
+        <p id="fbKpiUnread" class="font-mono text-2xl font-bold text-examred mt-1">0</p>
+      </div>
+      <div class="bg-white border-2 border-ink p-4 paper-card-shadow">
+        <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">PUBLIC OPT-IN</p>
+        <p id="fbKpiPublic" class="font-mono text-2xl font-bold text-emerald mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- Rating Distribution Chart + Filter Bar -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 bg-white border-2 border-ink p-4 paper-card-shadow">
+        <p class="font-mono text-[11px] font-bold text-ink uppercase tracking-wider mb-3">Rating Distribution</p>
+        <div class="h-44">
+          <canvas id="feedbackRatingChart"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white border-2 border-ink p-4 paper-card-shadow space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="font-mono text-[11px] font-bold text-ink uppercase tracking-wider">Filters</p>
+          <button id="fbClearFiltersBtn" type="button" class="font-mono text-[11px] text-jeeblue hover:underline uppercase cursor-pointer">Reset filters</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <select id="fbFilterStatus" class="border-2 border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+            <option value="all">Status: All</option>
+            <option value="new">New</option>
+            <option value="read">Read</option>
+            <option value="archived">Archived</option>
+          </select>
+          <select id="fbFilterRating" class="border-2 border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+            <option value="all">Rating: All</option>
+            <option value="5">5 Stars</option>
+            <option value="4">4 Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="2">2 Stars</option>
+            <option value="1">1 Star</option>
+          </select>
+          <select id="fbFilterCategory" class="border-2 border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+            <option value="all">Topic: All</option>
+            <option value="question_quality">Question quality</option>
+            <option value="design">UI &amp; design</option>
+            <option value="bug">Bug report</option>
+            <option value="suggestion">Suggestion</option>
+            <option value="other">Other</option>
+          </select>
+          <select id="fbFilterExam" class="border-2 border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+            <option value="all">Exam: All</option>
+            <option value="jee_main">JEE Main</option>
+            <option value="jee_advanced">JEE Advanced</option>
+            <option value="neet">NEET UG</option>
+            <option value="mht_cet">MHT-CET</option>
+            <option value="other">Other</option>
+          </select>
+          <select id="fbFilterPublic" class="border-2 border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+            <option value="all">Consent: All</option>
+            <option value="true">Public Opt-In Only</option>
+            <option value="false">Private Only</option>
+          </select>
+          <input id="fbFilterSearch" type="search" placeholder="Search text/name..." class="border-2 border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="fbApplyFiltersBtn" type="button" class="border-2 border-ink bg-ink text-paper px-4 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-jeeblue hover:border-jeeblue">
+            Apply Filters
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback Feed -->
+    <div id="adminFeedbackList" class="space-y-3">
+      <div class="bg-white border-2 border-ink p-8 text-center font-mono text-xs text-pencil">
+        Loading student feedback...
+      </div>
+    </div>
+
+    <div class="flex justify-center">
+      <button id="fbLoadMoreBtn" type="button" class="hidden border-2 border-ink bg-white px-5 py-2 font-mono text-xs font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">
+        Load older feedback (20 more)
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ TAB 3: TESTIMONIALS MANAGER ============ -->
+  <section id="tabTestimonialsPanel" class="hidden space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="font-display font-bold text-2xl text-ink">Student Voices &amp; Testimonials</h2>
+        <p class="font-serif text-xs text-pencil">Up to 12 visible testimonial cards are displayed in Student Voices on the home page, sorted by ascending order number.</p>
+      </div>
+      <button id="refreshTestimonialsBtn" type="button" class="border-2 border-ink bg-ink text-paper px-3 py-1.5 font-mono text-xs font-bold hover:bg-jeeblue hover:border-jeeblue transition-colors cursor-pointer">
+        REFRESH
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Create / Edit Form -->
+      <form id="testimonialForm" novalidate class="lg:col-span-7 bg-white border-2 border-ink p-5 paper-card-shadow space-y-4">
+        <div class="flex items-center justify-between border-b border-gridline pb-2">
+          <h3 id="tmFormTitle" class="font-display font-bold text-lg text-ink">Add Testimonial Card</h3>
+          <button id="tmCancelEditBtn" type="button" class="hidden font-mono text-xs text-examred hover:underline uppercase cursor-pointer">Cancel edit</button>
+        </div>
+
+        <input id="tmEditId" type="hidden" value="" />
+        <input id="tmSourceFeedbackId" type="hidden" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tmName" class="font-mono text-[11px] font-bold text-ink uppercase block mb-1">Display Name (First L.) *</label>
+            <input id="tmName" type="text" maxlength="60" placeholder="e.g. Meera K." class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+          </div>
+          <div>
+            <label for="tmRoleSelect" class="font-mono text-[11px] font-bold text-ink uppercase block mb-1">Position / Badge *</label>
+            <select id="tmRoleSelect" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink">
+              <option value="Topper">Topper</option>
+              <option value="High Scorer">High Scorer</option>
+              <option value="JEE Aspirant">JEE Aspirant</option>
+              <option value="NEET Qualifier">NEET Qualifier</option>
+              <option value="MHT-CET Qualifier">MHT-CET Qualifier</option>
+              <option value="Repeater">Repeater</option>
+              <option value="Teacher">Teacher</option>
+              <option value="Parent">Parent</option>
+              <option value="__other__">Other (custom)</option>
+            </select>
+            <input id="tmCustomRole" type="text" maxlength="50" placeholder="Custom label..." class="hidden mt-2 w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+          </div>
+          <div>
+            <label for="tmExam" class="font-mono text-[11px] font-bold text-ink uppercase block mb-1">Exam Tag</label>
+            <select id="tmExam" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink">
+              <option value="">General</option>
+              <option value="jee_main">JEE Main</option>
+              <option value="jee_advanced">JEE Advanced</option>
+              <option value="neet">NEET UG</option>
+              <option value="mht_cet">MHT-CET</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="tmAchievement" class="font-mono text-[11px] font-bold text-ink uppercase block mb-1">Score / Rank (optional)</label>
+            <input id="tmAchievement" type="text" maxlength="80" placeholder="e.g. 99.4%ile or 665/720" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+          </div>
+          <div>
+            <label for="tmRating" class="font-mono text-[11px] font-bold text-ink uppercase block mb-1">Star Rating</label>
+            <select id="tmRating" class="w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-sm text-ink">
+              <option value="5">5 Stars</option>
+              <option value="4">4 Stars</option>
+              <option value="3">3 Stars</option>
+              <option value="2">2 Stars</option>
+              <option value="1">1 Star</option>
+            </select>
+          </div>
+          <div>
+            <label for="tmOrder" class="font-mono text-[11px] font-bold text-ink uppercase block mb-1">Display Order</label>
+            <input id="tmOrder" type="number" min="0" max="9999" value="1" class="w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-sm text-ink" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="tmMessage" class="font-mono text-[11px] font-bold text-ink uppercase">Quote Message *</label>
+            <span id="tmCharCounter" class="font-mono text-[11px] text-pencil">0 / 400</span>
+          </div>
+          <textarea id="tmMessage" rows="3" maxlength="400" placeholder="Student quote (10–400 plain text characters)..." class="w-full border-2 border-ink bg-paper p-3 font-body text-sm text-ink"></textarea>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-gridline">
+          <label class="flex items-center gap-2 font-body text-sm text-ink cursor-pointer">
+            <input id="tmVisible" type="checkbox" checked class="w-4 h-4 border-2 border-ink accent-emerald" />
+            Show on Home Page (visible to all visitors)
+          </label>
+          <label class="flex items-start gap-2 font-body text-sm text-graphite cursor-pointer">
+            <input id="tmConsentConfirmed" type="checkbox" class="mt-0.5 w-4 h-4 border-2 border-ink accent-jeeblue shrink-0" />
+            <span>I confirm the student gave explicit consent (or opted in) and this reflects an authentic review. <strong class="text-examred">*</strong></span>
+          </label>
+        </div>
+
+        <div id="tmFormError" class="hidden border-2 border-examred bg-red-50 p-3 font-mono text-xs text-examred"></div>
+
+        <div class="flex justify-end">
+          <button id="tmSaveBtn" type="submit" class="border-2 border-ink bg-ink text-paper px-5 py-2.5 font-display font-bold text-xs tracking-wider uppercase hover:bg-jeeblue hover:border-jeeblue transition-colors cursor-pointer">
+            Save Testimonial Card
+          </button>
+        </div>
+      </form>
+
+      <!-- Live Card Preview -->
+      <div class="lg:col-span-5 space-y-2">
+        <p class="font-mono text-[11px] font-bold text-pencil uppercase tracking-wider">LIVE PUBLIC CARD PREVIEW</p>
+        <div id="testimonialLivePreview" class="max-w-sm"></div>
+      </div>
+    </div>
+
+    <!-- Curated Testimonials Ordered List -->
+    <div class="space-y-3">
+      <h3 class="font-display font-bold text-lg text-ink">Saved Testimonial Cards</h3>
+      <div id="adminTestimonialsList" class="space-y-3">
+        <div class="bg-white border-2 border-ink p-6 text-center font-mono text-xs text-pencil">
+          Open this tab after signing in to manage testimonials.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ SHARED DELETE CONFIRMATION MODAL ============ -->
+<div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-paper border-4 border-ink max-w-md w-full p-6 shadow-2xl space-y-4">
+    <h3 id="deleteModalTitle" class="font-display font-bold text-xl text-ink">Confirm Delete</h3>
+    <p id="deleteModalMessage" class="font-body text-sm text-graphite">Are you sure you want to permanently remove this entry?</p>
+    <div class="flex justify-end gap-3 pt-2">
+      <button id="deleteCancelBtn" type="button" class="border-2 border-ink bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-ink hover:bg-paper cursor-pointer">Cancel</button>
+      <button id="deleteConfirmBtn" type="button" class="border-2 border-examred bg-examred text-white px-4 py-2 font-mono text-xs font-bold uppercase hover:opacity-90 cursor-pointer">Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ USER ANALYTICS DOSSIER MODAL ============ -->
+<div id="userModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-paper border-4 border-ink max-w-4xl w-full p-6 sm:p-8 shadow-2xl my-auto relative max-h-[90vh] overflow-y-auto">
+    <button id="closeModalBtn" class="absolute top-4 right-4 text-ink font-mono font-bold text-lg hover:text-examred px-2 py-1 border border-ink bg-white">✕</button>
+
+    <div class="flex items-center gap-4 pb-6 border-b border-gridline">
+      <img id="modalUserAvatar" src="" alt="User Avatar" class="w-14 h-14 rounded-full border-2 border-ink object-cover shrink-0" />
+      <div>
+        <p class="font-mono text-[10px] text-jeeblue uppercase tracking-wider">STUDENT DOSSIER & ANALYTICS</p>
+        <h3 id="modalUserName" class="font-display font-bold text-2xl text-ink">Student Name</h3>
+        <p id="modalUserEmail" class="font-mono text-xs text-pencil">email@example.com</p>
+      </div>
+    </div>
+
+    <!-- FULL STUDENT DASHBOARD ANALYTICS REPLICA -->
+    <div class="mt-6 space-y-8">
+
+      <!-- 3 EXAM-SPECIFIC PREPARATION CARDS WITH SPEEDOMETER GAUGES -->
+      <div class="grid lg:grid-cols-3 gap-6">
+
+        <!-- 1. JEE PERFORMANCE CARD -->
+        <div class="border-2 border-ink bg-paper p-5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-2 h-full bg-jeeblue"></div>
+          <div>
+            <div class="flex items-center justify-between mb-4 border-b border-gridline pb-2">
+              <div>
+                <span class="font-display font-bold text-lg text-ink block">JEE Main & Adv</span>
+                <span class="font-mono text-[10px] text-pencil">ENGINEERING STREAM</span>
+              </div>
+              <span id="m-jee-tests-completed" class="font-mono text-xs font-bold text-jeeblue border-2 border-jeeblue px-2 py-0.5 bg-jeeblue/5">0 Tests</span>
+            </div>
+
+            <!-- JEE Speedometer Gauge -->
+            <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
+              <div class="relative w-full max-w-[180px] h-[100px]">
+                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
+                  <defs>
+                    <path id="m-textArcJee" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
+                  </defs>
+                  <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity="0.85" />
+                  <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity="0.85" />
+                  <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity="0.85" />
+                  <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
+                  <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
+                  <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
+                    <textPath href="#m-textArcJee" startOffset="6%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcJee" startOffset="31%" text-anchor="middle">FAIR</textPath>
+                    <textPath href="#m-textArcJee" startOffset="69%" text-anchor="middle">GOOD</textPath>
+                    <textPath href="#m-textArcJee" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                  </text>
+                  <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
+                  <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-jeeGaugeScoreText">0%</text>
+                  <g id="m-jeeGaugeNeedle" class="gauge-needle" transform="rotate(-90, 100, 90)">
+                    <polygon points="100,24 105,90 95,90" fill="#0B1D33" />
+                    <circle cx="100" cy="90" r="7" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
+                  </g>
+                </svg>
+              </div>
+              <div class="mt-1 text-center">
+                <span class="font-mono text-[9px] text-pencil uppercase block">Readiness Status</span>
+                <span id="m-jeePrepStatus" class="font-mono text-xs font-bold text-jeeblue block">No Test Data</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 font-mono text-xs">
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Attempted:</span>
+                <span id="m-jee-avg-attempted" class="font-semibold text-ink">0 Qs / test</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Time / Q:</span>
+                <span id="m-jee-avg-time-q" class="font-semibold text-ink">--</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Duration:</span>
+                <span id="m-jee-avg-duration" class="font-semibold text-ink">--</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Total Correct:</span>
+                <span id="m-jee-total-correct" class="font-semibold text-jeeblue">0 Qs</span>
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-gridline">
+                <span class="font-display font-bold text-ink">Accuracy:</span>
+                <span id="m-jee-accuracy" class="font-display font-bold text-base text-ink">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. NEET PERFORMANCE CARD -->
+        <div class="border-2 border-ink bg-paper p-5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-2 h-full bg-examred"></div>
+          <div>
+            <div class="flex items-center justify-between mb-4 border-b border-gridline pb-2">
+              <div>
+                <span class="font-display font-bold text-lg text-ink block">NEET UG Mock</span>
+                <span class="font-mono text-[10px] text-pencil">MEDICAL STREAM</span>
+              </div>
+              <span id="m-neet-tests-completed" class="font-mono text-xs font-bold text-examred border-2 border-examred px-2 py-0.5 bg-examred/5">0 Tests</span>
+            </div>
+
+            <!-- NEET Speedometer Gauge -->
+            <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
+              <div class="relative w-full max-w-[180px] h-[100px]">
+                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
+                  <defs>
+                    <path id="m-textArcNeet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
+                  </defs>
+                  <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity="0.85" />
+                  <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity="0.85" />
+                  <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity="0.85" />
+                  <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
+                  <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
+                  <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
+                    <textPath href="#m-textArcNeet" startOffset="6%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="31%" text-anchor="middle">FAIR</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="69%" text-anchor="middle">GOOD</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                  </text>
+                  <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
+                  <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-neetGaugeScoreText">0%</text>
+                  <g id="m-neetGaugeNeedle" class="gauge-needle" transform="rotate(-90, 100, 90)">
+                    <polygon points="100,24 105,90 95,90" fill="#0B1D33" />
+                    <circle cx="100" cy="90" r="7" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
+                  </g>
+                </svg>
+              </div>
+              <div class="mt-1 text-center">
+                <span class="font-mono text-[9px] text-pencil uppercase block">Readiness Status</span>
+                <span id="m-neetPrepStatus" class="font-mono text-xs font-bold text-examred block">No Test Data</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 font-mono text-xs">
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Attempted:</span>
+                <span id="m-neet-avg-attempted" class="font-semibold text-ink">0 Qs / test</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Time / Q:</span>
+                <span id="m-neet-avg-time-q" class="font-semibold text-ink">--</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Duration:</span>
+                <span id="m-neet-avg-duration" class="font-semibold text-ink">--</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Total Correct:</span>
+                <span id="m-neet-total-correct" class="font-semibold text-examred">0 Qs</span>
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-gridline">
+                <span class="font-display font-bold text-ink">Accuracy:</span>
+                <span id="m-neet-accuracy" class="font-display font-bold text-base text-ink">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. MHT-CET PERFORMANCE CARD -->
+        <div class="border-2 border-ink bg-paper p-5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-2 h-full bg-emerald-600"></div>
+          <div>
+            <div class="flex items-center justify-between mb-4 border-b border-gridline pb-2">
+              <div>
+                <span class="font-display font-bold text-lg text-ink block">MHT-CET Test</span>
+                <span class="font-mono text-[10px] text-pencil">STATE ENTRANCE</span>
+              </div>
+              <span id="m-mhtcet-tests-completed" class="font-mono text-xs font-bold text-emerald-700 border-2 border-emerald-600 px-2 py-0.5 bg-emerald-50">0 Tests</span>
+            </div>
+
+            <!-- MHT-CET Speedometer Gauge -->
+            <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
+              <div class="relative w-full max-w-[180px] h-[100px]">
+                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
+                  <defs>
+                    <path id="m-textArcCet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
+                  </defs>
+                  <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity="0.85" />
+                  <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity="0.85" />
+                  <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity="0.85" />
+                  <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
+                  <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
+                  <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
+                    <textPath href="#m-textArcCet" startOffset="6%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcCet" startOffset="31%" text-anchor="middle">FAIR</textPath>
+                    <textPath href="#m-textArcCet" startOffset="69%" text-anchor="middle">GOOD</textPath>
+                    <textPath href="#m-textArcCet" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                  </text>
+                  <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
+                  <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-mhtcetGaugeScoreText">0%</text>
+                  <g id="m-mhtcetGaugeNeedle" class="gauge-needle" transform="rotate(-90, 100, 90)">
+                    <polygon points="100,24 105,90 95,90" fill="#0B1D33" />
+                    <circle cx="100" cy="90" r="7" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
+                  </g>
+                </svg>
+              </div>
+              <div class="mt-1 text-center">
+                <span class="font-mono text-[9px] text-pencil uppercase block">Readiness Status</span>
+                <span id="m-mhtcetPrepStatus" class="font-mono text-xs font-bold text-emerald-700 block">No Test Data</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 font-mono text-xs">
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Attempted:</span>
+                <span id="m-mhtcet-avg-attempted" class="font-semibold text-ink">0 Qs / test</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Time / Q:</span>
+                <span id="m-mhtcet-avg-time-q" class="font-semibold text-ink">--</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Avg Duration:</span>
+                <span id="m-mhtcet-avg-duration" class="font-semibold text-ink">--</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-pencil">Total Correct:</span>
+                <span id="m-mhtcet-total-correct" class="font-semibold text-emerald-700">0 Qs</span>
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-gridline">
+                <span class="font-display font-bold text-ink">Accuracy:</span>
+                <span id="m-mhtcet-accuracy" class="font-display font-bold text-base text-ink">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ROW 2: SUBJECT MASTERY & WEAK TOPIC IDENTIFIER -->
+      <div class="grid md:grid-cols-2 gap-6">
+
+        <!-- Subject Mastery Progress Bars -->
+        <div class="border-2 border-ink bg-paper p-5">
+          <h4 class="font-display font-bold text-sm text-ink border-b border-gridline pb-2 mb-3 uppercase tracking-wider">Subject Accuracy Breakdown</h4>
+          <div id="modalSubjectProgressList" class="space-y-3">
+            <p class="font-mono text-xs text-pencil">No subject analytics recorded for this user yet.</p>
+          </div>
+        </div>
+
+        <!-- Weak Topic Identifier Alerts -->
+        <div class="border-2 border-ink bg-paper p-5">
+          <div class="flex items-center justify-between border-b border-gridline pb-2 mb-3">
+            <h4 class="font-display font-bold text-sm text-ink uppercase tracking-wider">Weak Topics Needing Revision</h4>
+            <span class="font-mono text-[10px] text-examred bg-examred/10 px-2 py-0.5 border border-examred/30">&lt; 50% Accuracy</span>
+          </div>
+          <div id="modalWeakTopicsList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <p class="font-mono text-xs text-pencil">No weak topics detected for this student.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TEST HISTORY -->
+      <div class="border-2 border-ink bg-paper p-5">
+        <div class="flex items-center justify-between border-b border-gridline pb-2 mb-3">
+          <h4 class="font-display font-bold text-sm text-ink uppercase tracking-wider">Test History &amp; Scorecards</h4>
+          <span id="modalHistoryCount" class="font-mono text-[10px] text-pencil border border-gridline px-2 py-0.5">0 tests</span>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button type="button" data-hist-filter="all" class="hist-filter-btn active border border-ink px-2.5 py-1 font-mono text-[10px] bg-ink text-paper">ALL</button>
+          <button type="button" data-hist-filter="jee" class="hist-filter-btn border border-ink px-2.5 py-1 font-mono text-[10px] hover:bg-ink hover:text-paper">JEE</button>
+          <button type="button" data-hist-filter="neet" class="hist-filter-btn border border-ink px-2.5 py-1 font-mono text-[10px] hover:bg-ink hover:text-paper">NEET</button>
+          <button type="button" data-hist-filter="mhtcet" class="hist-filter-btn border border-ink px-2.5 py-1 font-mono text-[10px] hover:bg-ink hover:text-paper">MHT-CET</button>
+        </div>
+        <div id="modalHistoryList" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+          <p class="font-mono text-xs text-pencil">No test history recorded for this student yet.</p>
+        </div>
+      </div>
+
+      <!-- Nested detail for a single history entry -->
+      <div id="historyDetailPanel" class="hidden border-2 border-jeeblue bg-white p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-display font-bold text-sm text-ink uppercase tracking-wider">Scorecard Detail</h4>
+          <button type="button" id="closeHistoryDetailBtn" class="font-mono text-[11px] border border-ink px-2 py-1 hover:bg-ink hover:text-paper">&larr; BACK TO LIST</button>
+        </div>
+        <div id="historyDetailContent"></div>
+      </div>
+
+      <!-- Raw System Identifiers -->
+      <div class="bg-white border border-gridline p-4 font-mono text-xs text-pencil space-y-1">
+        <p><strong>Firebase UID:</strong> <span id="modalUid" class="text-ink select-all">--</span></p>
+        <p><strong>Quota Counter (Current Window):</strong> <span id="modalQuota" class="text-ink">0 / 10</span></p>
+        <p><strong>Quota Timestamp:</strong> <span id="modalQuotaTime" class="text-ink">--</span></p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer class="border-t border-ink/10 py-4 text-center font-mono text-xs text-pencil">
+  Paper Admin Portal &middot; Secured Restricted Access
+</footer>
+
+<!-- ============ FIREBASE & CHART.JS LOGIC ============ -->
+<script type="module">
+  import {
+    auth,
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    collection,
+    query,
+    limit,
+    getDocs,
+  } from "./js/firebase-init.js";
+  import { apiPost, apiGet, apiPatch, apiDelete } from "./js/api.js";
+  import {
+    initTheme,
+    getInitialsAvatar,
+    escapeHtml,
+    formatDuration as formatTime,
+    showToast,
+  } from "./js/ui.js";
+  import {
+    CATEGORY_LABELS,
+    EXAM_LABELS,
+    formatStudentDisplayName,
+    buildFeedbackCsv,
+    validateTestimonialInput,
+  } from "./js/feedback-validation.js";
+  import {
+    buildTestimonialCardElement,
+    renderStarRow,
+  } from "./js/testimonials.js";
+
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  // SOLE AUTHORIZED ADMIN EMAILS (verified in firestore.rules + admin-metrics.js)
+  const ADMIN_EMAILS = [
+    "adityagawande2709@gmail.com",
+    "paperaitestgenerator@gmail.com"
+  ];
+  const isAdminEmail = (email) => ADMIN_EMAILS.map(e => e.toLowerCase()).includes((email || "").toLowerCase());
+
+  const adminAuthModal = document.getElementById("adminAuthModal");
+  const adminGoogleLoginBtn = document.getElementById("adminGoogleLoginBtn");
+  const loginErrorMsg = document.getElementById("loginErrorMsg");
+
+  const adminEmailNav = document.getElementById("adminEmailNav");
+  const userTableBody = document.getElementById("userTableBody");
+
+  const userModal = document.getElementById("userModal");
+  const closeModalBtn = document.getElementById("closeModalBtn");
+
+  let fetchedUsers = [];
+  let lineChartInstance = null;
+  let pieChartInstance = null;
+  let barChartInstance = null;
+  let currentModalHistory = [];
+  let currentHistFilter = "all";
+
+  // Protect Admin Access via Google Auth
+  onAuth(async (user) => {
+    if (user) {
+      if (isAdminEmail(user.email)) {
+        adminEmailNav.textContent = user.email;
+        adminAuthModal.classList.add("hidden");
+        loginErrorMsg.classList.add("hidden");
+        loadAdminDashboard();
+        if (typeof refreshFeedbackUnreadBadge === "function") refreshFeedbackUnreadBadge();
+      } else {
+        adminAuthModal.classList.remove("hidden");
+        showError(`Access Denied: Logged in as ${user.email}. Only authorized admin accounts can open this portal.`);
+      }
+    } else {
+      adminAuthModal.classList.remove("hidden");
+    }
+  });
+
+  adminGoogleLoginBtn.addEventListener("click", async () => {
+    try {
+      loginErrorMsg.classList.add("hidden");
+      await signInWithGoogle();
+    } catch (err) {
+      console.error("Admin Google Sign-In Error:", err);
+      showError(`Sign-In Failed: ${err.message}`);
+    }
+  });
+
+  function showError(msg) {
+    loginErrorMsg.textContent = msg;
+    loginErrorMsg.classList.remove("hidden");
+  }
+
+  document.getElementById("logoutBtn").addEventListener("click", () => signOutUser());
+  document.getElementById("refreshAdminBtn").addEventListener("click", () => loadAdminDashboard());
+  document.getElementById("pruneSessionsBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("pruneSessionsBtn");
+    btn.disabled = true;
+    try {
+      const m = await apiPost("/api/admin-metrics", { action: "prune-sessions" });
+      applyBankMetrics(m);
+      showToast(`Pruned ${m.prunedSessions || 0} expired session doc(s).`, "success");
+    } catch (err) {
+      showToast(err?.message || "Could not prune sessions.", "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function applyBankMetrics(m) {
+    if (!m || !m.ok) return;
+    const verified = Number(m.questionBank?.totalVerified) || 0;
+    const unverified = Number(m.questionBank?.unverified) || 0;
+    const total = verified + unverified;
+    const rate = total > 0 ? Math.round((verified / total) * 100) : 100;
+    const byE = m.questionBank?.byExam || {};
+    const att = m.attemptHistograms || {};
+    const attTotal = (Number(att.jee) || 0) + (Number(att.neet) || 0) + (Number(att.mhtcet) || 0);
+
+    document.getElementById("metricBankVerified").textContent = verified.toLocaleString();
+    document.getElementById("metricBankSplit").textContent = `JEE ${byE.jee || 0} · NEET ${byE.neet || 0} · CET ${byE.mhtcet || 0}`;
+    document.getElementById("metricBankUnverified").textContent = unverified.toLocaleString();
+    document.getElementById("metricVerifyRate").textContent = `Accept rate: ${rate}%`;
+    document.getElementById("metricAttemptsTotal").textContent = attTotal.toLocaleString();
+    document.getElementById("metricAttemptsSplit").textContent = `JEE ${att.jee || 0} · NEET ${att.neet || 0} · CET ${att.mhtcet || 0}`;
+    document.getElementById("metricSessionsCount").textContent = String(m.sessionsCount || 0);
+    document.getElementById("bankMetricsStatus").textContent = `UPDATED ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  }
+
+  function getActiveQuotaCount(user) {
+    const now = Date.now();
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+    const firstTestTime = Number(user.firstTestTimestamp) || now;
+
+    if (now - firstTestTime > SIX_HOURS_MS) {
+      return 0;
+    }
+    return Number(user.testCount) || 0;
+  }
+
+  // BOUNDED ADMIN LOADER (limit 100 users + /api/admin-metrics aggregations)
+  async function loadAdminDashboard() {
+    userTableBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center font-mono text-xs text-pencil">Loading user directory &amp; bank metrics…</td></tr>`;
+
+    apiPost("/api/admin-metrics", {})
+      .then((m) => applyBankMetrics(m))
+      .catch((err) => {
+        document.getElementById("bankMetricsStatus").textContent = err?.message || "METRICS UNAVAILABLE";
+      });
+
+    try {
+      const snap = await getDocs(query(collection(db, "users"), limit(100)));
+      fetchedUsers = [];
+
+      let totalJeeTests = 0;
+      let totalNeetTests = 0;
+      let totalCetTests = 0;
+
+      snap.forEach((docSnap) => {
+        const u = docSnap.data();
+        u.uid = docSnap.id;
+        fetchedUsers.push(u);
+
+        const stats = u.stats || {};
+        totalJeeTests += Number(stats.jee?.testsCompleted || 0);
+        totalNeetTests += Number(stats.neet?.testsCompleted || 0);
+        totalCetTests += Number(stats.mhtcet?.testsCompleted || 0);
+      });
+
+      document.getElementById("metricLoadedUsers").textContent = String(fetchedUsers.length);
+      renderOverviewLineChart(fetchedUsers);
+      renderAnalyticsCharts(totalJeeTests, totalNeetTests, totalCetTests);
+      renderTable(fetchedUsers);
+    } catch (err) {
+      console.error("Firestore Admin Read Error:", err);
+      userTableBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center font-mono text-xs text-examred">
+        Permission Error (${escapeHtml(err.code || "ERR")}): Verify Firestore security rules allow read access for admin accounts.
+      </td></tr>`;
+    }
+  }
+
+  function renderOverviewLineChart(users) {
+    const ctx = document.getElementById("overviewLineChart").getContext("2d");
+    if (lineChartInstance) lineChartInstance.destroy();
+
+    const dateMap = {};
+
+    users.forEach((u) => {
+      const stats = u.stats || {};
+      const userTotalTests = (stats.jee?.testsCompleted || 0) + (stats.neet?.testsCompleted || 0) + (stats.mhtcet?.testsCompleted || 0);
+
+      const rawTs = u.firstTestTimestamp || u.lastGeneratedAt || u.lastLoginAt || Date.now();
+      const dateKey = new Date(Number(rawTs)).toISOString().split('T')[0];
+
+      if (!dateMap[dateKey]) {
+        dateMap[dateKey] = { newUsers: 0, newTests: 0 };
+      }
+      dateMap[dateKey].newUsers += 1;
+      dateMap[dateKey].newTests += userTotalTests;
+    });
+
+    const sortedDates = Object.keys(dateMap).sort();
+
+    let cumulativeUsers = 0;
+    let cumulativeTests = 0;
+
+    const labels = [];
+    const userData = [];
+    const testData = [];
+
+    sortedDates.forEach((d) => {
+      cumulativeUsers += dateMap[d].newUsers;
+      cumulativeTests += dateMap[d].newTests;
+
+      const formattedLabel = new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' });
+      labels.push(formattedLabel);
+      userData.push(cumulativeUsers);
+      testData.push(cumulativeTests);
+    });
+
+    document.getElementById("lineChartSummary").textContent = `Total Users: ${cumulativeUsers} | Total Tests: ${cumulativeTests}`;
+
+    lineChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels.length > 0 ? labels : ['Today'],
+        datasets: [
+          {
+            label: 'Total Registered Users',
+            data: userData.length > 0 ? userData : [0],
+            borderColor: '#0B1D33',
+            backgroundColor: 'rgba(11, 29, 51, 0.06)',
+            tension: 0.35,
+            fill: true,
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#0B1D33'
+          },
+          {
+            label: 'Total Tests Generated',
+            data: testData.length > 0 ? testData : [0],
+            borderColor: '#1E4C8A',
+            backgroundColor: 'rgba(30, 76, 138, 0.06)',
+            tension: 0.35,
+            fill: true,
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#1E4C8A'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false,
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              precision: 0,
+              font: { family: 'IBM Plex Mono', size: 10 }
+            }
+          },
+          x: {
+            ticks: { font: { family: 'IBM Plex Mono', size: 10 } }
+          }
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              font: { family: 'IBM Plex Mono', size: 11 },
+              boxWidth: 12
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function renderAnalyticsCharts(jeeCount, neetCount, cetCount) {
+    const total = jeeCount + neetCount + cetCount;
+    const mostUsedWinnerEl = document.getElementById("mostUsedWinner");
+
+    if (total === 0) {
+      mostUsedWinnerEl.textContent = "No test paper data generated yet.";
+    } else {
+      let winner = "JEE Generator";
+      let maxCount = jeeCount;
+
+      if (neetCount > maxCount) {
+        winner = "NEET Generator";
+        maxCount = neetCount;
+      }
+      if (cetCount > maxCount) {
+        winner = "MHT-CET Generator";
+        maxCount = cetCount;
+      }
+
+      const percent = ((maxCount / total) * 100).toFixed(1);
+      mostUsedWinnerEl.textContent = `🏆 Most Used: ${winner} (${percent}% share)`;
+    }
+
+    // Pie / Doughnut Chart
+    const ctxPie = document.getElementById("generatorPieChart").getContext("2d");
+    if (pieChartInstance) pieChartInstance.destroy();
+
+    pieChartInstance = new Chart(ctxPie, {
+      type: 'doughnut',
+      data: {
+        labels: ['JEE Main/Adv', 'NTA NEET (UG)', 'MHT-CET'],
+        datasets: [{
+          data: [jeeCount, neetCount, cetCount],
+          backgroundColor: ['#1E4C8A', '#B23327', '#0B1D33'],
+          borderWidth: 2,
+          borderColor: '#F7F4EC'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              font: { family: 'IBM Plex Mono', size: 11 },
+              boxWidth: 12
+            }
+          }
+        }
+      }
+    });
+
+    // Bar Chart
+    const ctxBar = document.getElementById("generatorBarChart").getContext("2d");
+    if (barChartInstance) barChartInstance.destroy();
+
+    barChartInstance = new Chart(ctxBar, {
+      type: 'bar',
+      data: {
+        labels: ['JEE', 'NEET', 'MHT-CET'],
+        datasets: [{
+          label: 'Tests Generated',
+          data: [jeeCount, neetCount, cetCount],
+          backgroundColor: ['#1E4C8A', '#B23327', '#0B1D33'],
+          borderColor: '#0B1D33',
+          borderWidth: 1.5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              stepSize: 1,
+              font: { family: 'IBM Plex Mono', size: 10 }
+            }
+          },
+          x: {
+            ticks: { font: { family: 'IBM Plex Mono', size: 11 } }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+
+  function renderTable(users) {
+    if (users.length === 0) {
+      userTableBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center font-mono text-xs text-pencil">No registered user data found in Firestore database.</td></tr>`;
+      return;
+    }
+
+    userTableBody.innerHTML = "";
+
+    users.forEach((u) => {
+      const email = escapeHtml(u.email || "Anonymous Student");
+      const stats = u.stats || {};
+      const totalTests = (stats.jee?.testsCompleted || 0) + (stats.neet?.testsCompleted || 0) + (stats.mhtcet?.testsCompleted || 0);
+      const activeQuota = getActiveQuotaCount(u);
+      
+      const lastGenDate = u.lastGeneratedAt ? new Date(u.lastGeneratedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : "Never";
+
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-paper/50 cursor-pointer transition-colors";
+      tr.innerHTML = `
+        <td class="py-3 px-4 font-semibold text-ink">
+          ${email}
+          <div class="font-mono text-[10px] text-pencil font-normal">${escapeHtml(u.uid)}</div>
+        </td>
+        <td class="py-3 px-4 font-mono text-xs text-ink">${activeQuota} / 10</td>
+        <td class="py-3 px-4 font-mono text-xs font-bold text-jeeblue">${totalTests} tests</td>
+        <td class="py-3 px-4 font-mono text-xs text-pencil">${escapeHtml(lastGenDate)}</td>
+        <td class="py-3 px-4 text-right">
+          <button class="font-mono text-[11px] border border-ink px-2.5 py-1 bg-white hover:bg-ink hover:text-paper transition-colors">VIEW DOSSIER</button>
+        </td>
+      `;
+
+      tr.addEventListener("click", () => openUserModal(u));
+      userTableBody.appendChild(tr);
+    });
+  }
+
+  function renderModalExamCard(examKey, stats) {
+    const testsCompleted = stats?.testsCompleted || 0;
+    const attempted = stats?.totalQuestionsAttempted || 0;
+    const correct = stats?.totalCorrect || 0;
+    const timeSpent = stats?.totalTimeSpentSeconds || 0;
+
+    const avgAttempted = testsCompleted > 0 ? (attempted / testsCompleted).toFixed(1) : "0";
+    const avgTimePerQ = attempted > 0 ? formatTime(timeSpent / attempted) : "--";
+    const avgDuration = testsCompleted > 0 ? formatTime(timeSpent / testsCompleted) : "--";
+    const accuracyVal = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+
+    document.getElementById(`m-${examKey}-tests-completed`).textContent = `${testsCompleted} Tests`;
+    document.getElementById(`m-${examKey}-avg-attempted`).textContent = `${avgAttempted} Qs / test`;
+    document.getElementById(`m-${examKey}-avg-time-q`).textContent = avgTimePerQ;
+    document.getElementById(`m-${examKey}-avg-duration`).textContent = avgDuration;
+    document.getElementById(`m-${examKey}-total-correct`).textContent = `${correct} Qs`;
+    document.getElementById(`m-${examKey}-accuracy`).textContent = `${accuracyVal}%`;
+
+    // Speedometer Gauge Update
+    const scoreTextEl = document.getElementById(`m-${examKey}GaugeScoreText`);
+    const needleEl = document.getElementById(`m-${examKey}GaugeNeedle`);
+    const prepStatus = document.getElementById(`m-${examKey}PrepStatus`);
+
+    if (scoreTextEl) scoreTextEl.textContent = `${accuracyVal}%`;
+
+    if (needleEl) {
+      const needleAngle = -90 + (accuracyVal / 100) * 180;
+      needleEl.setAttribute("transform", `rotate(${needleAngle}, 100, 90)`);
+    }
+
+    if (prepStatus) {
+      if (testsCompleted === 0) prepStatus.textContent = "No Test Data";
+      else if (accuracyVal >= 75) prepStatus.textContent = "🟢 Excellent";
+      else if (accuracyVal >= 50) prepStatus.textContent = "🟡 Good Readiness";
+      else if (accuracyVal >= 25) prepStatus.textContent = "🟠 Fair Readiness";
+      else prepStatus.textContent = "🔴 Needs Practice";
+    }
+  }
+
+  function openUserModal(u) {
+    const stats = u.stats || {};
+    const topicAnalytics = u.topicAnalytics || {};
+    const email = u.email || "Anonymous Student";
+    const displayName = email.split('@')[0];
+    const activeQuota = getActiveQuotaCount(u);
+
+    const avatarImg = document.getElementById("modalUserAvatar");
+    const fallbackURL = getInitialsAvatar(displayName);
+    avatarImg.onerror = () => { avatarImg.onerror = null; avatarImg.src = fallbackURL; };
+    avatarImg.src = u.photoURL || fallbackURL;
+
+    document.getElementById("modalUserName").textContent = displayName;
+    document.getElementById("modalUserEmail").textContent = email;
+    document.getElementById("modalUid").textContent = u.uid;
+    document.getElementById("modalQuota").textContent = `${activeQuota} / 10`;
+    document.getElementById("modalQuotaTime").textContent = u.firstTestTimestamp ? new Date(Number(u.firstTestTimestamp)).toLocaleString() : "N/A";
+
+    // 1. Render Exam Performance Speedometer Gauges
+    renderModalExamCard("jee", stats.jee);
+    renderModalExamCard("neet", stats.neet);
+    renderModalExamCard("mhtcet", stats.mhtcet);
+
+    // 2. Render Subject Progress Bars & Weak Topics
+    const subjectTotals = {};
+    const weakTopics = [];
+
+    Object.values(topicAnalytics).forEach((item) => {
+      const attempted = Number(item.attempted) || 0;
+      const correct = Number(item.correct) || 0;
+      const subject = item.subject || "General";
+      const topic = item.topic || "Unknown";
+
+      if (!subjectTotals[subject]) subjectTotals[subject] = { attempted: 0, correct: 0 };
+      subjectTotals[subject].attempted += attempted;
+      subjectTotals[subject].correct += correct;
+
+      const accuracy = attempted > 0 ? (correct / attempted) * 100 : 0;
+      if (attempted >= 3 && accuracy < 50) {
+        weakTopics.push({ subject, topic, accuracy, attempted });
+      }
+    });
+
+    // Subject Mastery Bars
+    const subjectListContainer = document.getElementById("modalSubjectProgressList");
+    subjectListContainer.innerHTML = "";
+
+    if (Object.keys(subjectTotals).length === 0) {
+      subjectListContainer.innerHTML = `<p class="font-mono text-xs text-pencil">No subject analytics recorded for this user yet.</p>`;
+    } else {
+      Object.entries(subjectTotals).forEach(([subj, sStats]) => {
+        const acc = sStats.attempted > 0 ? Math.round((sStats.correct / sStats.attempted) * 100) : 0;
+        const barHtml = `
+          <div class="space-y-1 font-mono text-xs">
+            <div class="flex justify-between">
+              <span class="font-semibold text-ink">${subj}</span>
+              <span class="text-pencil">${acc}% (${sStats.correct}/${sStats.attempted} Qs)</span>
+            </div>
+            <div class="w-full bg-gridline h-2 border border-ink overflow-hidden">
+              <div class="bg-jeeblue h-full transition-all duration-500" style="width: ${acc}%"></div>
+            </div>
+          </div>`;
+        subjectListContainer.innerHTML += barHtml;
+      });
+    }
+
+    // Weak Topics
+    const weakTopicsContainer = document.getElementById("modalWeakTopicsList");
+    weakTopicsContainer.innerHTML = "";
+
+    if (weakTopics.length === 0) {
+      weakTopicsContainer.innerHTML = `<p class="font-mono text-xs text-pencil">🎉 No weak topics (< 50% accuracy) recorded for this student.</p>`;
+    } else {
+      weakTopics.sort((a, b) => a.accuracy - b.accuracy);
+      weakTopics.forEach((item) => {
+        weakTopicsContainer.innerHTML += `
+          <div class="p-2 border border-examred/30 bg-examred/5 flex items-center justify-between font-mono text-xs">
+            <div>
+              <span class="font-bold text-ink block">${escapeHtml(item.topic)}</span>
+              <span class="text-[10px] text-pencil">${escapeHtml(item.subject)} &middot; ${Number(item.attempted) || 0} Qs Attempted</span>
+            </div>
+            <span class="font-bold text-examred">${Math.round(item.accuracy)}% Acc</span>
+          </div>`;
+      });
+    }
+
+    // 3. Test History from users/{uid}.testHistory
+    currentModalHistory = Array.isArray(u.testHistory)
+      ? u.testHistory.slice().sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
+      : [];
+    currentHistFilter = "all";
+    document.querySelectorAll(".hist-filter-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.histFilter === "all");
+      if (btn.dataset.histFilter === "all") {
+        btn.classList.add("bg-ink", "text-paper");
+      } else {
+        btn.classList.remove("bg-ink", "text-paper");
+      }
+    });
+    const detailPanel = document.getElementById("historyDetailPanel");
+    const listEl = document.getElementById("modalHistoryList");
+    if (detailPanel) detailPanel.classList.add("hidden");
+    if (listEl) listEl.classList.remove("hidden");
+    renderModalHistory();
+
+    userModal.classList.remove("hidden");
+  }
+
+  function examLabel(exam) {
+    if (exam === "jee") return "JEE";
+    if (exam === "neet") return "NEET";
+    if (exam === "mhtcet") return "MHT-CET";
+    return exam || "—";
+  }
+
+  function examBadgeClass(exam) {
+    if (exam === "jee") return "text-jeeblue border-jeeblue bg-jeeblue/5";
+    if (exam === "neet") return "text-examred border-examred bg-examred/5";
+    if (exam === "mhtcet") return "text-emerald-700 border-emerald-600 bg-emerald-50";
+    return "text-pencil border-gridline";
+  }
+
+  function formatHistDate(isoOrTs) {
+    try {
+      const d = typeof isoOrTs === "number" ? new Date(isoOrTs) : new Date(isoOrTs);
+      if (isNaN(d.getTime())) return "—";
+      return d.toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      return "—";
+    }
+  }
+
+  function renderModalHistory() {
+    const listEl = document.getElementById("modalHistoryList");
+    const countEl = document.getElementById("modalHistoryCount");
+    if (!listEl || !countEl) return;
+
+    const filtered = currentHistFilter === "all"
+      ? currentModalHistory
+      : currentModalHistory.filter((h) => h.exam === currentHistFilter);
+
+    countEl.textContent = `${filtered.length} test${filtered.length === 1 ? "" : "s"}`;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<p class="font-mono text-xs text-pencil">No test history${currentHistFilter === "all" ? "" : " for " + examLabel(currentHistFilter)} recorded for this student yet.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((h, idx) => {
+      const acc = h.accuracy != null ? Math.round(Number(h.accuracy)) : 0;
+      const scoreText = (h.score != null && h.maxMarks != null) ? `${h.score} / ${h.maxMarks}` : "—";
+      const meta = [h.paperType, h.classStd, h.difficulty].filter(Boolean).join(" · ") || "Practice Paper";
+      const hasQs = Array.isArray(h.questions) && h.questions.length > 0;
+      const skipped = h.skipped != null ? h.skipped : Math.max(0, (h.totalQuestions || 0) - (h.attempted || 0));
+      return `
+        <div class="border border-gridline bg-white p-3 hover:border-ink transition-colors">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="font-mono text-[10px] font-bold border px-1.5 py-0.5 ${examBadgeClass(h.exam)}">${examLabel(h.exam)}</span>
+                <span class="font-mono text-[10px] text-pencil">${formatHistDate(h.date || h.timestamp)}</span>
+                ${hasQs ? '<span class="font-mono text-[9px] border border-jeeblue text-jeeblue px-1 py-0.5">PAPER SAVED</span>' : ""}
+              </div>
+              <p class="font-display font-semibold text-sm text-ink truncate">${meta}</p>
+              <p class="font-mono text-[10px] text-pencil mt-0.5">
+                ${h.totalQuestions || 0} Qs · ✓ ${h.correct || 0} · ✗ ${h.incorrect || 0} · ⊘ ${skipped}
+                · ${formatTime(h.timeSpentSeconds)}
+              </p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <p class="font-mono text-[9px] text-pencil uppercase">Score</p>
+                <p class="font-display font-bold text-ink">${scoreText}</p>
+              </div>
+              <div class="text-right">
+                <p class="font-mono text-[9px] text-pencil uppercase">Acc</p>
+                <p class="font-display font-bold ${acc >= 70 ? "text-emerald-700" : acc >= 40 ? "text-jeeblue" : "text-examred"}">${acc}%</p>
+              </div>
+              <button type="button" data-hist-idx="${idx}" class="view-hist-detail-btn font-mono text-[10px] border border-ink px-2 py-1.5 hover:bg-ink hover:text-paper transition-colors">
+                VIEW
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+
+    listEl.querySelectorAll(".view-hist-detail-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const entry = filtered[Number(btn.dataset.histIdx)];
+        openHistoryDetail(entry);
+      });
+    });
+  }
+
+  function openHistoryDetail(h) {
+    if (!h) return;
+    const acc = h.accuracy != null ? Math.round(Number(h.accuracy)) : 0;
+    const scoreText = (h.score != null && h.maxMarks != null) ? `${h.score} / ${h.maxMarks}` : "—";
+    const pct = (h.score != null && h.maxMarks) ? Math.round((Number(h.score) / Number(h.maxMarks)) * 100) : null;
+
+    let subjectRows = "";
+    const bd = h.subjectBreakdown || {};
+    const keys = Object.keys(bd);
+    if (keys.length) {
+      subjectRows = `
+        <div class="mt-4">
+          <p class="font-mono text-[10px] text-pencil uppercase font-bold mb-2">Subject Breakdown</p>
+          <div class="overflow-x-auto border border-gridline">
+            <table class="w-full text-left font-mono text-[11px]">
+              <thead class="bg-paper border-b border-gridline">
+                <tr>
+                  <th class="p-2">Subject</th>
+                  <th class="p-2 text-center">Attempted</th>
+                  <th class="p-2 text-center text-emerald-700">Correct</th>
+                  <th class="p-2 text-center text-examred">Incorrect</th>
+                  <th class="p-2 text-right">Marks</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gridline">
+                ${keys.map((subj) => {
+                  const s = bd[subj] || {};
+                  return `<tr>
+                    <td class="p-2 font-bold text-ink">${subj}</td>
+                    <td class="p-2 text-center">${s.attempted || 0}/${s.total || 0}</td>
+                    <td class="p-2 text-center text-emerald-700 font-bold">${s.correct || 0}</td>
+                    <td class="p-2 text-center text-examred font-bold">${s.incorrect || 0}</td>
+                    <td class="p-2 text-right font-bold">${s.marks != null ? s.marks : "—"} / ${s.maxMarks != null ? s.maxMarks : "—"}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    const qCount = Array.isArray(h.questions) ? h.questions.length : 0;
+    let paperNote = "";
+    if (qCount > 0) {
+      paperNote = `<p class="mt-3 font-mono text-[11px] text-jeeblue border border-jeeblue/30 bg-jeeblue/5 px-2 py-1.5">${qCount} questions stored with this attempt.</p>`;
+      paperNote += `<div class="mt-3 space-y-2 max-h-64 overflow-y-auto">`;
+      h.questions.forEach((q, i) => {
+        const sa = q.studentAnswer != null && String(q.studentAnswer).trim() !== "" ? String(q.studentAnswer) : "—";
+        const ca = q.correctAnswer != null ? String(q.correctAnswer) : "—";
+        const qText = String(q.question || "").slice(0, 180);
+        paperNote += `
+          <div class="border border-gridline p-2 font-mono text-[11px]">
+            <p class="font-bold text-ink">Q${String(i + 1).padStart(2, "0")} · ${q.subject || ""} · ${q.topic || ""}</p>
+            <p class="text-pencil mt-0.5">${qText}${(q.question || "").length > 180 ? "…" : ""}</p>
+            <p class="mt-1">Student: <span class="text-ink font-semibold">${sa}</span> · Correct: <span class="text-emerald-700 font-semibold">${ca}</span></p>
+          </div>`;
+      });
+      paperNote += `</div>`;
+    } else {
+      paperNote = `<p class="mt-3 font-mono text-[11px] text-pencil">Full paper was not saved for this attempt (legacy test before history-with-questions).</p>`;
+    }
+
+    const skipped = h.skipped != null ? h.skipped : Math.max(0, (h.totalQuestions || 0) - (h.attempted || 0));
+
+    document.getElementById("historyDetailContent").innerHTML = `
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="font-mono text-[10px] font-bold border px-1.5 py-0.5 ${examBadgeClass(h.exam)}">${examLabel(h.exam)}</span>
+        <span class="font-mono text-[11px] text-pencil">${formatHistDate(h.date || h.timestamp)}</span>
+      </div>
+      <p class="font-display font-bold text-base text-ink">${escapeHtml([h.paperType, h.classStd, h.difficulty].filter(Boolean).join(" · ") || "Practice Paper")}</p>
+      ${h.submissionNote ? `<p class="mt-2 font-mono text-[11px] text-examred border border-examred/30 bg-examred/5 px-2 py-1">Note: ${escapeHtml(h.submissionNote)}</p>` : ""}
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+        <div class="p-2 border border-gridline text-center">
+          <p class="font-mono text-[9px] text-pencil uppercase">Score</p>
+          <p class="font-display font-bold text-ink">${scoreText}${pct != null ? ` <span class="text-[10px] text-pencil">(${pct}%)</span>` : ""}</p>
+        </div>
+        <div class="p-2 border border-gridline text-center">
+          <p class="font-mono text-[9px] text-pencil uppercase">Accuracy</p>
+          <p class="font-display font-bold text-jeeblue">${acc}%</p>
+        </div>
+        <div class="p-2 border border-gridline text-center">
+          <p class="font-mono text-[9px] text-pencil uppercase">Correct</p>
+          <p class="font-display font-bold text-emerald-700">${h.correct || 0}</p>
+        </div>
+        <div class="p-2 border border-gridline text-center">
+          <p class="font-mono text-[9px] text-pencil uppercase">Time</p>
+          <p class="font-display font-bold text-ink">${formatTime(h.timeSpentSeconds)}</p>
+        </div>
+      </div>
+      <div class="mt-2 flex flex-wrap gap-3 font-mono text-[11px] text-pencil">
+        <span class="text-examred">Incorrect: ${h.incorrect || 0}</span>
+        <span>Skipped: ${skipped}</span>
+        <span>Total Qs: ${h.totalQuestions || 0}</span>
+        <span>Attempted: ${h.attempted || 0}</span>
+      </div>
+      ${subjectRows}
+      ${paperNote}`;
+
+    document.getElementById("modalHistoryList").classList.add("hidden");
+    document.getElementById("historyDetailPanel").classList.remove("hidden");
+  }
+
+  document.querySelectorAll(".hist-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentHistFilter = btn.dataset.histFilter;
+      document.querySelectorAll(".hist-filter-btn").forEach((b) => {
+        const on = b.dataset.histFilter === currentHistFilter;
+        b.classList.toggle("active", on);
+        b.classList.toggle("bg-ink", on);
+        b.classList.toggle("text-paper", on);
+      });
+      document.getElementById("historyDetailPanel").classList.add("hidden");
+      document.getElementById("modalHistoryList").classList.remove("hidden");
+      renderModalHistory();
+    });
+  });
+
+  document.getElementById("closeHistoryDetailBtn").addEventListener("click", () => {
+    document.getElementById("historyDetailPanel").classList.add("hidden");
+    document.getElementById("modalHistoryList").classList.remove("hidden");
+  });
+
+  closeModalBtn.addEventListener("click", () => userModal.classList.add("hidden"));
+
+  // ============ ADMIN TABS, FEEDBACK & TESTIMONIALS MANAGER ============
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  const adminTabButtons = Array.from(document.querySelectorAll(".admin-tab-btn"));
+  const tabPanels = {
+    overview: document.getElementById("tabOverviewPanel"),
+    feedback: document.getElementById("tabFeedbackPanel"),
+    testimonials: document.getElementById("tabTestimonialsPanel"),
+  };
+
+  let activeAdminTab = "overview";
+  let feedbackLoadedOnce = false;
+  let testimonialsLoadedOnce = false;
+
+  function switchAdminTab(tabName) {
+    activeAdminTab = tabName;
+    adminTabButtons.forEach((btn) => {
+      const on = btn.dataset.adminTab === tabName;
+      btn.setAttribute("aria-selected", String(on));
+      btn.classList.toggle("bg-ink", on);
+      btn.classList.toggle("text-paper", on);
+      btn.classList.toggle("bg-white", !on);
+      btn.classList.toggle("text-ink", !on);
+    });
+    Object.entries(tabPanels).forEach(([key, panel]) => {
+      if (panel) panel.classList.toggle("hidden", key !== tabName);
+    });
+
+    if (tabName === "feedback" && !feedbackLoadedOnce) {
+      loadAdminFeedback({ reset: true });
+    } else if (tabName === "testimonials" && !testimonialsLoadedOnce) {
+      loadAdminTestimonials();
+    }
+  }
+
+  adminTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => switchAdminTab(btn.dataset.adminTab));
+  });
+
+  // Shared Delete Confirm Modal
+  const deleteConfirmModal = document.getElementById("deleteConfirmModal");
+  const deleteModalTitle = document.getElementById("deleteModalTitle");
+  const deleteModalMessage = document.getElementById("deleteModalMessage");
+  const deleteCancelBtn = document.getElementById("deleteCancelBtn");
+  const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
+  let pendingDeleteAction = null;
+
+  function openDeleteConfirm({ title, message, onConfirm }) {
+    deleteModalTitle.textContent = title;
+    deleteModalMessage.textContent = message;
+    pendingDeleteAction = onConfirm;
+    deleteConfirmModal.classList.remove("hidden");
+  }
+
+  deleteCancelBtn.addEventListener("click", () => {
+    pendingDeleteAction = null;
+    deleteConfirmModal.classList.add("hidden");
+  });
+
+  deleteConfirmBtn.addEventListener("click", async () => {
+    if (!pendingDeleteAction) return;
+    deleteConfirmBtn.disabled = true;
+    try {
+      await pendingDeleteAction();
+    } finally {
+      deleteConfirmBtn.disabled = false;
+      pendingDeleteAction = null;
+      deleteConfirmModal.classList.add("hidden");
+    }
+  });
+
+  // -------- FEEDBACK TAB --------
+  let loadedFeedbackItems = [];
+  let feedbackNextCursor = null;
+  let feedbackChartInstance = null;
+
+  const unreadBadgeEl = document.getElementById("adminFeedbackUnreadBadge");
+  const adminFeedbackList = document.getElementById("adminFeedbackList");
+  const fbLoadMoreBtn = document.getElementById("fbLoadMoreBtn");
+
+  function getFeedbackFilterParams(cursor = null) {
+    const params = new URLSearchParams();
+    const status = document.getElementById("fbFilterStatus").value;
+    const rating = document.getElementById("fbFilterRating").value;
+    const category = document.getElementById("fbFilterCategory").value;
+    const exam = document.getElementById("fbFilterExam").value;
+    const allowPublic = document.getElementById("fbFilterPublic").value;
+    const search = document.getElementById("fbFilterSearch").value.trim();
+
+    if (status && status !== "all") params.set("status", status);
+    if (rating && rating !== "all") params.set("rating", rating);
+    if (category && category !== "all") params.set("category", category);
+    if (exam && exam !== "all") params.set("exam", exam);
+    if (allowPublic && allowPublic !== "all") params.set("allowPublic", allowPublic);
+    if (search) params.set("search", search);
+    if (cursor !== null) params.set("cursor", String(cursor));
+    params.set("limit", "20");
+    return params.toString();
+  }
+
+  function applyFeedbackSummary(summary = {}) {
+    document.getElementById("fbKpiTotal").textContent = String(summary.count || 0);
+    document.getElementById("fbKpiAvg").textContent = `${Number(summary.average || 0).toFixed(1)} / 5`;
+    const unread = Number(summary.unreadCount || 0);
+    document.getElementById("fbKpiUnread").textContent = String(unread);
+    document.getElementById("fbKpiPublic").textContent = String(summary.publicConsentCount || 0);
+
+    if (unread > 0) {
+      unreadBadgeEl.textContent = String(unread);
+      unreadBadgeEl.classList.remove("hidden");
+    } else {
+      unreadBadgeEl.classList.add("hidden");
+    }
+
+    const byRating = summary.byRating || {};
+    const chartData = [5, 4, 3, 2, 1].map((s) => Number(byRating[s] ?? byRating[String(s)]) || 0);
+    const canvas = document.getElementById("feedbackRatingChart");
+    if (canvas && typeof Chart !== "undefined") {
+      if (feedbackChartInstance) feedbackChartInstance.destroy();
+      feedbackChartInstance = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: ["5★", "4★", "3★", "2★", "1★"],
+          datasets: [{
+            label: "Reviews",
+            data: chartData,
+            backgroundColor: ["#0D7C5F", "#1B4B8C", "#D97706", "#D97706", "#C82333"],
+            borderColor: "#0B1D33",
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, font: { family: "IBM Plex Mono" } } },
+            x: { ticks: { font: { family: "IBM Plex Mono" } } },
+          },
+        },
+      });
+    }
+  }
+
+  async function refreshFeedbackUnreadBadge() {
+    try {
+      const data = await apiGet("/api/admin-feedback?limit=1");
+      if (data?.summary) applyFeedbackSummary(data.summary);
+    } catch {
+      // Non-fatal badge fetch
+    }
+  }
+
+  function buildFeedbackItemElement(item) {
+    const card = document.createElement("article");
+    card.className = "bg-white border-2 border-ink p-4 paper-card-shadow space-y-3";
+
+    const top = document.createElement("div");
+    top.className = "flex flex-wrap items-center justify-between gap-2";
+
+    const leftMeta = document.createElement("div");
+    leftMeta.className = "flex flex-wrap items-center gap-2";
+    leftMeta.appendChild(renderStarRow(item.rating, { sizeClass: "text-[16px]" }));
+
+    const author = document.createElement("span");
+    author.className = "font-display font-bold text-sm text-ink";
+    author.textContent = item.displayName || "Student";
+    leftMeta.appendChild(author);
+
+    const catChip = document.createElement("span");
+    catChip.className = "px-2 py-0.5 border border-ink bg-paper font-mono text-[10px] uppercase";
+    catChip.textContent = CATEGORY_LABELS[item.category] || item.category || "Other";
+    leftMeta.appendChild(catChip);
+
+    if (item.exam) {
+      const examChip = document.createElement("span");
+      examChip.className = "px-2 py-0.5 border border-jeeblue text-jeeblue font-mono text-[10px] uppercase";
+      examChip.textContent = EXAM_LABELS[item.exam] || item.exam;
+      leftMeta.appendChild(examChip);
+    }
+
+    if (item.allowPublic) {
+      const pubBadge = document.createElement("span");
+      pubBadge.className = "px-2 py-0.5 border border-emerald text-emerald font-mono text-[10px] font-bold uppercase";
+      pubBadge.textContent = "PUBLIC CONSENT OK";
+      leftMeta.appendChild(pubBadge);
+    }
+
+    const rightMeta = document.createElement("div");
+    rightMeta.className = "flex items-center gap-2 font-mono text-[11px] text-pencil";
+
+    const statusBadge = document.createElement("span");
+    const statusCls =
+      item.status === "new"
+        ? "border-examred text-examred bg-red-50"
+        : item.status === "read"
+          ? "border-jeeblue text-jeeblue bg-blue-50"
+          : "border-gridline text-pencil bg-paper";
+    statusBadge.className = `px-2 py-0.5 border uppercase font-bold text-[10px] ${statusCls}`;
+    statusBadge.textContent = item.status || "new";
+    rightMeta.appendChild(statusBadge);
+
+    const dateSpan = document.createElement("span");
+    dateSpan.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : "";
+    rightMeta.appendChild(dateSpan);
+
+    top.appendChild(leftMeta);
+    top.appendChild(rightMeta);
+    card.appendChild(top);
+
+    const bodyText = document.createElement("p");
+    bodyText.className = "font-body text-sm text-ink whitespace-pre-wrap leading-relaxed";
+    bodyText.textContent = item.message || "";
+    card.appendChild(bodyText);
+
+    if (item.allowContact && item.contactEmail) {
+      const contactLine = document.createElement("p");
+      contactLine.className = "font-mono text-[11px] text-jeeblue";
+      contactLine.textContent = `Contact opt-in: ${item.contactEmail}`;
+      card.appendChild(contactLine);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "pt-2 border-t border-gridline flex flex-wrap items-center justify-between gap-2";
+
+    const statusGroup = document.createElement("div");
+    statusGroup.className = "flex flex-wrap gap-2";
+
+    ["new", "read", "archived"].forEach((nextStatus) => {
+      if (item.status === nextStatus) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "border border-ink bg-paper px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-ink hover:text-paper uppercase cursor-pointer";
+      btn.textContent = nextStatus === "new" ? "Mark unread" : nextStatus === "read" ? "Mark read" : "Archive";
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          await apiPatch("/api/admin-feedback", { id: item.id, status: nextStatus });
+          item.status = nextStatus;
+          renderFeedbackFeed();
+          refreshFeedbackUnreadBadge();
+        } catch (err) {
+          showToast(err?.message || "Failed updating feedback status.", "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      statusGroup.appendChild(btn);
+    });
+
+    const rightBtns = document.createElement("div");
+    rightBtns.className = "flex flex-wrap gap-2";
+
+    const featureBtn = document.createElement("button");
+    featureBtn.type = "button";
+    featureBtn.disabled = !item.allowPublic;
+    featureBtn.className = item.allowPublic
+      ? "border-2 border-emerald bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-emerald hover:bg-emerald hover:text-white uppercase cursor-pointer"
+      : "border border-gridline bg-paper px-2.5 py-1 font-mono text-[11px] text-pencil opacity-60 uppercase cursor-not-allowed";
+    featureBtn.textContent = item.featuredTestimonialId ? "Featured ★" : "Feature as testimonial";
+    if (!item.allowPublic) {
+      featureBtn.title = "Student did not opt in to public testimonials.";
+    } else {
+      featureBtn.addEventListener("click", () => prefillTestimonialFromFeedback(item));
+    }
+    rightBtns.appendChild(featureBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "border border-examred bg-white px-2.5 py-1 font-mono text-[11px] text-examred hover:bg-examred hover:text-white uppercase cursor-pointer";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", () => {
+      openDeleteConfirm({
+        title: "Delete Feedback Entry?",
+        message: `Remove feedback from ${item.displayName || "Student"} permanently? Rating statistics will be decremented.`,
+        onConfirm: async () => {
+          const res = await apiDelete(`/api/admin-feedback?id=${encodeURIComponent(item.id)}`);
+          loadedFeedbackItems = loadedFeedbackItems.filter((x) => x.id !== item.id);
+          renderFeedbackFeed();
+          if (res?.summary) refreshFeedbackUnreadBadge();
+          showToast("Feedback deleted.", "success");
+        },
+      });
+    });
+    rightBtns.appendChild(delBtn);
+
+    actions.appendChild(statusGroup);
+    actions.appendChild(rightBtns);
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderFeedbackFeed() {
+    adminFeedbackList.replaceChildren();
+    if (loadedFeedbackItems.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "bg-white border-2 border-ink p-8 text-center font-mono text-xs text-pencil";
+      empty.textContent = "No feedback entries match the current filters.";
+      adminFeedbackList.appendChild(empty);
+    } else {
+      loadedFeedbackItems.forEach((it) => adminFeedbackList.appendChild(buildFeedbackItemElement(it)));
+    }
+    fbLoadMoreBtn.classList.toggle("hidden", !feedbackNextCursor);
+  }
+
+  async function loadAdminFeedback({ reset = false } = {}) {
+    if (reset) {
+      loadedFeedbackItems = [];
+      feedbackNextCursor = null;
+    }
+    try {
+      const qs = getFeedbackFilterParams(reset ? null : feedbackNextCursor);
+      const data = await apiGet(`/api/admin-feedback?${qs}`);
+      feedbackLoadedOnce = true;
+      const incoming = Array.isArray(data.items) ? data.items : [];
+      loadedFeedbackItems = reset ? incoming : [...loadedFeedbackItems, ...incoming];
+      feedbackNextCursor = data.nextCursor ?? null;
+      if (data.summary) applyFeedbackSummary(data.summary);
+      renderFeedbackFeed();
+    } catch (err) {
+      showToast(err?.message || "Failed to load feedback.", "error");
+    }
+  }
+
+  document.getElementById("refreshFeedbackBtn").addEventListener("click", () => loadAdminFeedback({ reset: true }));
+  document.getElementById("fbApplyFiltersBtn").addEventListener("click", () => loadAdminFeedback({ reset: true }));
+  fbLoadMoreBtn.addEventListener("click", () => loadAdminFeedback({ reset: false }));
+  document.getElementById("fbClearFiltersBtn").addEventListener("click", () => {
+    document.getElementById("fbFilterStatus").value = "all";
+    document.getElementById("fbFilterRating").value = "all";
+    document.getElementById("fbFilterCategory").value = "all";
+    document.getElementById("fbFilterExam").value = "all";
+    document.getElementById("fbFilterPublic").value = "all";
+    document.getElementById("fbFilterSearch").value = "";
+    loadAdminFeedback({ reset: true });
+  });
+
+  document.getElementById("exportFeedbackCsvBtn").addEventListener("click", () => {
+    const includeContactEmail = document.getElementById("csvIncludeEmailCheckbox").checked;
+    const csv = buildFeedbackCsv(loadedFeedbackItems, { includeContactEmail });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `paper-ai-feedback-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // -------- TESTIMONIALS TAB --------
+  let loadedTestimonials = [];
+  const testimonialForm = document.getElementById("testimonialForm");
+  const tmEditId = document.getElementById("tmEditId");
+  const tmSourceFeedbackId = document.getElementById("tmSourceFeedbackId");
+  const tmName = document.getElementById("tmName");
+  const tmRoleSelect = document.getElementById("tmRoleSelect");
+  const tmCustomRole = document.getElementById("tmCustomRole");
+  const tmExam = document.getElementById("tmExam");
+  const tmAchievement = document.getElementById("tmAchievement");
+  const tmRating = document.getElementById("tmRating");
+  const tmOrder = document.getElementById("tmOrder");
+  const tmMessage = document.getElementById("tmMessage");
+  const tmCharCounter = document.getElementById("tmCharCounter");
+  const tmVisible = document.getElementById("tmVisible");
+  const tmConsentConfirmed = document.getElementById("tmConsentConfirmed");
+  const tmFormError = document.getElementById("tmFormError");
+  const tmFormTitle = document.getElementById("tmFormTitle");
+  const tmCancelEditBtn = document.getElementById("tmCancelEditBtn");
+  const tmSaveBtn = document.getElementById("tmSaveBtn");
+  const testimonialLivePreview = document.getElementById("testimonialLivePreview");
+  const adminTestimonialsList = document.getElementById("adminTestimonialsList");
+
+  function getSelectedRoleValue() {
+    return tmRoleSelect.value === "__other__" ? tmCustomRole.value.trim() : tmRoleSelect.value;
+  }
+
+  function updateTestimonialPreview() {
+    const sample = {
+      name: formatStudentDisplayName(tmName.value || "Meera K."),
+      role: getSelectedRoleValue() || "Topper",
+      exam: tmExam.value || "",
+      achievement: tmAchievement.value.trim(),
+      rating: Number(tmRating.value) || 5,
+      message: tmMessage.value.trim() || "Daily mistake notebook & timer practice lifted my accuracy above 85%.",
+    };
+    testimonialLivePreview.replaceChildren(buildTestimonialCardElement(sample));
+  }
+
+  function resetTestimonialForm() {
+    tmEditId.value = "";
+    tmSourceFeedbackId.value = "";
+    tmFormTitle.textContent = "Add Testimonial Card";
+    tmCancelEditBtn.classList.add("hidden");
+    tmName.value = "";
+    tmRoleSelect.value = "Topper";
+    tmCustomRole.value = "";
+    tmCustomRole.classList.add("hidden");
+    tmExam.value = "";
+    tmAchievement.value = "";
+    tmRating.value = "5";
+    tmOrder.value = String((loadedTestimonials[loadedTestimonials.length - 1]?.order || loadedTestimonials.length) + 1);
+    tmMessage.value = "";
+    tmCharCounter.textContent = "0 / 400";
+    tmVisible.checked = true;
+    tmConsentConfirmed.checked = false;
+    tmFormError.classList.add("hidden");
+    updateTestimonialPreview();
+  }
+
+  function prefillTestimonialFromFeedback(item) {
+    resetTestimonialForm();
+    tmSourceFeedbackId.value = item.id || "";
+    tmName.value = formatStudentDisplayName(item.displayName || "Student");
+    tmExam.value = item.exam || "";
+    tmRating.value = String(item.rating || 5);
+    tmMessage.value = String(item.message || "").slice(0, 400);
+    tmCharCounter.textContent = `${tmMessage.value.length} / 400`;
+    tmConsentConfirmed.checked = Boolean(item.allowPublic);
+    switchAdminTab("testimonials");
+    updateTestimonialPreview();
+    testimonialForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  tmRoleSelect.addEventListener("change", () => {
+    tmCustomRole.classList.toggle("hidden", tmRoleSelect.value !== "__other__");
+    updateTestimonialPreview();
+  });
+
+  [tmName, tmCustomRole, tmExam, tmAchievement, tmRating, tmMessage].forEach((el) => {
+    el.addEventListener("input", () => {
+      tmCharCounter.textContent = `${tmMessage.value.length} / 400`;
+      tmFormError.classList.add("hidden");
+      updateTestimonialPreview();
+    });
+  });
+
+  tmCancelEditBtn.addEventListener("click", resetTestimonialForm);
+
+  testimonialForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    tmFormError.classList.add("hidden");
+
+    const payload = {
+      name: formatStudentDisplayName(tmName.value),
+      role: getSelectedRoleValue(),
+      exam: tmExam.value || "",
+      achievement: tmAchievement.value.trim(),
+      rating: Number(tmRating.value) || 5,
+      order: Number(tmOrder.value) || 1,
+      message: tmMessage.value,
+      visible: tmVisible.checked,
+      consentConfirmed: tmConsentConfirmed.checked,
+      ...(tmSourceFeedbackId.value ? { sourceFeedbackId: tmSourceFeedbackId.value } : {}),
+    };
+
+    const check = validateTestimonialInput(payload);
+    if (!check.ok) {
+      tmFormError.textContent = check.error;
+      tmFormError.classList.remove("hidden");
+      return;
+    }
+
+    tmSaveBtn.disabled = true;
+    try {
+      const editId = tmEditId.value.trim();
+      if (editId) {
+        await apiPatch("/api/admin-testimonials", { id: editId, ...payload });
+        showToast("Testimonial updated.", "success");
+      } else {
+        await apiPost("/api/admin-testimonials", payload);
+        showToast("Testimonial saved.", "success");
+      }
+      await loadAdminTestimonials();
+      resetTestimonialForm();
+    } catch (err) {
+      tmFormError.textContent = err?.message || "Failed saving testimonial.";
+      tmFormError.classList.remove("hidden");
+    } finally {
+      tmSaveBtn.disabled = false;
+    }
+  });
+
+  async function saveReorder(list) {
+    const items = list.map((it, idx) => ({ id: it.id, order: idx + 1 }));
+    await apiPatch("/api/admin-testimonials", { action: "reorder", items });
+    loadedTestimonials = list.map((it, idx) => ({ ...it, order: idx + 1 }));
+    renderTestimonialsList();
+    showToast("Display order updated.", "success");
+  }
+
+  function renderTestimonialsList() {
+    adminTestimonialsList.replaceChildren();
+    if (loadedTestimonials.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "bg-white border-2 border-ink p-8 text-center font-mono text-xs text-pencil";
+      empty.textContent = "No testimonials saved yet. Student Voices stays hidden until at least one visible testimonial exists.";
+      adminTestimonialsList.appendChild(empty);
+      return;
+    }
+
+    loadedTestimonials.forEach((item, idx) => {
+      const row = document.createElement("article");
+      row.className = "bg-white border-2 border-ink p-4 paper-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+
+      const info = document.createElement("div");
+      info.className = "space-y-1 flex-1 min-w-0";
+
+      const head = document.createElement("div");
+      head.className = "flex flex-wrap items-center gap-2";
+
+      const orderBadge = document.createElement("span");
+      orderBadge.className = "px-2 py-0.5 bg-ink text-paper font-mono text-[10px] font-bold";
+      orderBadge.textContent = `#${item.order ?? idx + 1}`;
+      head.appendChild(orderBadge);
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "font-display font-bold text-sm text-ink";
+      nameEl.textContent = item.name || "Student";
+      head.appendChild(nameEl);
+
+      const roleEl = document.createElement("span");
+      roleEl.className = "font-mono text-[11px] text-pencil";
+      roleEl.textContent = [item.role, item.achievement].filter(Boolean).join(" · ");
+      head.appendChild(roleEl);
+
+      const visBadge = document.createElement("span");
+      visBadge.className = item.visible
+        ? "px-2 py-0.5 border border-emerald text-emerald font-mono text-[10px] font-bold uppercase"
+        : "px-2 py-0.5 border border-gridline text-pencil font-mono text-[10px] uppercase";
+      visBadge.textContent = item.visible ? "VISIBLE" : "HIDDEN";
+      head.appendChild(visBadge);
+
+      info.appendChild(head);
+
+      const quote = document.createElement("p");
+      quote.className = "font-body text-sm text-graphite";
+      quote.textContent = `"${item.message || ""}"`;
+      info.appendChild(quote);
+
+      const controls = document.createElement("div");
+      controls.className = "flex flex-wrap items-center gap-2 shrink-0";
+
+      const upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.disabled = idx === 0;
+      upBtn.className = "border border-ink bg-paper px-2 py-1 font-mono text-xs disabled:opacity-40 cursor-pointer";
+      upBtn.textContent = "↑";
+      upBtn.title = "Move up";
+      upBtn.addEventListener("click", async () => {
+        const copy = [...loadedTestimonials];
+        [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+        await saveReorder(copy);
+      });
+
+      const downBtn = document.createElement("button");
+      downBtn.type = "button";
+      downBtn.disabled = idx === loadedTestimonials.length - 1;
+      downBtn.className = "border border-ink bg-paper px-2 py-1 font-mono text-xs disabled:opacity-40 cursor-pointer";
+      downBtn.textContent = "↓";
+      downBtn.title = "Move down";
+      downBtn.addEventListener("click", async () => {
+        const copy = [...loadedTestimonials];
+        [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+        await saveReorder(copy);
+      });
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "border border-ink bg-white px-2.5 py-1 font-mono text-[11px] uppercase hover:bg-ink hover:text-paper cursor-pointer";
+      toggleBtn.textContent = item.visible ? "Hide" : "Show";
+      toggleBtn.addEventListener("click", async () => {
+        await apiPatch("/api/admin-testimonials", { id: item.id, visible: !item.visible });
+        item.visible = !item.visible;
+        renderTestimonialsList();
+        showToast(item.visible ? "Testimonial visible on Home." : "Testimonial hidden.", "success");
+      });
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "border border-jeeblue text-jeeblue bg-white px-2.5 py-1 font-mono text-[11px] uppercase hover:bg-jeeblue hover:text-white cursor-pointer";
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", () => {
+        tmEditId.value = item.id;
+        tmSourceFeedbackId.value = item.sourceFeedbackId || "";
+        tmFormTitle.textContent = `Edit Testimonial #${item.order ?? idx + 1}`;
+        tmCancelEditBtn.classList.remove("hidden");
+        tmName.value = item.name || "";
+        const presetOpt = Array.from(tmRoleSelect.options).find((o) => o.value === item.role);
+        if (presetOpt) {
+          tmRoleSelect.value = item.role;
+          tmCustomRole.classList.add("hidden");
+        } else {
+          tmRoleSelect.value = "__other__";
+          tmCustomRole.value = item.role || "";
+          tmCustomRole.classList.remove("hidden");
+        }
+        tmExam.value = item.exam || "";
+        tmAchievement.value = item.achievement || "";
+        tmRating.value = String(item.rating || 5);
+        tmOrder.value = String(item.order ?? idx + 1);
+        tmMessage.value = item.message || "";
+        tmCharCounter.textContent = `${tmMessage.value.length} / 400`;
+        tmVisible.checked = Boolean(item.visible);
+        tmConsentConfirmed.checked = Boolean(item.consentConfirmed);
+        updateTestimonialPreview();
+        testimonialForm.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "border border-examred text-examred bg-white px-2.5 py-1 font-mono text-[11px] uppercase hover:bg-examred hover:text-white cursor-pointer";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", () => {
+        openDeleteConfirm({
+          title: "Delete Testimonial?",
+          message: `Permanently delete the testimonial card from ${item.name || "Student"}?`,
+          onConfirm: async () => {
+            await apiDelete(`/api/admin-testimonials?id=${encodeURIComponent(item.id)}`);
+            loadedTestimonials = loadedTestimonials.filter((x) => x.id !== item.id);
+            renderTestimonialsList();
+            showToast("Testimonial deleted.", "success");
+          },
+        });
+      });
+
+      controls.append(upBtn, downBtn, toggleBtn, editBtn, delBtn);
+      row.append(info, controls);
+      adminTestimonialsList.appendChild(row);
+    });
+  }
+
+  async function loadAdminTestimonials() {
+    try {
+      const data = await apiGet("/api/admin-testimonials");
+      testimonialsLoadedOnce = true;
+      loadedTestimonials = Array.isArray(data.items) ? data.items : [];
+      if (!tmEditId.value) {
+        tmOrder.value = String(loadedTestimonials.length + 1);
+      }
+      renderTestimonialsList();
+      updateTestimonialPreview();
+    } catch (err) {
+      showToast(err?.message || "Failed to load testimonials.", "error");
+    }
+  }
+
+  document.getElementById("refreshTestimonialsBtn").addEventListener("click", loadAdminTestimonials);
+  updateTestimonialPreview();
+</script>
+</body>
+</html>

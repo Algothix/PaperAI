@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progress &amp; Analytics — Paper AI</title>
+  <meta name="description" content="Track your JEE, NEET and MHT-CET accuracy trends, subject mastery, weak topics, and past test scorecards." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-5xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Signed-out banner -->
+    <section id="signedOutMsg" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto">
+      <div id="signedOutMascot" class="flex justify-center mb-md"></div>
+      <span class="font-label text-label-md text-examred uppercase tracking-widest">ACCOUNT REQUIRED</span>
+      <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-ink mt-xs">Your progress &amp; scorecards are waiting.</h1>
+      <p class="font-body text-body-md text-graphite mt-sm mb-lg">
+        Sign in to track your weekly accuracy trend, subject mastery rings, weak topics, and full test scorecards with time analysis.
+      </p>
+      <button id="loginMainBtn" type="button" class="paper-btn-primary">
+        <span>Sign in with Google</span>
+      </button>
+    </section>
+
+    <!-- Authenticated Workspace -->
+    <div id="progressWorkspace" class="hidden space-y-xl">
+
+      <!-- Page Header & 3-Tab Switcher -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-lg border-b-2 border-ink pb-lg">
+        <div>
+          <span class="font-label text-label-md text-pencil uppercase tracking-widest">PERFORMANCE</span>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink mt-1">Your progress</h1>
+          <p class="font-body text-body-md text-graphite mt-1">
+            Review accuracy over time, spot weak chapters, and inspect detailed scorecards.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-xs bg-white border-2 border-ink p-xs min-w-[290px] sm:min-w-[340px]" role="tablist" aria-label="Progress sections">
+          <button type="button" id="tabBtnOverview" data-tab="overview" role="tab" aria-selected="true"
+            class="progress-tab min-h-11 px-md bg-ink text-paper font-label text-label-md uppercase font-semibold cursor-pointer transition-colors">Overview</button>
+          <button type="button" id="tabBtnTopics" data-tab="topics" role="tab" aria-selected="false"
+            class="progress-tab min-h-11 px-md bg-white text-ink font-label text-label-md uppercase font-semibold cursor-pointer hover:bg-paper transition-colors">Topics</button>
+          <button type="button" id="tabBtnHistory" data-tab="history" role="tab" aria-selected="false"
+            class="progress-tab min-h-11 px-md bg-white text-ink font-label text-label-md uppercase font-semibold cursor-pointer hover:bg-paper transition-colors">History</button>
+        </div>
+      </section>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="bg-white border-2 border-ink p-xl text-center paper-card-shadow">
+        <div class="inline-flex items-center gap-sm mb-xs">
+          <span class="w-2.5 h-2.5 bg-examred animate-pulse"></span>
+          <span class="font-label text-xs font-bold tracking-widest text-ink uppercase">Loading Analytics &amp; Scorecards</span>
+        </div>
+        <p class="font-body text-sm text-pencil">Syncing your test history and subject mastery...</p>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="panelOverview" class="hidden space-y-xl">
+        <!-- Overview Stats Row -->
+        <div class="grid grid-cols-3 gap-sm sm:gap-md">
+          <div class="bg-white border-2 border-ink p-md sm:p-lg paper-card-shadow flex flex-col gap-xs">
+            <span class="font-label text-label-md text-pencil uppercase">TESTS</span>
+            <span id="ovTestsCount" class="font-display text-headline-lg sm:text-display-lg-mobile text-ink tabular-nums">0</span>
+          </div>
+          <div class="bg-white border-2 border-ink p-md sm:p-lg paper-card-shadow flex flex-col gap-xs">
+            <span class="font-label text-label-md text-pencil uppercase">SOLVED</span>
+            <span id="ovSolvedCount" class="font-display text-headline-lg sm:text-display-lg-mobile text-ink tabular-nums">0</span>
+          </div>
+          <div class="bg-white border-2 border-ink p-md sm:p-lg paper-card-shadow flex flex-col gap-xs">
+            <span class="font-label text-label-md text-pencil uppercase">TIME</span>
+            <span id="ovTimeLabel" class="font-display text-headline-lg sm:text-display-lg-mobile text-ink tabular-nums">0h</span>
+          </div>
+        </div>
+
+        <!-- Weekly Accuracy Line Chart -->
+        <article class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <span class="font-label text-label-md text-pencil uppercase tracking-wider">WEEKLY ACCURACY</span>
+            <span id="ovDeltaChip" class="font-label text-label-md bg-emerald-tint border border-emerald text-ink px-sm py-xs tabular-nums">NO DATA YET</span>
+          </div>
+          <div id="ovChartWrap"></div>
+        </article>
+
+        <!-- Subject Mastery Preview -->
+        <section class="flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-pencil uppercase tracking-widest">SUBJECT MASTERY</span>
+            <button type="button" id="viewAllTopicsBtn" class="font-label text-label-md text-jeeblue underline uppercase cursor-pointer">All Topics &rarr;</button>
+          </div>
+          <div id="ovMasteryList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-md"></div>
+        </section>
+      </section>
+
+      <!-- TAB 2: TOPICS -->
+      <section id="panelTopics" class="hidden space-y-lg">
+        <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <div class="flex flex-wrap items-center gap-sm">
+            <label class="flex items-center gap-xs">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Subject</span>
+              <select id="topicFilterSubject" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+                <option value="all">All Subjects</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-xs">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Sort</span>
+              <select id="topicSortMode" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+                <option value="weakest">Weakest first</option>
+                <option value="attempted">Most attempted</option>
+                <option value="alpha">A &ndash; Z</option>
+              </select>
+            </label>
+          </div>
+          <span id="topicsSummaryCount" class="font-label text-xs text-pencil uppercase tabular-nums">0 subjects</span>
+        </div>
+
+        <div id="topicsCardsList" class="grid md:grid-cols-2 gap-lg"></div>
+      </section>
+
+      <!-- TAB 3: HISTORY -->
+      <section id="panelHistory" class="hidden space-y-lg">
+        <!-- Filter Bar -->
+        <div class="border-2 border-ink bg-white p-md paper-card-shadow flex flex-col sm:flex-row sm:items-center gap-md">
+          <div class="flex items-center gap-xs shrink-0">
+            <span class="w-2 h-2 bg-examred"></span>
+            <span class="font-label text-[10px] font-semibold tracking-widest text-pencil uppercase">FILTER ATTEMPTS</span>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" data-exam="all" class="filter-btn border-2 border-ink bg-ink text-paper px-md py-xs font-display font-bold text-xs cursor-pointer">ALL TESTS</button>
+            <button type="button" data-exam="jee" class="filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">JEE</button>
+            <button type="button" data-exam="neet" class="filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">NEET</button>
+            <button type="button" data-exam="mhtcet" class="filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">MHT-CET</button>
+          </div>
+          <span id="historyCount" class="sm:ml-auto font-label text-xs text-pencil uppercase tabular-nums">0 tests</span>
+        </div>
+
+        <div id="historyEmptyState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+          <div id="historyEmptyMascot" class="flex justify-center"></div>
+          <h2 class="font-display text-headline-md text-ink">No matching test attempts</h2>
+          <p id="historyEmptyMsg" class="font-body text-body-md text-graphite max-w-md mx-auto">Complete a practice test to see your scorecard and time analysis here.</p>
+          <a href="practice.html" class="paper-btn-primary">Start Practice Test</a>
+        </div>
+
+        <div id="historyList" class="grid md:grid-cols-2 gap-lg"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Scorecard Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-md">
+    <div class="bg-paper border-2 border-ink max-w-4xl w-full max-h-[90vh] flex flex-col paper-card-shadow overflow-hidden">
+      <div class="flex items-center justify-between px-lg py-md border-b-2 border-ink bg-white shrink-0">
+        <span class="font-label text-xs font-bold tracking-widest uppercase text-ink">SAVED SCORECARD DETAIL</span>
+        <button id="closeDetailBtn" type="button" class="font-label text-xs font-bold text-examred hover:underline uppercase cursor-pointer">CLOSE [ESC]</button>
+      </div>
+      <div id="detailContent" class="p-lg sm:p-xl overflow-y-auto space-y-lg"></div>
+    </div>
+  </div>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNav"></div>
+
+<script type="module">
+  import {
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc,
+    collection,
+    query,
+    where,
+    limit,
+    getDocs,
+  } from "./js/firebase-init.js";
+  import {
+    setupAvatar,
+    initTheme,
+    formatDuration,
+    escapeHtml,
+    renderAppHeader,
+    renderBottomNav,
+    renderAppFooter,
+    updateHeaderGamification,
+    renderTimeAnalysisSection,
+  } from "./js/ui.js";
+  import { scoreTest } from "./js/scoring.js";
+  import { ESTIMATE_DISCLAIMER, getExamBenchmarkSecPerQ } from "./js/exam-config.js";
+  import { analyzeAttemptTiming } from "./js/timetrack.js";
+  import {
+    computeOverviewStats,
+    buildWeeklyAccuracySeries,
+    buildSubjectMastery,
+  } from "./js/analytics.js";
+  import { animateCountUp, animateRingFill } from "./js/fx.js";
+  import { resolveWeeklyXp } from "./js/gamification-config.js";
+  import { renderMascot } from "./js/mascot.js";
+
+  renderAppHeader(document.getElementById("appHeader"), { activeTab: "progress", maxWidthClass: "max-w-5xl" });
+  renderBottomNav(document.getElementById("appBottomNav"), { activeTab: "progress" });
+  renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-5xl" });
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  document.getElementById("signedOutMascot").innerHTML = renderMascot("idle", { size: 76 });
+  document.getElementById("historyEmptyMascot").innerHTML = renderMascot("happy", { size: 72 });
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const loginMainBtn = document.getElementById("loginMainBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  const signedOutMsg = document.getElementById("signedOutMsg");
+  const progressWorkspace = document.getElementById("progressWorkspace");
+  const loadingState = document.getElementById("loadingState");
+  const panelOverview = document.getElementById("panelOverview");
+  const panelTopics = document.getElementById("panelTopics");
+  const panelHistory = document.getElementById("panelHistory");
+  const detailModal = document.getElementById("detailModal");
+  const detailContent = document.getElementById("detailContent");
+  const closeDetailBtn = document.getElementById("closeDetailBtn");
+
+  const params = new URLSearchParams(window.location.search);
+  let activeTab = ["overview", "topics", "history"].includes((params.get("tab") || "").toLowerCase())
+    ? params.get("tab").toLowerCase()
+    : "overview";
+  let activeFilter = ["jee", "neet", "mhtcet"].includes((params.get("exam") || "").toLowerCase())
+    ? params.get("exam").toLowerCase()
+    : "all";
+
+  let currentUid = null;
+  let userDocData = {};
+  let allHistory = [];
+  let subjectMasteryList = [];
+
+  async function handleSignIn() {
+    try { await signInWithGoogle(); } catch (e) { console.error(e); }
+  }
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", handleSignIn);
+  if (loginMainBtn) loginMainBtn.addEventListener("click", handleSignIn);
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+  closeDetailBtn.addEventListener("click", () => detailModal.classList.add("hidden"));
+  detailModal.addEventListener("click", (e) => { if (e.target === detailModal) detailModal.classList.add("hidden"); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !detailModal.classList.contains("hidden")) {
+      detailModal.classList.add("hidden");
+    }
+  });
+
+  function syncUrl() {
+    const url = new URL(window.location);
+    if (activeTab === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", activeTab);
+
+    if (activeFilter === "all") url.searchParams.delete("exam");
+    else url.searchParams.set("exam", activeFilter);
+
+    window.history.replaceState({}, "", url);
+  }
+
+  function setActiveTab(tab) {
+    activeTab = tab;
+    syncUrl();
+
+    document.querySelectorAll(".progress-tab").forEach((btn) => {
+      const selected = btn.dataset.tab === tab;
+      btn.setAttribute("aria-selected", String(selected));
+      btn.className = `progress-tab min-h-11 px-md font-label text-label-md uppercase font-semibold cursor-pointer transition-colors ${
+        selected ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"
+      }`;
+    });
+
+    panelOverview.classList.toggle("hidden", tab !== "overview");
+    panelTopics.classList.toggle("hidden", tab !== "topics");
+    panelHistory.classList.toggle("hidden", tab !== "history");
+
+    if (tab === "overview") renderOverview();
+    else if (tab === "topics") renderTopics();
+    else renderHistoryList();
+  }
+
+  document.querySelectorAll(".progress-tab").forEach((btn) => {
+    btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+  });
+  document.getElementById("viewAllTopicsBtn").addEventListener("click", () => setActiveTab("topics"));
+
+  function examLabel(exam) {
+    if (exam === "jee") return "JEE MAIN & ADV";
+    if (exam === "neet") return "NEET UG";
+    if (exam === "mhtcet") return "MHT-CET";
+    return String(exam || "TEST").toUpperCase();
+  }
+
+  function examBadgeCls(exam) {
+    if (exam === "jee") return "border-jeeblue bg-white text-jeeblue";
+    if (exam === "neet") return "border-examred bg-white text-examred";
+    if (exam === "mhtcet") return "border-emerald bg-emerald-tint text-ink";
+    return "border-ink bg-paper text-ink";
+  }
+
+  function examGeneratorUrl(exam, weak = false) {
+    const q = weak ? "?weak=1" : "";
+    if (exam === "neet") return `neet-generator.html${q}`;
+    if (exam === "mhtcet") return `mht-cet-generator.html${q}`;
+    return `jee-generator.html${q}`;
+  }
+
+  function subjectStrokeColor(subject) {
+    if (subject === "Physics" || subject === "Maths") return "#1E4C8A";
+    return "#059669";
+  }
+
+  function formatDate(isoOrTs) {
+    try {
+      const d = typeof isoOrTs === "number" ? new Date(isoOrTs) : new Date(isoOrTs);
+      return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+    } catch {
+      return "—";
+    }
+  }
+
+  function renderSvgRing(pct, strokeHex) {
+    const c = 125.66;
+    const offset = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+    return `
+      <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+        <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="#DCE6F0" stroke-width="4"></circle>
+          <circle class="mastery-ring-circle" data-target-pct="${pct}" cx="24" cy="24" r="20" fill="none" stroke="${strokeHex}" stroke-width="4" stroke-dasharray="${c}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
+        </svg>
+        <span class="absolute font-label text-label-md text-ink tabular-nums font-semibold">${pct}%</span>
+      </div>`;
+  }
+
+  // ================= OVERVIEW TAB =================
+  function renderOverview() {
+    const ov = computeOverviewStats(userDocData);
+    animateCountUp(document.getElementById("ovTestsCount"), ov.testsCompleted);
+    animateCountUp(document.getElementById("ovSolvedCount"), ov.totalAttempted);
+    document.getElementById("ovTimeLabel").textContent = ov.totalHoursLabel;
+
+    // Weekly / Chronological Accuracy Line Chart
+    const series = buildWeeklyAccuracySeries(allHistory);
+    const deltaChip = document.getElementById("ovDeltaChip");
+    const chartWrap = document.getElementById("ovChartWrap");
+
+    if (series.points.length === 0) {
+      deltaChip.textContent = "NO DATA YET";
+      deltaChip.className = "font-label text-label-md border border-gridline bg-paper text-pencil px-sm py-xs";
+      chartWrap.innerHTML = `<p class="font-body text-sm text-pencil py-lg text-center">Complete at least one test to plot your accuracy trend.</p>`;
+    } else {
+      const sign = series.deltaPct > 0 ? "+" : "";
+      const periodLabel = series.mode === "weekly" ? "THIS WEEK" : "LATEST";
+      deltaChip.textContent = series.points.length >= 2
+        ? `${sign}${series.deltaPct}% ${periodLabel}`
+        : `NOW ${series.currentAccuracy}%`;
+      deltaChip.className = series.deltaPct < 0
+        ? "font-label text-label-md bg-white border border-examred text-examred px-sm py-xs tabular-nums"
+        : "font-label text-label-md bg-emerald-tint border border-emerald text-ink px-sm py-xs tabular-nums";
+
+      const pts = series.points;
+      const w = 320;
+      const xStart = 24;
+      const xEnd = 296;
+      const yTop = 20;
+      const yBottom = 90;
+
+      const coords = pts.map((p, idx) => {
+        const x = pts.length === 1 ? (xStart + xEnd) / 2 : xStart + (idx / (pts.length - 1)) * (xEnd - xStart);
+        const y = yBottom - (Math.max(0, Math.min(100, p.accuracy)) / 100) * (yBottom - yTop);
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), p };
+      });
+
+      const polyPoints = coords.map((c) => `${c.x},${c.y}`).join(" ");
+      const circlesHtml = coords
+        .map((c, idx) => {
+          const isLast = idx === coords.length - 1;
+          return isLast
+            ? `<circle cx="${c.x}" cy="${c.y}" r="5" fill="#059669" stroke="#0B1D33" stroke-width="2"><title>${escapeHtml(c.p.label)}: ${c.p.accuracy}%</title></circle>`
+            : `<circle cx="${c.x}" cy="${c.y}" r="4" fill="#FFFFFF" stroke="#1E4C8A" stroke-width="2"><title>${escapeHtml(c.p.label)}: ${c.p.accuracy}%</title></circle>`;
+        })
+        .join("");
+
+      const labelsHtml = coords
+        .map((c, idx) => {
+          const isLast = idx === coords.length - 1;
+          return `<span>${isLast ? `NOW ${c.p.accuracy}%` : escapeHtml(c.p.label)}</span>`;
+        })
+        .join("");
+
+      chartWrap.innerHTML = `
+        <svg viewBox="0 0 ${w} 110" class="w-full h-32" aria-label="Accuracy trend chart">
+          <line x1="16" y1="20" x2="304" y2="20" stroke="#DCE6F0" stroke-width="1"></line>
+          <line x1="16" y1="55" x2="304" y2="55" stroke="#DCE6F0" stroke-width="1"></line>
+          <line x1="16" y1="90" x2="304" y2="90" stroke="#0B1D33" stroke-width="1.5"></line>
+          ${coords.length > 1 ? `<polyline fill="none" stroke="#1E4C8A" stroke-width="3" points="${polyPoints}"></polyline>` : ""}
+          ${circlesHtml}
+        </svg>
+        <div class="flex justify-between font-label text-label-md text-pencil uppercase pt-xs">
+          ${labelsHtml}
+        </div>`;
+    }
+
+    // Subject Mastery Cards
+    const ovMasteryList = document.getElementById("ovMasteryList");
+    if (subjectMasteryList.length === 0) {
+      ovMasteryList.innerHTML = `
+        <div class="md:col-span-3 bg-white border-2 border-ink p-xl text-center paper-card-shadow">
+          <p class="font-body text-sm text-pencil mb-md">Complete a mock test to unlock subject-level mastery rings and chapter insights.</p>
+          <a href="practice.html" class="paper-btn-primary">Start First Practice Test</a>
+        </div>`;
+      return;
+    }
+
+    ovMasteryList.innerHTML = subjectMasteryList
+      .map((s) => {
+        const stroke = subjectStrokeColor(s.subject);
+        const targetExam = s.exams[0] || (s.subject === "Botany" || s.subject === "Zoology" || s.subject === "Biology" ? "neet" : "jee");
+        const barColor = s.subject === "Chemistry" || s.subject === "Biology" ? "bg-emerald" : "bg-jeeblue";
+
+        const topicHighlights = [s.strongestTopic, s.weakestTopic].filter(Boolean);
+        const topicsHtml = topicHighlights.length > 0
+          ? topicHighlights
+              .map((t) => `
+                <div class="flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span class="font-body text-sm text-ink truncate">${escapeHtml(t.topic)}</span>
+                    ${
+                      t.needsWork
+                        ? `<span class="px-1.5 py-0.5 border border-examred bg-white text-examred font-label text-[10px] uppercase shrink-0">Needs work</span>`
+                        : `<span class="font-label text-xs text-pencil tabular-nums shrink-0">${t.accuracy}%</span>`
+                    }
+                  </div>
+                  <div class="w-full h-2 bg-paper border border-ink">
+                    <div class="h-full ${t.needsWork ? "bg-examred" : barColor}" style="width: ${t.accuracy}%;"></div>
+                  </div>
+                </div>`)
+              .join("")
+          : `<p class="font-label text-xs text-pencil">Keep taking tests to track individual topics.</p>`;
+
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-md">
+                ${renderSvgRing(s.accuracy, stroke)}
+                <div class="flex flex-col">
+                  <h2 class="font-title text-title-md text-ink">${escapeHtml(s.subject)}</h2>
+                  <span class="font-label text-label-md text-pencil">${s.attempted} Qs solved</span>
+                </div>
+              </div>
+              <a href="${examGeneratorUrl(targetExam, Boolean(s.weakestTopic?.needsWork))}"
+                class="min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-xs uppercase hover:bg-ink hover:text-paper transition-colors inline-flex items-center">Practise</a>
+            </div>
+            <div class="flex flex-col gap-sm border-t border-gridline pt-sm">
+              ${topicsHtml}
+            </div>
+          </article>`;
+      })
+      .join("");
+
+    ovMasteryList.querySelectorAll(".mastery-ring-circle").forEach((c) => {
+      animateRingFill(c, Number(c.dataset.targetPct) || 0);
+    });
+  }
+
+  // ================= TOPICS TAB =================
+  function populateTopicSubjectFilter() {
+    const sel = document.getElementById("topicFilterSubject");
+    const prev = sel.value;
+    sel.innerHTML = `<option value="all">All Subjects</option>` +
+      subjectMasteryList.map((s) => `<option value="${escapeHtml(s.subject)}">${escapeHtml(s.subject)}</option>`).join("");
+    if (subjectMasteryList.some((s) => s.subject === prev)) sel.value = prev;
+  }
+
+  function renderTopics() {
+    const filterSubj = document.getElementById("topicFilterSubject").value;
+    const sortMode = document.getElementById("topicSortMode").value;
+
+    const visibleSubjects = filterSubj === "all"
+      ? subjectMasteryList
+      : subjectMasteryList.filter((s) => s.subject === filterSubj);
+
+    document.getElementById("topicsSummaryCount").textContent =
+      `${visibleSubjects.length} subject${visibleSubjects.length === 1 ? "" : "s"}`;
+
+    const wrap = document.getElementById("topicsCardsList");
+    if (visibleSubjects.length === 0) {
+      wrap.innerHTML = `
+        <div class="md:col-span-2 bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+          <h2 class="font-display text-headline-md text-ink">No topic analytics yet</h2>
+          <p class="font-body text-body-md text-graphite">Complete a test on any generator to see per-topic accuracy and weak chapter recommendations.</p>
+          <a href="practice.html" class="paper-btn-primary">Start a Practice Test</a>
+        </div>`;
+      return;
+    }
+
+    wrap.innerHTML = visibleSubjects
+      .map((s) => {
+        const stroke = subjectStrokeColor(s.subject);
+        const barColor = s.subject === "Chemistry" || s.subject === "Biology" ? "bg-emerald" : "bg-jeeblue";
+        const sortedTopics = s.topics.slice().sort((a, b) => {
+          if (sortMode === "attempted") return b.attempted - a.attempted || a.accuracy - b.accuracy;
+          if (sortMode === "alpha") return a.topic.localeCompare(b.topic);
+          return a.accuracy - b.accuracy || b.attempted - a.attempted;
+        });
+
+        const examTags = s.exams.length > 0 ? s.exams.map((e) => e.toUpperCase()).join(" / ") : "GENERAL";
+
+        const rowsHtml = sortedTopics.length > 0
+          ? sortedTopics
+              .map((t) => {
+                if (t.needsWork) {
+                  return `
+                    <div class="border border-examred bg-paper p-sm flex flex-col gap-sm">
+                      <div class="flex items-center justify-between gap-sm">
+                        <div class="flex items-center gap-xs flex-wrap min-w-0">
+                          <span class="font-body text-sm text-ink font-semibold truncate">${escapeHtml(t.topic)}</span>
+                          <span class="px-1.5 py-0.5 border border-examred bg-white text-examred font-label text-[10px] uppercase">Needs work (${t.accuracy}%)</span>
+                        </div>
+                        <a href="${examGeneratorUrl(t.exam, true)}"
+                          class="px-sm py-1 border-2 border-ink bg-white text-ink font-label text-[11px] uppercase hover:bg-ink hover:text-paper shrink-0">Practise</a>
+                      </div>
+                      <div class="w-full h-2.5 bg-white border border-ink">
+                        <div class="h-full bg-examred" style="width: ${t.accuracy}%;"></div>
+                      </div>
+                    </div>`;
+                }
+                return `
+                  <div class="flex flex-col gap-xs">
+                    <div class="flex items-center justify-between gap-sm">
+                      <span class="font-body text-sm text-ink truncate">${escapeHtml(t.topic)}</span>
+                      <span class="font-label text-xs text-ink tabular-nums shrink-0">${t.accuracy}% (${t.correct}/${t.attempted})</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-paper border border-ink">
+                      <div class="h-full ${barColor}" style="width: ${t.accuracy}%;"></div>
+                    </div>
+                  </div>`;
+              })
+              .join("")
+          : `<p class="font-label text-xs text-pencil">No chapter-level breakdown saved for this subject yet.</p>`;
+
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm border-b border-gridline pb-md">
+              <div class="flex items-center gap-md">
+                ${renderSvgRing(s.accuracy, stroke)}
+                <div class="flex flex-col">
+                  <h2 class="font-title text-title-md text-ink">${escapeHtml(s.subject)}</h2>
+                  <span class="font-label text-label-md text-pencil">${s.attempted} Qs &middot; ${s.topicCount} topics</span>
+                </div>
+              </div>
+              <span class="font-label text-label-md text-jeeblue uppercase">${escapeHtml(examTags)}</span>
+            </div>
+            <div class="flex flex-col gap-md max-h-96 overflow-y-auto pr-1">
+              ${rowsHtml}
+            </div>
+          </article>`;
+      })
+      .join("");
+
+    wrap.querySelectorAll(".mastery-ring-circle").forEach((c) => {
+      animateRingFill(c, Number(c.dataset.targetPct) || 0);
+    });
+  }
+
+  document.getElementById("topicFilterSubject").addEventListener("change", renderTopics);
+  document.getElementById("topicSortMode").addEventListener("change", renderTopics);
+
+  // ================= HISTORY TAB =================
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    const syncButtons = () => {
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        const active = b.dataset.exam === activeFilter;
+        b.className = active
+          ? "filter-btn border-2 border-ink bg-ink text-paper px-md py-xs font-display font-bold text-xs cursor-pointer"
+          : "filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink";
+      });
+    };
+    syncButtons();
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.exam;
+      syncUrl();
+      syncButtons();
+      renderHistoryList();
+    });
+  });
+
+  function renderHistoryList() {
+    const filtered = activeFilter === "all"
+      ? allHistory
+      : allHistory.filter((h) => String(h.exam || "").toLowerCase() === activeFilter);
+
+    document.getElementById("historyCount").textContent = `${filtered.length} TEST${filtered.length === 1 ? "" : "S"}`;
+
+    const historyEmptyState = document.getElementById("historyEmptyState");
+    const historyList = document.getElementById("historyList");
+    const historyEmptyMsg = document.getElementById("historyEmptyMsg");
+
+    if (filtered.length === 0) {
+      historyList.innerHTML = "";
+      historyEmptyState.classList.remove("hidden");
+      historyEmptyMsg.textContent = activeFilter === "all"
+        ? "Complete a practice test to see it appear here."
+        : `No ${examLabel(activeFilter)} tests found yet.`;
+      return;
+    }
+
+    historyEmptyState.classList.add("hidden");
+    historyList.innerHTML = filtered
+      .map((h, idx) => {
+        const acc = h.accuracy != null ? Math.round(Number(h.accuracy)) : 0;
+        const scoreText = h.score != null && h.maxMarks != null ? `${h.score} / ${h.maxMarks}` : "—";
+        const percentile = h.percentile != null ? `${Number(h.percentile).toFixed(1)} %ILE` : null;
+        const metaParts = [h.paperType, h.classStd, h.difficulty].filter(Boolean);
+        const skipped = h.skipped != null ? h.skipped : Math.max(0, (h.totalQuestions || 0) - (h.attempted || 0));
+
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+            <div class="space-y-sm">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="px-sm py-xs border font-label text-label-md uppercase font-semibold ${examBadgeCls(h.exam)}">${examLabel(h.exam)}</span>
+                <span class="font-label text-label-md text-pencil uppercase tabular-nums">${formatDate(h.date || h.timestamp)}</span>
+              </div>
+              <h2 class="font-title text-title-md text-ink leading-snug">${escapeHtml(metaParts.join(" · ") || "Practice Paper")}</h2>
+              <div class="grid grid-cols-2 gap-sm border-t border-gridline pt-sm">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-label text-label-sm text-pencil uppercase">Score</span>
+                  <span class="font-headline text-headline-md text-ink tabular-nums">${escapeHtml(scoreText)}</span>
+                </div>
+                <div class="flex flex-col gap-xs items-end">
+                  <span class="font-label text-label-sm text-pencil uppercase">Est. Percentile</span>
+                  ${
+                    percentile
+                      ? `<span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md tabular-nums">${percentile}</span>`
+                      : `<span class="font-label text-label-md text-pencil">${acc}% ACC</span>`
+                  }
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-md font-label text-[11px] pt-xs">
+                <span class="text-emerald font-semibold">&#10003; ${h.correct || 0} correct</span>
+                <span class="text-examred font-semibold">&#10005; ${h.incorrect || 0} wrong</span>
+                <span class="text-pencil">&omicron; ${skipped} skipped</span>
+                <span class="text-pencil ml-auto">${formatDuration(h.timeSpentSeconds)}</span>
+              </div>
+              <div class="w-full h-1.5 bg-gridline">
+                <div class="h-full ${acc >= 70 ? "bg-emerald" : acc >= 40 ? "bg-jeeblue" : "bg-examred"}" style="width: ${Math.max(0, Math.min(100, acc))}%;"></div>
+              </div>
+            </div>
+
+            <button type="button" data-idx="${idx}"
+              class="view-detail-btn min-h-11 w-full border-2 border-ink bg-paper text-ink font-label text-label-md uppercase font-semibold inline-flex items-center justify-center gap-xs hover:bg-ink hover:text-paper transition-colors cursor-pointer">
+              <span>View analysis</span>
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">arrow_forward</span>
+            </button>
+          </article>`;
+      })
+      .join("");
+
+    historyList.querySelectorAll(".view-detail-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openDetail(filtered[Number(btn.dataset.idx)]));
+    });
+  }
+
+  // ================= SCORECARD MODAL (with Attempts Timing Fetch) =================
+  async function openDetail(h) {
+    if (!h) return;
+
+    let attemptDoc = null;
+    if (h.attemptId && currentUid) {
+      try {
+        const aSnap = await getDoc(doc(db, "users", currentUid, "attempts", h.attemptId));
+        if (aSnap.exists()) attemptDoc = aSnap.data();
+      } catch (_) {}
+    }
+
+    const exam = String(h.exam || "").toLowerCase();
+    const baseQuestions = Array.isArray(h.questions) && h.questions.length > 0
+      ? h.questions
+      : (Array.isArray(attemptDoc?.questions) ? attemptDoc.questions : []);
+    const attemptQuestions = Array.isArray(attemptDoc?.questions) ? attemptDoc.questions : [];
+    const mergedQuestions = baseQuestions.map((q, idx) => {
+      const aq = attemptQuestions[idx] || {};
+      return {
+        ...aq,
+        ...q,
+        timeSec: q.timeSec != null ? q.timeSec : (aq.timeSec ?? 0),
+        visits: q.visits != null ? q.visits : (aq.visits ?? 0),
+        answerChanges: q.answerChanges != null ? q.answerChanges : (aq.answerChanges ?? 0),
+        result: q.result || aq.result || null,
+      };
+    });
+
+    const hasSavedQuestions = mergedQuestions.length > 0;
+    const computed = hasSavedQuestions
+      ? scoreTest(
+          exam || "jee",
+          mergedQuestions,
+          Object.fromEntries(mergedQuestions.map((q, i) => [i, q.studentAnswer ?? q.given ?? ""])),
+          {
+            paper: String(h.paperType || "").toLowerCase().includes("advanced") ? "advanced" : "main",
+            group: String(h.paperType || "").toLowerCase().includes("pcb") ? "PCB" : "PCM",
+          }
+        )
+      : null;
+
+    const score = computed ? computed.score : h.score;
+    const maxMarks = computed ? computed.maxMarks : h.maxMarks;
+    const correct = computed ? computed.correct : (h.correct || 0);
+    const incorrect = computed ? computed.wrong : (h.incorrect || 0);
+    const attempted = computed ? computed.attempted : (h.attempted || 0);
+    const totalQuestions = computed ? computed.totalQuestions : (h.totalQuestions || 0);
+    const skipped = computed ? computed.skipped : (h.skipped != null ? h.skipped : Math.max(0, totalQuestions - attempted));
+    const negMarksLost = computed ? computed.negativeMarksLost : (h.negativeMarksLost ?? null);
+    const acc = computed ? computed.accuracy : (h.accuracy != null ? Math.round(Number(h.accuracy)) : 0);
+    const scoreText = score != null && maxMarks != null ? `${score} / ${maxMarks}` : "—";
+    const pct = score != null && maxMarks ? Math.round((score / maxMarks) * 100) : null;
+    const estPercentileVal = computed ? computed.percentileEst : h.percentile;
+    const percentile = estPercentileVal != null ? Number(estPercentileVal).toFixed(2) : "—";
+    const rankEst = computed ? computed.rankEst : h.rankEst;
+    const bd = computed ? computed.subjectBreakdown : (h.subjectBreakdown || {});
+    const keys = Object.keys(bd);
+
+    const subjectRows = keys.length
+      ? `<div class="mt-lg">
+          <p class="font-label text-[10px] text-pencil uppercase tracking-widest mb-sm">SUBJECT BREAKDOWN (${keys.length})</p>
+          <div class="border-2 border-ink overflow-x-auto bg-white">
+            <table class="w-full min-w-[480px] text-left font-label text-xs">
+              <thead class="bg-ink text-paper uppercase">
+                <tr>
+                  <th class="p-sm">Subject</th>
+                  <th class="p-sm text-center">Attempted</th>
+                  <th class="p-sm text-center">Correct</th>
+                  <th class="p-sm text-center">Wrong</th>
+                  <th class="p-sm text-right">Marks</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gridline">
+                ${keys
+                  .map((subj) => {
+                    const s = bd[subj];
+                    return `<tr>
+                      <td class="p-sm font-bold text-ink">${escapeHtml(subj)}</td>
+                      <td class="p-sm text-center">${s.attempted || 0} / ${s.total || 0}</td>
+                      <td class="p-sm text-center text-emerald font-bold">${s.correct || 0}</td>
+                      <td class="p-sm text-center text-examred font-bold">${s.incorrect ?? s.wrong ?? 0}</td>
+                      <td class="p-sm text-right font-bold text-ink">${s.marks != null ? `${s.marks}${s.maxMarks ? `/${s.maxMarks}` : ""}` : "—"}</td>
+                    </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`
+      : "";
+
+    detailContent.innerHTML = `
+      <div class="flex flex-wrap items-start justify-between gap-md">
+        <div>
+          <span class="px-sm py-xs border font-label text-[10px] uppercase font-bold ${examBadgeCls(exam)}">${examLabel(exam)}</span>
+          <h2 class="font-display text-headline-lg text-ink mt-sm">${escapeHtml([h.paperType, h.classStd, h.difficulty].filter(Boolean).join(" · ") || "Saved Test Scorecard")}</h2>
+          <p class="font-label text-xs text-pencil mt-xs">${formatDate(h.date || h.timestamp)} &middot; ${formatDuration(h.timeSpentSeconds)}</p>
+        </div>
+        <div class="flex flex-wrap gap-sm">
+          <a href="notebook.html" class="paper-btn-secondary py-2 px-3 text-xs">Review Mistakes &rarr;</a>
+          <a href="${examGeneratorUrl(exam)}" class="paper-btn-primary py-2 px-3 text-xs">Retake Similar</a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-sm">
+        <div class="bg-white border-2 border-ink p-md">
+          <span class="font-label text-[10px] text-pencil uppercase block">Score</span>
+          <span class="font-display text-headline-md text-ink font-bold tabular-nums">${escapeHtml(scoreText)}</span>
+          ${pct != null ? `<span class="font-label text-[10px] text-pencil block">${pct}% overall</span>` : ""}
+        </div>
+        <div class="bg-white border-2 border-ink p-md">
+          <span class="font-label text-[10px] text-pencil uppercase block">Accuracy</span>
+          <span class="font-display text-headline-md text-ink font-bold tabular-nums">${acc}%</span>
+          <span class="font-label text-[10px] text-pencil block">${correct}/${attempted} correct</span>
+        </div>
+        <div class="bg-white border-2 border-jeeblue p-md">
+          <span class="font-label text-[10px] text-jeeblue uppercase block">Est. Percentile</span>
+          <span class="font-display text-headline-md text-jeeblue font-bold tabular-nums">${percentile === "—" ? "—" : `${percentile}%`}</span>
+          ${rankEst ? `<span class="font-label text-[10px] text-pencil block">Est. AIR ~${rankEst.toLocaleString()}</span>` : ""}
+        </div>
+        <div class="bg-white border-2 border-ink p-md">
+          <span class="font-label text-[10px] text-pencil uppercase block">Neg. Marks</span>
+          <span class="font-display text-headline-md text-examred font-bold tabular-nums">${negMarksLost != null ? `-${negMarksLost}` : "—"}</span>
+          <span class="font-label text-[10px] text-pencil block">${skipped} skipped</span>
+        </div>
+      </div>
+
+      ${percentile !== "—" ? `<p class="font-label text-xs text-pencil">${ESTIMATE_DISCLAIMER}</p>` : ""}
+
+      ${subjectRows}
+      <div id="historyTimeAnalysisBox"></div>
+    `;
+
+    if (hasSavedQuestions) {
+      const timingList = mergedQuestions.map((q, idx) => ({
+        index: idx,
+        subject: q.subject || "General",
+        topic: q.topic || "General",
+        result: computed?.perQuestion?.[idx]?.result || q.result || "skipped",
+        timeSec: Number(q.timeSec) || 0,
+        visits: Number(q.visits) || 0,
+        answerChanges: Number(q.answerChanges) || 0,
+      }));
+      if (timingList.some((t) => t.timeSec > 0)) {
+        const bench = attemptDoc?.benchmarkSecPerQ || getExamBenchmarkSecPerQ(exam || "jee", timingList.length, attemptDoc?.allocatedSec || 0);
+        const timeAnalysis = analyzeAttemptTiming(timingList, {
+          benchmarkSecPerQ: bench,
+          totalDurationSec: attemptDoc?.durationSec || h.timeSpentSeconds || 0,
+        });
+        renderTimeAnalysisSection(document.getElementById("historyTimeAnalysisBox"), timeAnalysis, { chartIdPrefix: "progTimeChart" });
+      }
+    }
+
+    detailModal.classList.remove("hidden");
+  }
+
+  async function loadUserProgress(uid) {
+    loadingState.classList.remove("hidden");
+    panelOverview.classList.add("hidden");
+    panelTopics.classList.add("hidden");
+    panelHistory.classList.add("hidden");
+
+    try {
+      const [userSnap, gamSnap, dueSnap] = await Promise.all([
+        getDoc(doc(db, "users", uid)),
+        getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "mistakes"), where("resolved", "==", false), limit(30))).catch(() => null),
+      ]);
+
+      userDocData = userSnap.exists() ? userSnap.data() || {} : {};
+      allHistory = Array.isArray(userDocData.testHistory)
+        ? userDocData.testHistory.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        : [];
+      subjectMasteryList = buildSubjectMastery(userDocData.topicAnalytics || {}, allHistory);
+      populateTopicSubjectFilter();
+
+      const gam = gamSnap && gamSnap.exists() ? gamSnap.data() || {} : {};
+      const nowMs = Date.now();
+      const dueCount = dueSnap
+        ? dueSnap.docs.filter((d) => (Number(d.data()?.nextReviewAt) || 0) <= nowMs).length
+        : 0;
+      updateHeaderGamification({
+        streak: gam.streak?.current || 0,
+        xp: resolveWeeklyXp(gam),
+        dueCount,
+        quietMode: Boolean(gam.quietMode),
+        visible: true,
+      });
+    } catch (err) {
+      console.error("Failed to load progress:", err);
+      userDocData = {};
+      allHistory = [];
+      subjectMasteryList = [];
+    }
+
+    loadingState.classList.add("hidden");
+    setActiveTab(activeTab);
+  }
+
+  onAuth((user) => {
+    currentUid = user ? user.uid : null;
+    if (user) {
+      const displayName = user.displayName || (user.email || "").split("@")[0];
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.remove("hidden");
+        userProfileNav.classList.add("flex");
+      }
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+      signedOutMsg.classList.add("hidden");
+      progressWorkspace.classList.remove("hidden");
+      loadUserProgress(user.uid);
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.add("hidden");
+        userProfileNav.classList.remove("flex");
+      }
+      updateHeaderGamification({ visible: false });
+      progressWorkspace.classList.add("hidden");
+      signedOutMsg.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>

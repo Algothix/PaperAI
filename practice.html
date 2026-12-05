@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practice — Paper AI</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-3xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Page Header -->
+    <section class="flex flex-col gap-xs motion-enter">
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">TEST GENERATOR</span>
+      <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">What are we practising today?</h1>
+      <p class="font-body text-body-md text-graphite">Configure your exam, mode, class, and question count — then open your paper generator ready to launch.</p>
+    </section>
+
+    <!-- 1. Exam Selection Cards -->
+    <section class="flex flex-col gap-sm" aria-label="Select exam">
+      <button type="button" data-exam="jee" id="examCardJee" class="exam-choice w-full text-left bg-white border-2 border-jeeblue p-lg paper-card-shadow flex items-center justify-between gap-md cursor-pointer transition-colors">
+        <div class="flex flex-col gap-xs">
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="font-label text-label-md text-jeeblue border border-jeeblue px-sm py-xs uppercase">JEE MAIN / ADV</span>
+            <span data-selected-badge class="font-label text-[10px] text-paper bg-ink border border-ink px-sm py-xs uppercase">SELECTED</span>
+          </div>
+          <span class="font-label text-label-md text-pencil tabular-nums">180 min &middot; 300 marks (Main) &middot; PCM</span>
+        </div>
+        <span data-check-icon class="material-symbols-outlined text-jeeblue text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_box</span>
+      </button>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <button type="button" data-exam="neet" id="examCardNeet" class="exam-choice text-left bg-white border-2 border-ink p-md paper-card-shadow flex items-start justify-between gap-sm cursor-pointer transition-colors">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <span class="font-label text-label-md text-examred border border-examred px-sm py-xs uppercase self-start">NEET UG</span>
+              <span data-selected-badge class="hidden font-label text-[10px] text-paper bg-ink border border-ink px-sm py-xs uppercase">SELECTED</span>
+            </div>
+            <span class="font-label text-label-md text-pencil tabular-nums">180 min &middot; 720 marks &middot; PCB</span>
+          </div>
+          <span data-check-icon class="material-symbols-outlined text-pencil text-title-md" aria-hidden="true">check_box_outline_blank</span>
+        </button>
+
+        <button type="button" data-exam="mhtcet" id="examCardMhtcet" class="exam-choice text-left bg-white border-2 border-ink p-md paper-card-shadow flex items-start justify-between gap-sm cursor-pointer transition-colors">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <span class="font-label text-label-md text-ink border border-emerald bg-emerald-tint px-sm py-xs uppercase self-start">MHT-CET</span>
+              <span data-selected-badge class="hidden font-label text-[10px] text-paper bg-ink border border-ink px-sm py-xs uppercase">SELECTED</span>
+            </div>
+            <span class="font-label text-label-md text-pencil tabular-nums">180 min &middot; 200 marks &middot; PCM / PCB</span>
+          </div>
+          <span data-check-icon class="material-symbols-outlined text-pencil text-title-md" aria-hidden="true">check_box_outline_blank</span>
+        </button>
+      </div>
+
+      <!-- Exam-specific sub-pattern (JEE Main vs Advanced OR MHT-CET PCM vs PCB) -->
+      <div id="subOptionRow" class="bg-white border-2 border-ink p-md flex flex-wrap items-center justify-between gap-sm">
+        <span id="subOptionLabel" class="font-label text-label-md text-pencil uppercase">PAPER PATTERN</span>
+        <div id="subOptionButtons" class="flex gap-xs"></div>
+      </div>
+    </section>
+
+    <!-- 2. Test Mode Segmented Control -->
+    <section class="flex flex-col gap-sm">
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">TEST MODE</span>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-xs bg-white border-2 border-ink p-xs">
+        <button type="button" data-mode="full" class="mode-btn min-h-11 px-sm py-xs bg-white text-ink font-label text-label-md uppercase cursor-pointer">Full test</button>
+        <button type="button" data-mode="topic" class="mode-btn min-h-11 px-sm py-xs bg-ink text-paper font-label text-label-md uppercase cursor-pointer">Topic test</button>
+        <button type="button" data-mode="weak" class="mode-btn min-h-11 px-sm py-xs bg-white text-ink font-label text-label-md uppercase cursor-pointer">Weak topics</button>
+        <button type="button" data-mode="revision" class="mode-btn min-h-11 px-sm py-xs bg-white text-ink font-label text-label-md uppercase cursor-pointer">Revision</button>
+      </div>
+    </section>
+
+    <!-- 3. Weak Topics Preview Card (Hidden unless Weak mode or weak topics exist) -->
+    <article id="weakTopicsPreviewCard" class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <h2 id="weakCardHeading" class="font-title text-title-md text-ink">Adaptive topic highlights</h2>
+        <span id="weakCardBadge" class="font-label text-[10px] border border-gridline bg-paper px-sm py-xs text-pencil uppercase">ANALYTICS</span>
+      </div>
+      <div id="weakPreviewList" class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <div class="sm:col-span-2 border border-gridline bg-paper p-md font-label text-xs text-pencil">
+          Sign in and complete at least one test so Paper can pinpoint weak topics for you automatically.
+        </div>
+      </div>
+    </article>
+
+    <!-- 4. Compact Setup Controls -->
+    <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-lg">
+      <!-- Class -->
+      <div class="flex flex-wrap items-center justify-between gap-md">
+        <span class="font-label text-label-md text-pencil uppercase">CLASS</span>
+        <div class="flex gap-xs">
+          <button type="button" data-class="11" class="class-choice min-h-11 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md cursor-pointer">11</button>
+          <button type="button" data-class="12" class="class-choice min-h-11 px-md py-xs border-2 border-ink bg-ink text-paper font-label text-label-md cursor-pointer">12</button>
+          <button type="button" data-class="both" class="class-choice min-h-11 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md cursor-pointer">Both</button>
+        </div>
+      </div>
+
+      <!-- Difficulty Stamp Buttons -->
+      <div class="flex flex-col gap-sm">
+        <span class="font-label text-label-md text-pencil uppercase">DIFFICULTY</span>
+        <div class="grid grid-cols-3 gap-sm">
+          <button type="button" data-diff="easy" class="diff-choice min-h-11 border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer">Easy</button>
+          <button type="button" data-diff="medium" class="diff-choice min-h-11 border-2 border-ink bg-ink text-paper font-label text-label-md uppercase paper-stamp-shadow cursor-pointer">Standard</button>
+          <button type="button" data-diff="hard" class="diff-choice min-h-11 border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer">Hard</button>
+        </div>
+      </div>
+
+      <!-- Question Count Pills -->
+      <div class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-pencil uppercase">QUESTIONS &amp; TIME</span>
+          <span id="countSummaryChip" class="font-label text-label-md bg-ink text-paper px-sm py-xs tabular-nums">30 Qs &middot; 60m</span>
+        </div>
+        <div id="countOptions" class="grid grid-cols-2 sm:grid-cols-4 gap-xs"></div>
+      </div>
+    </article>
+
+    <!-- 5. Launch CTA + 6-Hour Quota Bar -->
+    <section class="flex flex-col gap-sm">
+      <button id="launchGeneratorBtn" type="button" class="paper-btn-primary w-full text-sm py-lg">
+        <span id="launchBtnLabel">Open JEE Generator</span>
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+      </button>
+
+      <div class="flex flex-col gap-xs bg-white border-2 border-ink px-md py-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span id="quotaTextLabel" class="font-label text-label-md text-pencil">Sign in to check your 10-test window</span>
+          <div id="quotaBoxes" class="flex items-center gap-xs shrink-0" aria-label="Test generation quota"></div>
+        </div>
+        <span id="quotaResetLabel" class="font-label text-[11px] text-ink tabular-nums">10 tests per 6-hour window</span>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+  <script type="module">
+    import { db, signInWithGoogle, signOutUser, onAuth, doc, onSnapshot } from "./js/firebase-init.js";
+    import { EXAM_CONFIG, SYLLABUS, getExamDurationSec } from "./js/exam-config.js";
+    import { scoreWeakTopics } from "./js/analytics.js";
+    import {
+      renderAppHeader,
+      renderAppFooter,
+      renderBottomNav,
+      updateHeaderGamification,
+      setupAvatar,
+      initTheme,
+      escapeHtml
+    } from "./js/ui.js";
+
+    renderAppHeader(document.getElementById("appHeader"), {
+      activeTab: "practice",
+      maxWidthClass: "max-w-3xl",
+      showNav: true,
+      showGamification: true
+    });
+    renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-3xl" });
+    renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "practice", hidden: true });
+    initTheme(document.getElementById("themeToggleBtn"));
+
+    const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const userProfileNav = document.getElementById("userProfileNav");
+    const userAvatar = document.getElementById("userAvatar");
+    const userNameNav = document.getElementById("userNameNav");
+    const bottomNavEl = document.getElementById("appBottomNav");
+
+    if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", () => signInWithGoogle());
+    if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+    const COUNT_CHOICES = {
+      jee: [15, 30, 60, 75],
+      neet: [20, 40, 90, 180],
+      mhtcet: [20, 50, 100, 150],
+    };
+
+    const TARGET_PAGE = {
+      jee: "jee-generator.html",
+      neet: "neet-generator.html",
+      mhtcet: "mht-cet-generator.html",
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramExam = (urlParams.get("exam") || "").toLowerCase();
+    const paramMode = (urlParams.get("mode") || "").toLowerCase();
+    const paramTopic = (urlParams.get("topic") || "").trim();
+
+    const state = {
+      exam: ["jee", "neet", "mhtcet"].includes(paramExam) ? paramExam : "jee",
+      paper: "main",
+      group: "PCM",
+      mode: ["topic", "full", "weak", "revision"].includes(paramMode) ? paramMode : "topic",
+      classVal: paramMode === "weak" ? "both" : "12",
+      difficulty: "medium",
+      numQuestions: 30,
+      topicAnalytics: {},
+      preferredTopic: paramTopic,
+    };
+    if (state.exam !== "jee") state.numQuestions = COUNT_CHOICES[state.exam][0];
+
+    let unsubUser = null;
+    let resetTimer = null;
+
+    function renderQuotaBoxes(used = 0) {
+      const wrap = document.getElementById("quotaBoxes");
+      if (!wrap) return;
+      const clamped = Math.max(0, Math.min(10, Number(used) || 0));
+      wrap.innerHTML = Array.from({ length: 10 }, (_, i) => {
+        const filled = i < clamped;
+        return `<span class="w-2.5 h-2.5 ${filled ? "bg-ink" : "bg-paper"} border border-ink inline-block"></span>`;
+      }).join("");
+    }
+    renderQuotaBoxes(0);
+
+    function syncExamUI() {
+      const borderByExam = { jee: "border-jeeblue", neet: "border-examred", mhtcet: "border-emerald" };
+      const iconByExam = { jee: "text-jeeblue", neet: "text-examred", mhtcet: "text-emerald" };
+
+      document.querySelectorAll(".exam-choice").forEach((btn) => {
+        const key = btn.dataset.exam;
+        const active = key === state.exam;
+        btn.classList.remove("border-jeeblue", "border-examred", "border-emerald", "border-ink");
+        btn.classList.add(active ? borderByExam[key] : "border-ink");
+
+        const badge = btn.querySelector("[data-selected-badge]");
+        if (badge) badge.classList.toggle("hidden", !active);
+
+        const icon = btn.querySelector("[data-check-icon]");
+        if (icon) {
+          icon.textContent = active ? "check_box" : "check_box_outline_blank";
+          icon.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
+          icon.classList.remove("text-jeeblue", "text-examred", "text-emerald", "text-pencil");
+          icon.classList.add(active ? iconByExam[key] : "text-pencil");
+        }
+      });
+
+      // Sub-options
+      const subRow = document.getElementById("subOptionRow");
+      const subLabel = document.getElementById("subOptionLabel");
+      const subBtns = document.getElementById("subOptionButtons");
+      if (state.exam === "jee") {
+        subRow.classList.remove("hidden");
+        subLabel.textContent = "JEE PATTERN";
+        subBtns.innerHTML = [
+          { val: "main", label: "JEE Main" },
+          { val: "advanced", label: "JEE Advanced" },
+        ]
+          .map(
+            (o) => `<button type="button" data-sub="${o.val}" class="sub-choice min-h-10 px-md py-xs border-2 border-ink font-label text-label-md uppercase cursor-pointer ${
+              state.paper === o.val ? "bg-ink text-paper" : "bg-white text-ink"
+            }">${o.label}</button>`
+          )
+          .join("");
+        subBtns.querySelectorAll(".sub-choice").forEach((b) =>
+          b.addEventListener("click", () => {
+            state.paper = b.dataset.sub;
+            syncExamUI();
+          })
+        );
+      } else if (state.exam === "mhtcet") {
+        subRow.classList.remove("hidden");
+        subLabel.textContent = "SUBJECT GROUP";
+        subBtns.innerHTML = [
+          { val: "PCM", label: "PCM" },
+          { val: "PCB", label: "PCB" },
+        ]
+          .map(
+            (o) => `<button type="button" data-sub="${o.val}" class="sub-choice min-h-10 px-md py-xs border-2 border-ink font-label text-label-md uppercase cursor-pointer ${
+              state.group === o.val ? "bg-ink text-paper" : "bg-white text-ink"
+            }">${o.label}</button>`
+          )
+          .join("");
+        subBtns.querySelectorAll(".sub-choice").forEach((b) =>
+          b.addEventListener("click", () => {
+            state.group = b.dataset.sub;
+            syncExamUI();
+          })
+        );
+      } else {
+        subRow.classList.add("hidden");
+      }
+
+      // Counts
+      const counts = COUNT_CHOICES[state.exam];
+      if (!counts.includes(state.numQuestions)) {
+        state.numQuestions = state.mode === "full" ? counts[counts.length - 1] : counts[1] || counts[0];
+      }
+      renderCounts();
+
+      const btnLabel = document.getElementById("launchBtnLabel");
+      if (btnLabel) {
+        if (state.mode === "revision") btnLabel.textContent = "Open Revision & History";
+        else btnLabel.textContent = `Open ${EXAM_CONFIG[state.exam]?.label || "Exam"} Generator`;
+      }
+    }
+
+    function renderCounts() {
+      const counts = COUNT_CHOICES[state.exam];
+      const wrap = document.getElementById("countOptions");
+      wrap.innerHTML = counts
+        .map((c) => {
+          const mins = Math.round(getExamDurationSec(state.exam, c) / 60);
+          const active = state.numQuestions === c;
+          return `<button type="button" data-count="${c}" class="count-choice min-h-11 px-sm py-xs border-2 border-ink font-label text-xs uppercase cursor-pointer ${
+            active ? "bg-ink text-paper paper-stamp-shadow" : "bg-white text-ink hover:bg-paper"
+          }">${c} Qs · ${mins}m</button>`;
+        })
+        .join("");
+      wrap.querySelectorAll(".count-choice").forEach((b) =>
+        b.addEventListener("click", () => {
+          state.numQuestions = Number(b.dataset.count);
+          renderCounts();
+        })
+      );
+
+      const chip = document.getElementById("countSummaryChip");
+      const durMin = Math.round(getExamDurationSec(state.exam, state.numQuestions) / 60);
+      if (chip) chip.textContent = `${state.numQuestions} Qs · ${durMin}m`;
+    }
+
+    function syncModeUI() {
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        const active = btn.dataset.mode === state.mode;
+        btn.classList.toggle("bg-ink", active);
+        btn.classList.toggle("text-paper", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-ink", !active);
+      });
+
+      const counts = COUNT_CHOICES[state.exam];
+      if (state.mode === "full") {
+        state.numQuestions = counts[counts.length - 1];
+        renderCounts();
+      }
+
+      const btnLabel = document.getElementById("launchBtnLabel");
+      if (btnLabel) {
+        if (state.mode === "revision") btnLabel.textContent = "Open Revision & History";
+        else btnLabel.textContent = `Open ${EXAM_CONFIG[state.exam]?.label || "Exam"} Generator`;
+      }
+    }
+
+    function renderWeakPreview() {
+      const listEl = document.getElementById("weakPreviewList");
+      const headEl = document.getElementById("weakCardHeading");
+      const weakTopics = scoreWeakTopics(state.topicAnalytics || {}, {
+        exam: state.exam,
+        syllabus: SYLLABUS[state.exam],
+        minAttempted: 1,
+        maxAccuracy: 75,
+      });
+
+      if (headEl) {
+        headEl.textContent = state.mode === "weak" ? "Adaptive 70% weak / 30% mix" : "Your weakest chapters";
+      }
+
+      if (!weakTopics.length && !state.preferredTopic) {
+        listEl.innerHTML = `<div class="sm:col-span-2 border border-gridline bg-paper p-md font-label text-xs text-pencil">No weak topics detected for this exam yet. Complete a practice test and Paper will auto-flag topics below 65% accuracy.</div>`;
+        return;
+      }
+
+      const displayList = weakTopics.slice(0, 4);
+      if (state.preferredTopic && !displayList.some((w) => w.topic.toLowerCase() === state.preferredTopic.toLowerCase())) {
+        displayList.unshift({ topic: state.preferredTopic, subject: "Focused", accuracy: 0 });
+      }
+
+      listEl.innerHTML = displayList
+        .slice(0, 4)
+        .map((w) => {
+          const pct = Math.round(w.accuracy ?? w.acc ?? 0);
+          const colorText = pct < 45 ? "text-examred" : "text-jeeblue";
+          const colorBar = pct < 45 ? "bg-examred" : "bg-jeeblue";
+          return `
+            <div class="border border-ink bg-paper p-sm flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-xs">
+                <span class="font-label text-xs text-ink truncate">${escapeHtml(w.topic)}</span>
+                <span class="font-label text-xs ${colorText} tabular-nums shrink-0">${pct}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-white border border-ink"><div class="h-full ${colorBar}" style="width: ${pct}%;"></div></div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    document.querySelectorAll(".exam-choice").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        state.exam = btn.dataset.exam;
+        syncExamUI();
+        renderWeakPreview();
+      })
+    );
+
+    document.querySelectorAll(".mode-btn").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        syncModeUI();
+      })
+    );
+
+    document.querySelectorAll(".class-choice").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        state.classVal = btn.dataset.class;
+        document.querySelectorAll(".class-choice").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("bg-ink", active);
+          b.classList.toggle("text-paper", active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("text-ink", !active);
+        });
+      })
+    );
+
+    document.querySelectorAll(".diff-choice").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        state.difficulty = btn.dataset.diff;
+        document.querySelectorAll(".diff-choice").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("bg-ink", active);
+          b.classList.toggle("text-paper", active);
+          b.classList.toggle("paper-stamp-shadow", active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("text-ink", !active);
+        });
+      })
+    );
+
+    document.getElementById("launchGeneratorBtn").addEventListener("click", () => {
+      if (state.mode === "revision") {
+        window.location.href = "notebook.html?tab=revision";
+        return;
+      }
+      const params = new URLSearchParams({
+        mode: state.mode,
+        class: state.classVal,
+        difficulty: state.difficulty,
+        num: String(state.numQuestions),
+      });
+      if (state.exam === "jee") params.set("paper", state.paper);
+      if (state.exam === "mhtcet") params.set("group", state.group);
+      if (state.mode === "weak") {
+        params.set("weak", "1");
+        if (state.preferredTopic) params.set("topic", state.preferredTopic);
+      }
+      window.location.href = `${TARGET_PAGE[state.exam]}?${params.toString()}`;
+    });
+
+    onAuth((user) => {
+      if (unsubUser) unsubUser();
+      if (resetTimer) clearInterval(resetTimer);
+
+      if (user) {
+        const displayName = user.displayName || user.email.split("@")[0];
+        if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+        if (userProfileNav) {
+          userProfileNav.classList.remove("hidden");
+          userProfileNav.classList.add("flex");
+        }
+        if (bottomNavEl) bottomNavEl.classList.remove("hidden");
+        setupAvatar(userAvatar, user.photoURL, displayName);
+        if (userNameNav) userNameNav.textContent = displayName;
+        updateHeaderGamification({ visible: true });
+
+        unsubUser = onSnapshot(doc(db, "users", user.uid), (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          const now = Date.now();
+          const SIX_HOURS = 6 * 60 * 60 * 1000;
+          const firstTs = Number(data.firstTestTimestamp) || now;
+          const used = now - firstTs > SIX_HOURS ? 0 : Math.min(10, Number(data.testCount) || 0);
+          renderQuotaBoxes(used);
+
+          const left = Math.max(0, 10 - used);
+          document.getElementById("quotaTextLabel").textContent = `Uses 1 of your 10 tests (${used}/10 used)`;
+
+          const updateCountdown = () => {
+            const diff = firstTs + SIX_HOURS - Date.now();
+            if (used === 0 || diff <= 0) {
+              document.getElementById("quotaResetLabel").textContent = `${left} tests remaining · Full quota ready`;
+            } else {
+              const h = Math.floor(diff / 3600000);
+              const m = Math.floor((diff % 3600000) / 60000);
+              document.getElementById("quotaResetLabel").textContent = `${left} left, resets in ${h}h ${m}m`;
+            }
+          };
+          updateCountdown();
+          if (resetTimer) clearInterval(resetTimer);
+          resetTimer = setInterval(updateCountdown, 30000);
+
+          state.topicAnalytics = data.topicAnalytics || {};
+          renderWeakPreview();
+        });
+      } else {
+        if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+        if (userProfileNav) {
+          userProfileNav.classList.add("hidden");
+          userProfileNav.classList.remove("flex");
+        }
+        if (bottomNavEl) bottomNavEl.classList.add("hidden");
+        updateHeaderGamification({ visible: false });
+        state.topicAnalytics = {};
+        renderWeakPreview();
+      }
+    });
+
+    function syncClassUI() {
+      document.querySelectorAll(".class-choice").forEach((b) => {
+        const active = b.dataset.class === state.classVal;
+        b.classList.toggle("bg-ink", active);
+        b.classList.toggle("text-paper", active);
+        b.classList.toggle("bg-white", !active);
+        b.classList.toggle("text-ink", !active);
+      });
+    }
+
+    syncExamUI();
+    syncModeUI();
+    syncClassUI();
+    renderWeakPreview();
+  </script>
+</body>
+</html>

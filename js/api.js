@@ -1,0 +1,155 @@
+import { getCurrentIdToken } from "./firebase-init.js";
+
+export class ApiError extends Error {
+  constructor(message, status, data = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
+/**
+ * Authenticated JSON fetch wrapper for /api/* Netlify Functions.
+ * Automatically attaches the Firebase ID token and maps errors cleanly.
+ */
+export async function apiRequest(path, { method = "POST", body = null, signal = null, extraHeaders = null } = {}) {
+  let token = await getCurrentIdToken(false);
+
+  const send = async (idToken) => {
+    const res = await fetch(path, {
+      method,
+      headers: {
+        ...(extraHeaders && typeof extraHeaders === "object" ? extraHeaders : {}),
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${idToken}`,
+      },
+      body: body != null ? JSON.stringify(body) : undefined,
+      signal,
+    });
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    return { res, data };
+  };
+
+  let { res, data } = await send(token);
+
+  // Retry once with refreshed ID token if token just expired
+  if (res.status === 401) {
+    try {
+      token = await getCurrentIdToken(true);
+      ({ res, data } = await send(token));
+    } catch {
+      // ignore refresh failure, fall through to error handling
+    }
+  }
+
+  if (!res.ok) {
+    const fallbackMsg =
+      res.status === 401
+        ? "Your session expired. Please sign in again."
+        : res.status === 429
+        ? "Too many requests right now. Please wait a moment and try again."
+        : `Request failed (HTTP ${res.status}).`;
+    throw new ApiError(data?.error || fallbackMsg, res.status, data);
+  }
+
+  return data;
+}
+
+export function apiPost(path, body, opts = {}) {
+  return apiRequest(path, { method: "POST", body, ...opts });
+}
+
+export function apiGet(path, opts = {}) {
+  return apiRequest(path, { method: "GET", body: null, ...opts });
+}
+
+export function apiPatch(path, body, opts = {}) {
+  return apiRequest(path, { method: "PATCH", body, ...opts });
+}
+
+export function apiDelete(path, body = null, opts = {}) {
+  return apiRequest(path, { method: "DELETE", body, ...opts });
+}
+
+/**
+ * Shared client orchestrator for Phase 3 bank-first hybrid generation + automated verification.
+ * Splits generation and verification across separate requests so Netlify timeouts stay safe.
+ */
+export async function generateAndVerifySession(payload, { normalizeFn = null, onProgress = null } = {}) {
+  const report = (stepIndex, btnLabel, statusText) => {
+    if (typeof onProgress === "function") {
+      onProgress({ stepIndex, btnLabel, statusText });
+    }
+  };
+
+  report(0, "CHECKING QUOTA…", "Checking 6-hour quota and querying verified question bank...");
+  const session = await apiPost("/api/session-start", payload);
+
+  const rawBank = Array.isArray(session.bankQuestions) ? session.bankQuestions : [];
+  const norm = (list) => (typeof normalizeFn === "function" ? normalizeFn(list) : list);
+  const allQuestions = norm(rawBank).map((q) => ({ ...q, verified: true }));
+
+  const targetCount = Number(payload.numQuestions) || allQuestions.length;
+  if (allQuestions.length > 0) {
+    report(0, "BANK LOADED…", `Loaded ${allQuestions.length} verified questions from question bank.`);
+  }
+
+  const batches = session.plan?.batches || [];
+  let rejectedTotal = 0;
+
+  for (let i = 0; i < batches.length; i++) {
+    const bIdx = batches[i].batchIndex;
+    report(
+      1,
+      `GENERATING BATCH ${i + 1}/${batches.length}…`,
+      `Generating batch ${i + 1} of ${batches.length} (${allQuestions.length}/${targetCount} ready)...`
+    );
+
+    const batchRes = await apiPost("/api/generate-batch", {
+      sessionId: session.sessionId,
+      batchIndex: bIdx,
+    });
+
+    const candidates = Array.isArray(batchRes.questions) ? norm(batchRes.questions) : [];
+    if (candidates.length === 0) continue;
+
+    const verifiedSoFar = allQuestions.filter((q) => q.verified).length;
+    report(
+      2,
+      `VERIFYING BATCH ${i + 1}/${batches.length}…`,
+      `Verifying batch ${i + 1} of ${batches.length} (${verifiedSoFar} verified so far)...`
+    );
+
+    try {
+      const verifyRes = await apiPost("/api/verify-batch", {
+        sessionId: session.sessionId,
+        batchIndex: bIdx,
+      });
+      const verifiedBatch = Array.isArray(verifyRes.questions) ? norm(verifyRes.questions) : [];
+      allQuestions.push(...verifiedBatch.map((q) => ({ ...q, verified: true })));
+      rejectedTotal += Number(verifyRes.rejectedCount) || 0;
+    } catch (verifyErr) {
+      console.warn("Verification pass failed transiently; keeping unverified batch:", verifyErr?.message || verifyErr);
+      allQuestions.push(...candidates.map((q) => ({ ...q, verified: false })));
+    }
+  }
+
+  if (allQuestions.length === 0) {
+    throw new Error(
+      rejectedTotal > 0
+        ? "Verification rejected the generated candidates due to answer mismatches. Please try again."
+        : "No questions were generated. Please try again."
+    );
+  }
+
+  const verifiedCount = allQuestions.filter((q) => q.verified).length;
+  report(3, "READY", `Ready — ${allQuestions.length} of ${targetCount} questions (${verifiedCount} verified).`);
+  return { session, questions: allQuestions, verifiedCount, rejectedTotal };
+}

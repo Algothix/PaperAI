@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redirecting to Progress &amp; History — Paper AI</title>
+  <meta http-equiv="refresh" content="0;url=progress.html?tab=history" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="stylesheet" href="./css/paper.css" />
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (!params.get("tab")) params.set("tab", "history");
+      window.location.replace("progress.html?" + params.toString() + (window.location.hash || ""));
+    })();
+  </script>
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex items-center justify-center p-6">
+  <div class="bg-white border-2 border-ink p-8 max-w-md w-full text-center paper-card-shadow space-y-4">
+    <p class="font-label text-xs uppercase text-pencil tracking-widest">REDIRECTING</p>
+    <h1 class="font-display text-2xl font-bold text-ink">Moving to Your Progress</h1>
+    <p class="font-body text-sm text-graphite">Your test scorecards and analytics now live on the Progress page.</p>
+    <a id="fallbackLink" href="progress.html?tab=history" class="paper-btn-primary inline-flex">Open Progress &amp; History</a>
+  </div>
+  <script>
+    var p = new URLSearchParams(window.location.search);
+    if (!p.get("tab")) p.set("tab", "history");
+    var a = document.getElementById("fallbackLink");
+    if (a) a.href = "progress.html?" + p.toString();
+  </script>
+</body>
+</html>

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile &amp; Achievements — Paper AI</title>
+  <meta name="description" content="View your Paper AI level, badges, streaks, daily goals, and study preferences." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-3xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Signed-out State -->
+    <section id="signedOutState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="signedOutMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">PROFILE &amp; SETTINGS</span>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to view your achievements &amp; goals</h1>
+      <p class="font-body text-body-md text-graphite">
+        Track your XP level, stamp badges, study streak freezes, daily question goals, and quiet mode preferences.
+      </p>
+      <button id="signInMainBtn" type="button" class="paper-btn-primary">Sign in with Google</button>
+    </section>
+
+    <!-- Authenticated Profile Workspace -->
+    <div id="profileWorkspace" class="hidden space-y-xl">
+
+      <!-- Profile Identity Card -->
+      <article class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img id="profileAvatarImg" src="" alt="Profile avatar" class="w-16 h-16 rounded-full border-2 border-ink object-cover shrink-0 bg-ink" referrerpolicy="no-referrer" />
+            <div class="flex flex-col gap-xs min-w-0">
+              <h1 id="profileDisplayName" class="font-display text-headline-md sm:text-headline-lg text-ink truncate">Student</h1>
+              <span id="profileExamTargetLabel" class="font-label text-label-md text-jeeblue uppercase font-semibold">TARGET · JEE MAIN</span>
+              <span id="profileLevelTitle" class="font-label text-label-md text-pencil">Level 1: First Page</span>
+            </div>
+          </div>
+          <a id="profileLeagueBtn" href="league.html" class="hidden paper-btn-secondary py-2 px-3 text-xs shrink-0">
+            <span class="material-symbols-outlined text-[16px] text-amber" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">emoji_events</span>
+            <span>Weekly League</span>
+          </a>
+        </div>
+
+        <div id="xpProgressSection" class="flex flex-col gap-xs pt-xs">
+          <div class="flex justify-between font-label text-label-md text-ink">
+            <span>XP Progress</span>
+            <span id="profileXpText" class="tabular-nums">0 / 100 XP</span>
+          </div>
+          <div class="w-full h-3 bg-paper border border-ink overflow-hidden">
+            <div id="profileXpBar" class="h-full bg-amber border-r border-ink transition-all duration-700" style="width: 0%;"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stats Row -->
+      <section class="grid grid-cols-4 gap-xs sm:gap-sm">
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statStreakCur" class="font-display text-headline-md text-examred font-bold tabular-nums">0d</span>
+          <span class="font-label text-label-md text-pencil uppercase">Streak</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statStreakBest" class="font-display text-headline-md text-ink font-bold tabular-nums">0d</span>
+          <span class="font-label text-label-md text-pencil uppercase">Best</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statTestsCount" class="font-display text-headline-md text-ink font-bold tabular-nums">0</span>
+          <span class="font-label text-label-md text-pencil uppercase">Tests</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statAccPct" class="font-display text-headline-md text-emerald font-bold tabular-nums">0%</span>
+          <span class="font-label text-label-md text-pencil uppercase">Acc.</span>
+        </div>
+      </section>
+
+      <!-- Stamp Badges Shelf -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span id="badgesCountHeading" class="font-label text-label-md text-pencil uppercase tracking-widest">STAMP BADGES (0 OF 8)</span>
+        </div>
+        <div id="badgesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-sm"></div>
+      </section>
+
+      <!-- Settings List -->
+      <section class="bg-white border-2 border-ink paper-card-shadow flex flex-col divide-y divide-gridline">
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Dark mode</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Switch paper &amp; ink contrast</span>
+          </div>
+          <button type="button" id="settingDarkToggle" class="min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer hover:bg-ink hover:text-paper">
+            OFF
+          </button>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Daily goal</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Questions target per day</span>
+          </div>
+          <select id="settingDailyGoal" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
+            <option value="10">10 Qs / DAY</option>
+            <option value="20" selected>20 Qs / DAY</option>
+            <option value="30">30 Qs / DAY</option>
+            <option value="50">50 Qs / DAY</option>
+          </select>
+        </div>
+
+        <div class="px-lg py-md flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Study reminders</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Preferred daily reminder window</span>
+          </div>
+          <div class="flex items-center gap-sm">
+            <input type="time" id="settingReminderTime" value="20:00" aria-label="Daily reminder time" class="border border-ink bg-paper px-2 py-1 font-label text-xs text-ink tabular-nums" />
+            <button type="button" id="settingReminderToggle" role="switch" aria-checked="false" class="min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer">
+              OFF
+            </button>
+          </div>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Quiet mode</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Hide XP, streaks &amp; weekly league rankings</span>
+          </div>
+          <button type="button" id="settingQuietToggle" role="switch" aria-checked="false" class="min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer">
+            OFF
+          </button>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Hide name in league</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Show as Anonymous Student on public cohort boards</span>
+          </div>
+          <button type="button" id="settingHideIdentityToggle" role="switch" aria-checked="false" class="min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer">
+            OFF
+          </button>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Exam target</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Default focus exam</span>
+          </div>
+          <select id="settingExamTarget" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
+            <option value="JEE MAIN">JEE Main</option>
+            <option value="JEE ADVANCED">JEE Advanced</option>
+            <option value="NEET UG">NEET UG</option>
+            <option value="MHT-CET">MHT-CET</option>
+          </select>
+        </div>
+
+        <div class="px-lg py-md flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-wrap items-center gap-md">
+            <a href="about.html" class="font-label text-label-md text-jeeblue hover:underline uppercase">About Paper AI &amp; Support</a>
+            <a href="feedback.html" class="font-label text-label-md text-jeeblue hover:underline uppercase">Send Feedback</a>
+          </div>
+          <button type="button" id="profileSignOutBtn" class="font-label text-label-md text-examred hover:underline uppercase cursor-pointer">
+            Sign out
+          </button>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+<script type="module">
+  import {
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc,
+    setDoc,
+    collection,
+    query,
+    where,
+    limit,
+    getDocs,
+  } from "./js/firebase-init.js";
+  import {
+    FEATURES,
+    BADGE_CATALOG,
+    getLevelInfo,
+    getBadgeProgress,
+    resolveWeeklyXp,
+  } from "./js/gamification-config.js";
+  import { computeOverviewStats } from "./js/analytics.js";
+  import {
+    setupAvatar,
+    initTheme,
+    escapeHtml,
+    renderAppHeader,
+    renderBottomNav,
+    renderAppFooter,
+    updateHeaderGamification,
+    showToast,
+  } from "./js/ui.js";
+  import { renderMascot } from "./js/mascot.js";
+
+  renderAppHeader(document.getElementById("appHeader"), { activeTab: "profile", maxWidthClass: "max-w-3xl" });
+  renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "profile" });
+  renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-3xl" });
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  document.getElementById("signedOutMascot").innerHTML = renderMascot("idle", { size: 76 });
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const signInMainBtn = document.getElementById("signInMainBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const profileSignOutBtn = document.getElementById("profileSignOutBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  const signedOutState = document.getElementById("signedOutState");
+  const profileWorkspace = document.getElementById("profileWorkspace");
+  const settingDarkToggle = document.getElementById("settingDarkToggle");
+  const settingDailyGoal = document.getElementById("settingDailyGoal");
+  const settingReminderTime = document.getElementById("settingReminderTime");
+  const settingReminderToggle = document.getElementById("settingReminderToggle");
+  const settingQuietToggle = document.getElementById("settingQuietToggle");
+  const settingHideIdentityToggle = document.getElementById("settingHideIdentityToggle");
+  const settingExamTarget = document.getElementById("settingExamTarget");
+
+  let currentUser = null;
+  let gamDoc = {};
+  let userDoc = {};
+
+  async function doSignIn() {
+    try { await signInWithGoogle(); } catch (e) { console.error(e); }
+  }
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", doSignIn);
+  if (signInMainBtn) signInMainBtn.addEventListener("click", doSignIn);
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+  if (profileSignOutBtn) profileSignOutBtn.addEventListener("click", () => signOutUser());
+
+  function syncSwitchButton(btn, isOn) {
+    if (!btn) return;
+    btn.setAttribute("aria-checked", String(isOn));
+    btn.textContent = isOn ? "ON" : "OFF";
+    btn.className = isOn
+      ? "min-h-9 px-sm py-xs border-2 border-ink bg-ink text-paper font-label text-label-md uppercase cursor-pointer"
+      : "min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer";
+  }
+
+  function syncDarkButtonText() {
+    const isDark = document.body.classList.contains("dark");
+    settingDarkToggle.setAttribute("aria-checked", String(isDark));
+    settingDarkToggle.textContent = isDark ? "ON" : "OFF";
+    settingDarkToggle.className = isDark
+      ? "min-h-10 px-md py-xs border-2 border-ink bg-ink text-paper font-label text-label-md uppercase cursor-pointer"
+      : "min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer";
+  }
+  syncDarkButtonText();
+
+  async function saveGamSetting(patch) {
+    if (!currentUser) return;
+    try {
+      await setDoc(doc(db, "users", currentUser.uid, "profile", "gamification"), patch, { merge: true });
+      Object.assign(gamDoc, patch);
+    } catch (err) {
+      console.error("Failed saving setting:", err);
+      showToast("Could not save preference.", "error");
+    }
+  }
+
+  settingDarkToggle.addEventListener("click", async () => {
+    const headerThemeBtn = document.getElementById("themeToggleBtn");
+    if (headerThemeBtn) headerThemeBtn.click();
+    syncDarkButtonText();
+    const theme = document.body.classList.contains("dark") ? "dark" : "light";
+    await saveGamSetting({ theme });
+  });
+
+  settingDailyGoal.addEventListener("change", async () => {
+    const target = Number(settingDailyGoal.value) || 20;
+    await saveGamSetting({ dailyGoal: { target } });
+    showToast(`Daily goal updated to ${target} Qs/day.`, "success", 2200);
+  });
+
+  settingReminderToggle.addEventListener("click", async () => {
+    const next = settingReminderToggle.getAttribute("aria-checked") !== "true";
+    syncSwitchButton(settingReminderToggle, next);
+    await saveGamSetting({ reminders: { enabled: next, time: settingReminderTime.value || "20:00" } });
+    showToast(next ? "Daily reminder saved." : "Reminders turned off.", "info", 2200);
+  });
+
+  settingReminderTime.addEventListener("change", async () => {
+    const enabled = settingReminderToggle.getAttribute("aria-checked") === "true";
+    await saveGamSetting({ reminders: { enabled, time: settingReminderTime.value || "20:00" } });
+  });
+
+  settingQuietToggle.addEventListener("click", async () => {
+    const next = settingQuietToggle.getAttribute("aria-checked") !== "true";
+    syncSwitchButton(settingQuietToggle, next);
+    await saveGamSetting({ quietMode: next });
+    renderProfileUI();
+    updateHeaderGamification({
+      streak: gamDoc.streak?.current || 0,
+      xp: resolveWeeklyXp(gamDoc),
+      quietMode: next,
+      visible: true,
+    });
+    showToast(next ? "Quiet mode enabled." : "Quiet mode turned off.", "info", 2200);
+  });
+
+  settingHideIdentityToggle.addEventListener("click", async () => {
+    const next = settingHideIdentityToggle.getAttribute("aria-checked") !== "true";
+    syncSwitchButton(settingHideIdentityToggle, next);
+    await saveGamSetting({ hideIdentity: next });
+    showToast(next ? "League name hidden." : "First name + last initial shown in league.", "info", 2200);
+  });
+
+  settingExamTarget.addEventListener("change", async () => {
+    if (!currentUser) return;
+    const preferredExam = settingExamTarget.value;
+    try {
+      await setDoc(doc(db, "users", currentUser.uid), { preferredExam }, { merge: true });
+      userDoc.preferredExam = preferredExam;
+      document.getElementById("profileExamTargetLabel").textContent = `TARGET · ${preferredExam}`;
+      showToast(`Default exam set to ${preferredExam}.`, "success", 2200);
+    } catch (err) {
+      showToast("Could not save exam target.", "error");
+    }
+  });
+
+  function renderProfileUI(resolvedMistakesCount = 0) {
+    if (!currentUser) return;
+    const displayName = currentUser.displayName || (currentUser.email || "Student").split("@")[0];
+    setupAvatar(document.getElementById("profileAvatarImg"), currentUser.photoURL, displayName);
+    document.getElementById("profileDisplayName").textContent = displayName;
+
+    const targetExam = userDoc.preferredExam || "JEE MAIN";
+    settingExamTarget.value = targetExam;
+    document.getElementById("profileExamTargetLabel").textContent = `TARGET · ${targetExam}`;
+
+    const levelInfo = getLevelInfo(gamDoc.xpTotal || 0);
+    const quiet = Boolean(gamDoc.quietMode);
+    document.getElementById("profileLevelTitle").textContent = quiet
+      ? "Quiet Mode Active"
+      : `Level ${levelInfo.level}: ${levelInfo.levelTitle}`;
+    document.getElementById("xpProgressSection").classList.toggle("hidden", quiet);
+    document.getElementById("profileXpText").textContent =
+      `${levelInfo.xpTotal.toLocaleString()} / ${levelInfo.nextLevelXp.toLocaleString()} XP`;
+    document.getElementById("profileXpBar").style.width = `${levelInfo.progressPct}%`;
+
+    const leagueBtn = document.getElementById("profileLeagueBtn");
+    if (leagueBtn) {
+      leagueBtn.classList.toggle("hidden", !FEATURES.league || quiet);
+      leagueBtn.classList.toggle("inline-flex", FEATURES.league && !quiet);
+    }
+
+    const overview = computeOverviewStats(userDoc);
+    const streakCur = Number(gamDoc.streak?.current) || 0;
+    const streakBest = Number(gamDoc.streak?.best) || streakCur;
+    document.getElementById("statStreakCur").textContent = `${streakCur}d`;
+    document.getElementById("statStreakBest").textContent = `${streakBest}d`;
+    document.getElementById("statTestsCount").textContent = String(overview.testsCompleted);
+    document.getElementById("statAccPct").textContent = `${overview.overallAccuracy}%`;
+
+    const goalTarget = Number(gamDoc.dailyGoal?.target) || 20;
+    if ([...settingDailyGoal.options].some((o) => Number(o.value) === goalTarget)) {
+      settingDailyGoal.value = String(goalTarget);
+    }
+    syncSwitchButton(settingReminderToggle, Boolean(gamDoc.reminders?.enabled));
+    if (gamDoc.reminders?.time) settingReminderTime.value = gamDoc.reminders.time;
+    syncSwitchButton(settingQuietToggle, quiet);
+    syncSwitchButton(settingHideIdentityToggle, Boolean(gamDoc.hideIdentity));
+
+    // Badges Shelf
+    const earnedSet = new Set(Array.isArray(gamDoc.badges) ? gamDoc.badges : []);
+    const badgeStats = {
+      testsCompleted: gamDoc.testsCompleted || overview.testsCompleted,
+      bestStreak: streakBest,
+      weakTestsCompleted: gamDoc.weakTestsCompleted || 0,
+      maxAccuracy10Q: gamDoc.maxAccuracy10Q || overview.overallAccuracy,
+      resolvedMistakes: resolvedMistakesCount,
+      hasSpeedster: earnedSet.has("speedster"),
+      hasRevision: earnedSet.has("first_revision"),
+      hasNightOwl: earnedSet.has("night_owl"),
+    };
+
+    const earnedCount = BADGE_CATALOG.filter((b) => earnedSet.has(b.id)).length;
+    document.getElementById("badgesCountHeading").textContent = `STAMP BADGES (${earnedCount} OF ${BADGE_CATALOG.length})`;
+
+    document.getElementById("badgesGrid").innerHTML = BADGE_CATALOG.map((b) => {
+      const earned = earnedSet.has(b.id);
+      if (earned) {
+        return `
+          <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col justify-between gap-xs" title="${escapeHtml(b.description)}">
+            <div class="flex items-center justify-between gap-xs">
+              <span class="material-symbols-outlined text-amber text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">${b.icon}</span>
+              <span class="stamp-badge px-1.5 py-0.5 bg-amber text-ink border border-ink font-label text-[10px] uppercase font-bold">EARNED</span>
+            </div>
+            <div>
+              <span class="font-title text-sm text-ink font-bold block">${escapeHtml(b.name)}</span>
+              <span class="font-body text-[11px] text-pencil">${escapeHtml(b.description)}</span>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="bg-paper border-2 border-gridline p-md flex flex-col justify-between gap-xs" title="${escapeHtml(b.description)}">
+          <div class="flex items-center justify-between gap-xs text-pencil">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">lock</span>
+            <span class="font-label text-[10px] tabular-nums uppercase">${escapeHtml(getBadgeProgress(b.id, badgeStats))}</span>
+          </div>
+          <div>
+            <span class="font-title text-sm text-pencil font-semibold block">${escapeHtml(b.name)}</span>
+            <span class="font-body text-[11px] text-pencil/80">${escapeHtml(b.description)}</span>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  async function loadProfile(user) {
+    try {
+      const [uSnap, gSnap, resSnap] = await Promise.all([
+        getDoc(doc(db, "users", user.uid)),
+        getDoc(doc(db, "users", user.uid, "profile", "gamification")).catch(() => null),
+        getDocs(query(collection(db, "users", user.uid, "mistakes"), where("resolved", "==", true), limit(15))).catch(() => null),
+      ]);
+
+      userDoc = uSnap.exists() ? uSnap.data() || {} : {};
+      gamDoc = gSnap && gSnap.exists() ? gSnap.data() || {} : {};
+      const resolvedMistakes = resSnap ? resSnap.size : 0;
+
+      updateHeaderGamification({
+        streak: gamDoc.streak?.current || 0,
+        xp: resolveWeeklyXp(gamDoc),
+        quietMode: Boolean(gamDoc.quietMode),
+        visible: true,
+      });
+
+      renderProfileUI(resolvedMistakes);
+    } catch (err) {
+      console.error("Failed loading profile:", err);
+    }
+  }
+
+  onAuth((user) => {
+    currentUser = user || null;
+    if (user) {
+      const displayName = user.displayName || (user.email || "").split("@")[0];
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.remove("hidden");
+        userProfileNav.classList.add("flex");
+      }
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+      signedOutState.classList.add("hidden");
+      profileWorkspace.classList.remove("hidden");
+      loadProfile(user);
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.add("hidden");
+        userProfileNav.classList.remove("flex");
+      }
+      updateHeaderGamification({ visible: false });
+      profileWorkspace.classList.add("hidden");
+      signedOutState.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>

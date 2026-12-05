@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email in [
+           'adityagawande2709@gmail.com',
+           'paperaitestgenerator@gmail.com'
+         ])
+      );
+    }
+
+    function quotaFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount']);
+    }
+
+    function noQuotaFieldsOnCreate() {
+      return !request.resource.data.keys()
+        .hasAny(['testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount']);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && noQuotaFieldsOnCreate();
+      allow update: if isOwner(uid) && quotaFieldsUnchanged();
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow read, write: if false;
+      }
+
+      match /attempts/{attemptId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.exam is string
+          && request.resource.data.score is number
+          && request.resource.data.maxMarks is number
+          && request.resource.data.questions is list
+          && request.resource.data.questions.size() <= 200;
+        allow delete: if false;
+      }
+
+      match /mistakes/{bankId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().size() <= 30
+          && (!('question' in request.resource.data) || (request.resource.data.question is string && request.resource.data.question.size() <= 8000))
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1500));
+        allow delete: if isOwner(uid);
+      }
+
+      match /meta/feedbackLimit {
+        allow read, write: if false;
+      }
+
+      match /meta/{docId} {
+        allow read: if (isOwner(uid) && docId != 'feedbackLimit') || isAdmin();
+        allow write: if isOwner(uid) && docId != 'feedbackLimit';
+      }
+
+      match /exports/{exportId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && !request.resource.data.keys().hasAny(['accessToken', 'token', 'oauthToken'])
+          && request.resource.data.exam is string
+          && request.resource.data.scopeKey is string;
+        allow delete: if false;
+      }
+
+      match /profile/gamification {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['dailyGoal', 'quietMode', 'reminders', 'theme', 'hideIdentity'])
+          && (!('dailyGoal' in request.resource.data) || request.resource.data.dailyGoal.keys().hasOnly(['target']));
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['dailyGoal', 'quietMode', 'reminders', 'theme', 'hideIdentity'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['dailyGoal'])
+              || request.resource.data.dailyGoal.diff(resource.data.get('dailyGoal', {})).affectedKeys().hasOnly(['target']));
+        allow delete: if false;
+      }
+    }
+
+    match /questionBank/{hash} {
+      allow read, write: if false;
+    }
+
+    match /topicSummaries/{docId} {
+      allow read, write: if false;
+    }
+
+    match /system/{docId} {
+      allow read, write: if false;
+    }
+
+    match /sessions/{sessionId} {
+      allow read, write: if false;
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /feedback/{docId} {
+      allow read, write: if false;
+    }
+
+    match /testimonials/{docId} {
+      allow read, write: if false;
+    }
+
+    match /stats/feedback {
+      allow read, write: if false;
+    }
+
+    match /stats/{exam} {
+      allow read: if isSignedIn() && exam != 'feedback';
+      allow write: if false;
+    }
+
+    match /leagues/{document=**} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

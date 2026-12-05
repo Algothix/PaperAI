@@ -1,0 +1,405 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress — Paper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1D33',
+        'paper': '#F7F4EC',
+        'graphite': '#2B2B2B',
+        'pencil': '#5B6472',
+        'gridline': '#DCE6F0',
+        'examred': '#B23327',
+        'jeeblue': '#1E4C8A',
+        'emerald': '#059669',
+        'emerald-tint': '#ECFDF5',
+        'amber': '#F59E0B',
+        'white': '#FFFFFF',
+        'light-primary': '#0B1D33',
+        'light-on-primary': '#F7F4EC',
+        'light-background': '#F7F4EC',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1D33',
+        'light-on-surface-muted': '#5B6472',
+        'light-border': '#0B1D33',
+        'light-grid': '#DCE6F0',
+        'dark-primary': '#E2E8F0',
+        'dark-on-primary': '#0B131E',
+        'dark-background': '#0B131E',
+        'dark-surface': '#121E2D',
+        'dark-on-surface': '#E2E8F0',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-border': '#1E2D40',
+        'dark-grid': '#1E2D40',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'grid-step': '28px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '150ms',
+        'card-enter': '240ms',
+        'reward-stamp': '450ms',
+        'banner-slide': '240ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'card-enter': '0ms',
+        'reward-stamp': '0ms',
+        'banner-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'reward-stamp': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'banner-slide': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Source+Serif+4:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .paper-grid {
+      background-color: #F7F4EC;
+      background-image:
+        linear-gradient(#DCE6F0 1px, transparent 1px),
+        linear-gradient(90deg, #DCE6F0 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .paper-card-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    .paper-stamp-shadow { box-shadow: 2px 2px 0 #0B1D33; }
+    .logo-tilt { transform: rotate(-3deg); }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.12) rotate(-3deg); }
+    }
+    .motion-enter { animation: cardRise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .motion-delay-1 { animation-delay: 40ms; }
+    .motion-delay-2 { animation-delay: 80ms; }
+    .motion-flame { animation: flameFlicker 1.8s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-enter, .motion-flame { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="paper-grid text-ink antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Sticky Top Header (Shell Parity) -->
+    <header class="sticky top-0 z-20 bg-paper border-b-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm">
+        <div class="w-8 h-8 bg-white border-2 border-ink rounded-none logo-tilt flex items-center justify-center paper-stamp-shadow">
+          <span data-design-text-token="title-md" class="font-display text-title-md text-ink">P</span>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Paper</span>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="px-sm py-xs border border-ink bg-white text-ink rounded-none font-label uppercase inline-flex items-center gap-xs cursor-pointer" aria-label="5 day streak">
+          <span class="material-symbols-outlined text-examred text-label-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">5D</span>
+        </button>
+        <button type="button" class="px-sm py-xs border border-ink bg-white text-ink rounded-none font-label uppercase inline-flex items-center gap-xs cursor-pointer" aria-label="1,240 XP">
+          <span class="material-symbols-outlined text-amber text-label-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">1,240</span>
+        </button>
+        <div class="w-9 h-9 rounded-full border-2 border-ink bg-ink text-paper flex items-center justify-center shrink-0" aria-label="Aditya&#39;s profile">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-paper">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-lg py-xl flex flex-col gap-xl">
+      <section class="flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">PERFORMANCE</span>
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-ink">Your progress</h1>
+
+        <!-- Tabs: Overview | Topics | History -->
+        <div class="grid grid-cols-3 gap-xs bg-white border-2 border-ink p-xs">
+          <button type="button" class="min-h-11 bg-ink text-paper font-label text-label-md uppercase cursor-pointer">Overview</button>
+          <button type="button" class="min-h-11 bg-white text-ink font-label text-label-md uppercase cursor-pointer">Topics</button>
+          <button type="button" class="min-h-11 bg-white text-ink font-label text-label-md uppercase cursor-pointer">History</button>
+        </div>
+      </section>
+
+      <!-- Overview Stats -->
+      <section class="grid grid-cols-3 gap-sm">
+        <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col gap-xs">
+          <span class="font-label text-label-md text-pencil uppercase">TESTS</span>
+          <span class="font-headline text-headline-lg text-ink tabular-nums">14</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col gap-xs">
+          <span class="font-label text-label-md text-pencil uppercase">SOLVED</span>
+          <span class="font-headline text-headline-lg text-ink tabular-nums">420</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col gap-xs">
+          <span class="font-label text-label-md text-pencil uppercase">TIME</span>
+          <span class="font-headline text-headline-lg text-ink tabular-nums">18.6h</span>
+        </div>
+      </section>
+
+      <!-- Weekly Accuracy Line Chart -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-pencil uppercase">WEEKLY ACCURACY</span>
+          <span class="font-label text-label-md bg-emerald-tint border border-emerald text-ink px-sm py-xs tabular-nums">+6% THIS WEEK</span>
+        </div>
+        <svg viewBox="0 0 300 110" class="w-full h-28" aria-label="Weekly accuracy chart rising from 62% to 74%">
+          <line x1="20" y1="20" x2="290" y2="20" stroke="#DCE6F0" stroke-width="1"></line>
+          <line x1="20" y1="55" x2="290" y2="55" stroke="#DCE6F0" stroke-width="1"></line>
+          <line x1="20" y1="90" x2="290" y2="90" stroke="#0B1D33" stroke-width="1.5"></line>
+          <polyline fill="none" stroke="#1E4C8A" stroke-width="3" points="30,78 80,68 130,72 180,52 230,44 280,32"></polyline>
+          <circle cx="30" cy="78" r="4" fill="#FFFFFF" stroke="#1E4C8A" stroke-width="2"></circle>
+          <circle cx="80" cy="68" r="4" fill="#FFFFFF" stroke="#1E4C8A" stroke-width="2"></circle>
+          <circle cx="130" cy="72" r="4" fill="#FFFFFF" stroke="#1E4C8A" stroke-width="2"></circle>
+          <circle cx="180" cy="52" r="4" fill="#FFFFFF" stroke="#1E4C8A" stroke-width="2"></circle>
+          <circle cx="230" cy="44" r="4" fill="#FFFFFF" stroke="#1E4C8A" stroke-width="2"></circle>
+          <circle cx="280" cy="32" r="5" fill="#059669" stroke="#0B1D33" stroke-width="2"></circle>
+        </svg>
+        <div class="flex justify-between font-label text-label-md text-pencil">
+          <span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>NOW 74%</span>
+        </div>
+      </article>
+
+      <!-- Subject Mastery & Weak Topics -->
+      <section class="flex flex-col gap-md">
+        <span class="font-label text-label-md text-pencil uppercase tracking-widest">SUBJECT MASTERY</span>
+
+        <!-- Physics -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#DCE6F0" stroke-width="4"></circle>
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#1E4C8A" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="35.18"></circle>
+                </svg>
+                <span class="absolute font-label text-label-md text-ink tabular-nums">72%</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 class="font-title text-title-md text-ink">Physics</h2>
+                <span class="font-label text-label-md text-pencil">148 Qs solved</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer hover:bg-ink hover:text-paper">Practise</button>
+          </div>
+          <div class="flex flex-col gap-sm border-t border-gridline pt-sm">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Rotational Motion</span>
+                <span class="font-label text-label-md text-pencil tabular-nums">82%</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-jeeblue" style="width: 82%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Electrostatics</span>
+                <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md uppercase">Needs work</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-examred" style="width: 44%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Chemistry -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#DCE6F0" stroke-width="4"></circle>
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#059669" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="27.65"></circle>
+                </svg>
+                <span class="absolute font-label text-label-md text-ink tabular-nums">78%</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 class="font-title text-title-md text-ink">Chemistry</h2>
+                <span class="font-label text-label-md text-pencil">140 Qs solved</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer hover:bg-ink hover:text-paper">Practise</button>
+          </div>
+          <div class="flex flex-col gap-sm border-t border-gridline pt-sm">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Chemical Bonding</span>
+                <span class="font-label text-label-md text-pencil tabular-nums">84%</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-emerald" style="width: 84%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Aldehydes &amp; Ketones</span>
+                <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md uppercase">Needs work</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-examred" style="width: 51%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Mathematics -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#DCE6F0" stroke-width="4"></circle>
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#1E4C8A" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="40.21"></circle>
+                </svg>
+                <span class="absolute font-label text-label-md text-ink tabular-nums">68%</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 class="font-title text-title-md text-ink">Mathematics</h2>
+                <span class="font-label text-label-md text-pencil">132 Qs solved</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer hover:bg-ink hover:text-paper">Practise</button>
+          </div>
+          <div class="flex flex-col gap-sm border-t border-gridline pt-sm">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Matrices &amp; Determinants</span>
+                <span class="font-label text-label-md text-pencil tabular-nums">79%</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-jeeblue" style="width: 79%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Definite Integration</span>
+                <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md uppercase">Needs work</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-examred" style="width: 46%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Biology (NEET) -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#DCE6F0" stroke-width="4"></circle>
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="#059669" stroke-width="4" stroke-dasharray="125.66" stroke-dashoffset="23.88"></circle>
+                </svg>
+                <span class="absolute font-label text-label-md text-ink tabular-nums">81%</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-xs">
+                  <h2 class="font-title text-title-md text-ink">Biology</h2>
+                  <span class="px-xs py-0.5 border border-examred bg-white text-examred font-label text-label-sm uppercase">NEET</span>
+                </div>
+                <span class="font-label text-label-md text-pencil">110 Qs solved</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer hover:bg-ink hover:text-paper">Practise</button>
+          </div>
+          <div class="flex flex-col gap-sm border-t border-gridline pt-sm">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Cell Cycle &amp; Division</span>
+                <span class="font-label text-label-md text-pencil tabular-nums">88%</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-emerald" style="width: 88%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="font-body text-body-md text-ink">Human Physiology</span>
+                <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md uppercase">Needs work</span>
+              </div>
+              <div class="w-full h-2 bg-paper border border-ink">
+                <div class="h-full bg-examred" style="width: 56%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar (Progress active) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink">
+      <div class="max-w-md mx-auto grid grid-cols-5">
+        <a href="#home" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Home</span>
+        </a>
+        <a href="#practice" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_document</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Practice</span>
+        </a>
+        <a href="#revise" class="relative min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="absolute top-2 right-4 w-2 h-2 rounded-full bg-examred" aria-label="Revision due"></span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">style</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Revise</span>
+        </a>
+        <a href="#progress" aria-current="page" class="min-h-14 py-xs bg-ink text-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">monitoring</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Progress</span>
+        </a>
+        <a href="#profile" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Profile</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+
+</body></html>

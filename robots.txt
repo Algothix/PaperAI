@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+Disallow: /history.html
+
+Sitemap: https://paperaitestgenerator.netlify.app/sitemap.xml

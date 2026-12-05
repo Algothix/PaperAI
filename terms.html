@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Terms of Service — Paper AI Test Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="./js/tailwind-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Source+Serif+4:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid text-ink font-serif min-h-screen flex flex-col justify-between">
+
+<header class="bg-paper/90 backdrop-blur border-b-2 border-ink sticky top-0 z-30">
+  <div class="max-w-4xl mx-auto px-5 py-3 flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-2">
+      <div class="w-8 h-8 bg-white border-2 border-ink flex items-center justify-center font-display font-bold text-sm logo-tilt paper-stamp-shadow">P</div>
+      <span class="font-display font-semibold tracking-tight text-lg text-ink">Paper</span>
+    </a>
+    <div class="flex items-center gap-3">
+      <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">🌙 DARK</button>
+      <a href="index.html" class="font-mono text-xs text-pencil hover:text-ink">&larr; Back to Dashboard</a>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-4xl mx-auto px-5 py-10 flex-grow">
+  <div class="bg-white border-2 border-ink p-8 sm:p-12">
+    <p class="font-mono text-xs text-pencil uppercase tracking-widest mb-2">LEGAL DOCUMENT</p>
+    <h1 class="font-display text-3xl sm:text-4xl font-bold mb-2 text-ink">Terms of Service</h1>
+    <p class="font-mono text-xs text-pencil mb-8">Last Updated: August 2026</p>
+
+    <div class="space-y-6 text-pencil leading-relaxed text-sm sm:text-base">
+      <p>
+        Welcome to <strong>Paper AI Test Generator</strong>. By accessing or using our website, you agree to comply with and be bound by the following Terms of Service.
+      </p>
+
+      <h2 class="font-display text-xl font-bold text-ink pt-2">1. Use of Service</h2>
+      <p>
+        Paper provides AI-generated practice test papers for personal, non-commercial educational practice. Users are granted a limited license to generate, attempt, and print test papers for personal revision.
+      </p>
+
+      <h2 class="font-display text-xl font-bold text-ink pt-2">2. Generation Quotas & Rate Limits</h2>
+      <p>
+        To maintain service stability and manage API computational costs, each registered user account is permitted a quota of <strong>10 test generations every 6 hours</strong>. Attempting to bypass rate limits using automated scripts, bots, or multiple accounts is strictly prohibited.
+      </p>
+
+      <h2 class="font-display text-xl font-bold text-ink pt-2">3. Accuracy Disclaimer</h2>
+      <p>
+        Test questions and answer explanations are generated dynamically using artificial intelligence (Gemini AI models). While we strive for high precision, AI models can occasionally produce errors or inaccuracies. Users are encouraged to cross-reference solutions with official NCERT and Maharashtra State Board textbooks.
+      </p>
+
+      <h2 class="font-display text-xl font-bold text-ink pt-2">4. User Accounts</h2>
+      <p>
+        You are responsible for maintaining the security of your account credentials when signing in via Google. Paper reserves the right to suspend or terminate accounts that violate our usage terms.
+      </p>
+
+      <h2 class="font-display text-xl font-bold text-ink pt-2">5. Modifications to Terms</h2>
+      <p>
+        We reserve the right to update or modify these Terms of Service at any time without prior notice. Your continued use of the website following any changes constitutes acceptance of those changes.
+      </p>
+    </div>
+  </div>
+</main>
+
+<footer class="border-t border-ink/10 py-6 text-center font-mono text-xs text-pencil">
+  &copy; Paper AI Test Generator. All rights reserved.
+</footer>
+<script type="module">
+  import { initTheme } from "./js/ui.js";
+  initTheme(document.getElementById("themeToggleBtn"));
+</script>
+</body>
+</html>
+

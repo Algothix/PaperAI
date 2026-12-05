@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Us — Paper AI Test Generator</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-16 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-4xl w-full mx-auto px-lg py-2xl flex-grow space-y-xl">
+    <article class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow motion-enter space-y-lg">
+      <div class="flex items-start justify-between gap-lg border-b border-gridline pb-lg">
+        <div>
+          <p class="font-label text-label-md text-pencil uppercase tracking-widest mb-sm">WHO WE ARE</p>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">About Paper AI Test Generator</h1>
+        </div>
+        <div id="aboutMascot" class="hidden sm:block shrink-0"></div>
+      </div>
+
+      <div class="space-y-lg text-graphite leading-relaxed text-body-md">
+        <p>
+          <strong class="text-ink">Paper</strong> is an AI-powered practice test generation platform built specifically for Class 11 and Class 12 students preparing for India's competitive entrance examinations, including
+          <strong class="text-jeeblue">JEE Main &amp; Advanced</strong>,
+          <strong class="text-examred">NTA NEET (UG)</strong>, and
+          <strong class="text-emerald">MHT-CET</strong>.
+        </p>
+
+        <section class="space-y-sm pt-sm">
+          <h2 class="font-headline text-headline-md text-ink">Our Mission</h2>
+          <p>
+            Static question banks run out quickly and rarely match what a student needs to drill right now. Paper keeps practice free for students by generating syllabus-aligned questions on demand, verifying answers in an automated second pass, and turning mistakes into scheduled spaced-repetition revision.
+          </p>
+        </section>
+
+        <section class="space-y-md pt-sm">
+          <h2 class="font-headline text-headline-md text-ink">Key Features</h2>
+          <div class="grid sm:grid-cols-2 gap-md">
+            <div class="border border-ink bg-paper p-lg space-y-xs">
+              <div class="flex items-center gap-xs font-label text-label-md text-jeeblue uppercase">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+                <span>Dual-Pass Verified Bank</span>
+              </div>
+              <p class="text-sm text-graphite">Fresh batches generated securely via Netlify Functions, checked by a second blind solver pass, and pooled in a SHA-1 deduplicated question bank.</p>
+            </div>
+
+            <div class="border border-ink bg-paper p-lg space-y-xs">
+              <div class="flex items-center gap-xs font-label text-label-md text-examred uppercase">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">timer</span>
+                <span>Exam Runtime &amp; Pacing Analytics</span>
+              </div>
+              <p class="text-sm text-graphite">Official JEE Main/Adv, NEET UG, and MHT-CET marking, fullscreen focus monitor, question palette sheet, estimated ranks, and per-question timing charts.</p>
+            </div>
+
+            <div class="border border-ink bg-paper p-lg space-y-xs">
+              <div class="flex items-center gap-xs font-label text-label-md text-emerald uppercase">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+                <span>Mistake Notebook &amp; Adaptive Mode</span>
+              </div>
+              <p class="text-sm text-graphite">Wrong answers log automatically with AI/manual error tags, Leitner Box 0&ndash;5 spaced repetition, and 70/30 adaptive weak-topic test generation.</p>
+            </div>
+
+            <div class="border border-ink bg-paper p-lg space-y-xs">
+              <div class="flex items-center gap-xs font-label text-label-md text-ink uppercase">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">military_tech</span>
+                <span>Habits, Print &amp; Privacy Controls</span>
+              </div>
+              <p class="text-sm text-graphite">Server-verified XP, levels, streak freezes, stamp badges, optional weekly leagues with Quiet Mode, dark mode, and MathJax/SMILES print sheets.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-sm pt-sm">
+          <h2 class="font-headline text-headline-md text-ink">Disclaimer</h2>
+          <p class="font-label text-xs border-l-2 border-examred bg-paper pl-lg pr-md py-md text-pencil leading-relaxed">
+            Paper is an independent educational tool. We are not affiliated with, endorsed by, or connected to the National Testing Agency (NTA), Central Board of Secondary Education (CBSE), IIT JEE Apex Board, or the State Common Entrance Test Cell, Maharashtra. All rank and percentile figures are estimates based on previous-year trends. Practice questions generated via the free-tier Google Gemini API may occasionally contain errors; please verify critical solutions against NCERT/official textbooks, and avoid entering personal information into custom notes or prompts.
+          </p>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+  <script type="module">
+    import { db, signInWithGoogle, signOutUser, onAuth, doc, getDoc } from "./js/firebase-init.js";
+    import {
+      renderAppHeader,
+      renderAppFooter,
+      renderBottomNav,
+      updateHeaderGamification,
+      initTheme,
+      setupAvatar
+    } from "./js/ui.js";
+    import { resolveWeeklyXp } from "./js/gamification-config.js";
+    import { renderMascot } from "./js/mascot.js";
+
+    renderAppHeader(document.getElementById("appHeader"), {
+      activeTab: "profile",
+      maxWidthClass: "max-w-4xl",
+      backHref: "index.html",
+      backLabel: "Dashboard"
+    });
+    renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-4xl" });
+    renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "profile", hidden: true });
+    renderMascot(document.getElementById("aboutMascot"), "waving", { label: "Paper AI Pencil Mascot" });
+
+    initTheme(document.getElementById("themeToggleBtn"));
+
+    const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const userProfileNav = document.getElementById("userProfileNav");
+    const userAvatar = document.getElementById("userAvatar");
+    const userNameNav = document.getElementById("userNameNav");
+    const bottomNavEl = document.getElementById("appBottomNav");
+
+    if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", () => signInWithGoogle());
+    if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+    onAuth(async (user) => {
+      if (user) {
+        const displayName = user.displayName || user.email.split("@")[0];
+        if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+        if (userProfileNav) {
+          userProfileNav.classList.remove("hidden");
+          userProfileNav.classList.add("flex");
+        }
+        if (bottomNavEl) bottomNavEl.classList.remove("hidden");
+        setupAvatar(userAvatar, user.photoURL, displayName);
+        if (userNameNav) userNameNav.textContent = displayName;
+        try {
+          const gSnap = await getDoc(doc(db, "users", user.uid, "profile", "gamification"));
+          const g = gSnap.exists() ? gSnap.data() : {};
+          updateHeaderGamification({
+            streak: g.streak?.current || 0,
+            xp: resolveWeeklyXp(g),
+            quietMode: !!g.quietMode,
+            visible: true
+          });
+        } catch (_) {
+          updateHeaderGamification({ visible: true });
+        }
+      } else {
+        if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+        if (userProfileNav) {
+          userProfileNav.classList.add("hidden");
+          userProfileNav.classList.remove("flex");
+        }
+        if (bottomNavEl) bottomNavEl.classList.add("hidden");
+        updateHeaderGamification({ visible: false });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generating Your Test — Paper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1D33',
+        'paper': '#F7F4EC',
+        'graphite': '#2B2B2B',
+        'pencil': '#5B6472',
+        'gridline': '#DCE6F0',
+        'examred': '#B23327',
+        'jeeblue': '#1E4C8A',
+        'emerald': '#059669',
+        'emerald-tint': '#ECFDF5',
+        'amber': '#F59E0B',
+        'white': '#FFFFFF',
+        'light-primary': '#0B1D33',
+        'light-on-primary': '#F7F4EC',
+        'light-background': '#F7F4EC',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1D33',
+        'light-on-surface-muted': '#5B6472',
+        'light-border': '#0B1D33',
+        'light-grid': '#DCE6F0',
+        'dark-primary': '#E2E8F0',
+        'dark-on-primary': '#0B131E',
+        'dark-background': '#0B131E',
+        'dark-surface': '#121E2D',
+        'dark-on-surface': '#E2E8F0',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-border': '#1E2D40',
+        'dark-grid': '#1E2D40',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'grid-step': '28px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '150ms',
+        'card-enter': '240ms',
+        'reward-stamp': '450ms',
+        'banner-slide': '240ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'card-enter': '0ms',
+        'reward-stamp': '0ms',
+        'banner-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'reward-stamp': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'banner-slide': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Source+Serif+4:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .paper-grid {
+      background-color: #F7F4EC;
+      background-image:
+        linear-gradient(#DCE6F0 1px, transparent 1px),
+        linear-gradient(90deg, #DCE6F0 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .paper-card-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    .logo-tilt { transform: rotate(-3deg); }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pencilWrite {
+      0%, 100% { transform: translate(128px, 34px) rotate(18deg); }
+      50% { transform: translate(123px, 38px) rotate(13deg); }
+    }
+    @keyframes lineDraw {
+      from { stroke-dashoffset: 90; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes checkPop {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .motion-enter { animation: cardRise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .motion-pencil { animation: pencilWrite 1.4s ease-in-out infinite; }
+    .motion-line { stroke-dasharray: 90; animation: lineDraw 900ms ease-out both; }
+    .motion-line-2 { stroke-dasharray: 90; animation: lineDraw 900ms ease-out 250ms both; }
+    .motion-line-3 { stroke-dasharray: 90; animation: lineDraw 900ms ease-out 500ms both; }
+    .motion-check-pop { animation: checkPop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-enter, .motion-pencil, .motion-line, .motion-line-2, .motion-line-3, .motion-check-pop { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="paper-grid text-ink antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col justify-between px-lg py-xl gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-sm">
+        <div class="w-8 h-8 bg-white border-2 border-ink rounded-none logo-tilt flex items-center justify-center">
+          <span data-design-text-token="title-md" class="font-display text-title-md text-ink">P</span>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Paper</span>
+      </div>
+      <span data-design-text-token="label-md" class="font-label text-label-md text-jeeblue border border-jeeblue bg-white px-sm py-xs uppercase">JEE MAIN · 30 Qs</span>
+    </header>
+
+    <!-- Main Stepper & Illustration -->
+    <main class="flex flex-col items-center gap-xl">
+      <div class="w-full flex flex-col gap-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest text-center">PREPARING EXAM SHEET</span>
+
+        <!-- 4-Step Progress Stepper -->
+        <div class="grid grid-cols-4 gap-xs bg-white border-2 border-ink p-md paper-card-shadow">
+          <div class="flex flex-col items-center gap-xs">
+            <div class="w-6 h-6 bg-emerald text-white border border-ink flex items-center justify-center motion-check-pop">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">check</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Selecting</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <div class="w-6 h-6 bg-emerald text-white border border-ink flex items-center justify-center motion-check-pop">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">check</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Generating</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs border-b-2 border-ink pb-xs">
+            <div class="w-6 h-6 bg-ink text-paper border border-ink flex items-center justify-center">
+              <span data-design-text-token="label-md" class="font-label text-label-md">3</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-ink">Verifying</span>
+          </div>
+          <div class="flex flex-col items-center gap-xs">
+            <div class="w-6 h-6 bg-paper text-pencil border border-gridline flex items-center justify-center">
+              <span data-design-text-token="label-md" class="font-label text-label-md">4</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-pencil">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Central Illustration: Pencil Mascot Writing on Exam Sheet -->
+      <div class="w-full bg-white border-2 border-ink p-xl paper-card-shadow flex flex-col items-center gap-lg">
+        <svg width="200" height="148" viewBox="0 0 200 148" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Pencil mascot preparing exam questions">
+          <!-- Exam Sheet -->
+          <rect x="24" y="18" width="124" height="114" fill="#F7F4EC" stroke="#0B1D33" stroke-width="2.5"></rect>
+          <line x1="40" y1="38" x2="112" y2="38" stroke="#0B1D33" stroke-width="2.5" class="motion-line"></line>
+          <line x1="40" y1="54" x2="128" y2="54" stroke="#5B6472" stroke-width="2" class="motion-line-2"></line>
+          <line x1="40" y1="70" x2="120" y2="70" stroke="#5B6472" stroke-width="2" class="motion-line-3"></line>
+          <line x1="40" y1="86" x2="104" y2="86" stroke="#059669" stroke-width="2.5"></line>
+          <line x1="40" y1="102" x2="90" y2="102" stroke="#DCE6F0" stroke-width="2"></line>
+          <!-- Verified check box -->
+          <rect x="40" y="112" width="12" height="12" fill="#ECFDF5" stroke="#059669" stroke-width="2"></rect>
+          <path d="M43 118 L46 121 L50 115" stroke="#059669" stroke-width="2" fill="none"></path>
+          <!-- Pencil Mascot tilted writing -->
+          <g transform="translate(128, 34) rotate(18)" class="motion-pencil">
+            <rect x="0" y="20" width="28" height="44" fill="#FFFFFF" stroke="#0B1D33" stroke-width="2.5"></rect>
+            <rect x="0" y="56" width="28" height="8" fill="#DCE6F0" stroke="#0B1D33" stroke-width="2.5"></rect>
+            <polygon points="0,20 14,2 28,20" fill="#B23327" stroke="#0B1D33" stroke-width="2.5"></polygon>
+            <polygon points="10,7 14,2 18,7" fill="#0B1D33"></polygon>
+            <rect x="6" y="32" width="4" height="4" fill="#0B1D33"></rect>
+            <rect x="18" y="32" width="4" height="4" fill="#0B1D33"></rect>
+            <path d="M9 42 Q14 46 19 42" stroke="#0B1D33" stroke-width="2" fill="none"></path>
+          </g>
+        </svg>
+
+        <div class="flex flex-col items-center gap-xs text-center">
+          <p data-design-text-token="title-md" class="font-title text-title-md text-ink tabular-nums">Verifying question 12 of 30</p>
+          <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md inline-flex items-center gap-xs tabular-nums">
+            <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">verified</span>
+            <span>Verified so far: 11</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Rotating Tip Card -->
+      <aside class="w-full bg-white border-2 border-ink p-lg border-l-4">
+        <div class="flex items-start gap-sm">
+          <span class="material-symbols-outlined text-jeeblue text-title-md shrink-0" aria-hidden="true">lightbulb</span>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-graphite">
+            Tip: skip and return. Marked questions stay on your palette.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Footer Cancel -->
+    <footer class="flex justify-center">
+      <button type="button" class="min-h-11 px-lg py-sm font-label text-label-md text-pencil hover:text-examred uppercase underline cursor-pointer">
+        Cancel generation
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

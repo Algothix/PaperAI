@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time Analysis — Paper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1D33',
+        'paper': '#F7F4EC',
+        'graphite': '#2B2B2B',
+        'pencil': '#5B6472',
+        'gridline': '#DCE6F0',
+        'examred': '#B23327',
+        'jeeblue': '#1E4C8A',
+        'emerald': '#059669',
+        'emerald-tint': '#ECFDF5',
+        'amber': '#F59E0B',
+        'white': '#FFFFFF',
+        'light-primary': '#0B1D33',
+        'light-on-primary': '#F7F4EC',
+        'light-background': '#F7F4EC',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1D33',
+        'light-on-surface-muted': '#5B6472',
+        'light-border': '#0B1D33',
+        'light-grid': '#DCE6F0',
+        'dark-primary': '#E2E8F0',
+        'dark-on-primary': '#0B131E',
+        'dark-background': '#0B131E',
+        'dark-surface': '#121E2D',
+        'dark-on-surface': '#E2E8F0',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-border': '#1E2D40',
+        'dark-grid': '#1E2D40',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'grid-step': '28px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '150ms',
+        'card-enter': '240ms',
+        'reward-stamp': '450ms',
+        'banner-slide': '240ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'card-enter': '0ms',
+        'reward-stamp': '0ms',
+        'banner-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'reward-stamp': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'banner-slide': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Source+Serif+4:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .paper-grid {
+      background-color: #F7F4EC;
+      background-image:
+        linear-gradient(#DCE6F0 1px, transparent 1px),
+        linear-gradient(90deg, #DCE6F0 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .paper-card-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .motion-enter { animation: cardRise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .motion-delay-1 { animation-delay: 40ms; }
+    .motion-delay-2 { animation-delay: 80ms; }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-enter { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="paper-grid text-ink antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col pb-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-paper border-b-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
+      <a href="#results" class="min-h-11 inline-flex items-center gap-xs font-label text-label-md text-ink uppercase">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span>Results</span>
+      </a>
+      <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase">TIME ANALYSIS</span>
+    </header>
+
+    <main class="px-lg py-xl flex flex-col gap-xl">
+      <section class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">PACING BREAKDOWN</span>
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-ink">Where did your time go?</h1>
+      </section>
+
+      <!-- Per-Question Bar Chart -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase">SECONDS PER QUESTION</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-ink border border-ink px-sm py-xs">TARGET 1.2 MIN</span>
+        </div>
+
+        <div class="overflow-x-auto pb-xs">
+          <div class="relative h-40 w-max min-w-full border-b-2 border-l-2 border-ink pt-md px-sm flex items-end gap-xs">
+            <!-- Dashed Benchmark Line -->
+            <div class="absolute left-0 right-0 border-t-2 border-dashed border-ink pointer-events-none" style="bottom: 52%;"></div>
+            <!-- 30 Bars (Q1-Q30) -->
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 38%;" title="Q1: 42s Correct"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 46%;" title="Q2: 55s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 84%;" title="Q3: 132s Wrong"></div>
+            <div class="w-3 shrink-0 bg-pencil border border-ink" style="height: 18%;" title="Q4: 20s Skipped"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 62%;" title="Q5: 80s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 28%;" title="Q6: 32s Rushed Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 44%;" title="Q7: 50s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 90%;" title="Q8: 145s Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 35%;" title="Q9: 40s Correct"></div>
+            <div class="w-3 shrink-0 bg-pencil border border-ink" style="height: 15%;" title="Q10: 15s Skipped"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 50%;" title="Q11: 68s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 70%;" title="Q12: 105s Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 40%;" title="Q13: 48s Correct"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 74%;" title="Q14: 111s Slow Correct"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 32%;" title="Q15: 38s Correct"></div>
+            <div class="w-3 shrink-0 bg-pencil border border-ink" style="height: 14%;" title="Q16: 12s Skipped"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 48%;" title="Q17: 64s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 24%;" title="Q18: 26s Rushed Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 78%;" title="Q19: 118s Slow Correct"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 42%;" title="Q20: 52s Correct"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 36%;" title="Q21: 44s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 60%;" title="Q22: 88s Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 45%;" title="Q23: 58s Correct"></div>
+            <div class="w-3 shrink-0 bg-pencil border border-ink" style="height: 16%;" title="Q24: 18s Skipped"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 39%;" title="Q25: 46s Correct"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 54%;" title="Q26: 74s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 95%;" title="Q27: 158s Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 34%;" title="Q28: 41s Correct"></div>
+            <div class="w-3 shrink-0 bg-examred border border-ink" style="height: 26%;" title="Q29: 29s Rushed Wrong"></div>
+            <div class="w-3 shrink-0 bg-emerald border border-ink" style="height: 48%;" title="Q30: 62s Correct"></div>
+          </div>
+          <div class="w-max min-w-full flex justify-between px-sm pt-xs font-label text-label-md text-pencil">
+            <span>Q1</span><span>Q10</span><span>Q20</span><span>Q30 · SCROLL →</span>
+          </div>
+        </div>
+
+        <!-- Legend Chips with Icons -->
+        <div class="flex flex-wrap gap-xs">
+          <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">bolt</span><span>Quick &amp; correct</span>
+          </span>
+          <span class="px-sm py-xs border border-emerald bg-white text-ink font-label text-label-md inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">schedule</span><span>Slow &amp; correct</span>
+          </span>
+          <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-examred text-label-md" aria-hidden="true">warning</span><span>Rushed &amp; wrong</span>
+          </span>
+          <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-examred text-label-md" aria-hidden="true">hourglass_bottom</span><span>Slow &amp; wrong</span>
+          </span>
+          <span class="px-sm py-xs border border-gridline bg-paper text-pencil font-label text-label-md inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-pencil text-label-md" aria-hidden="true">skip_next</span><span>Skipped</span>
+          </span>
+        </div>
+      </article>
+
+      <!-- Insights -->
+      <section class="flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">KEY INSIGHTS</span>
+        <div class="bg-white border-2 border-ink p-md border-l-4">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink">You spent 31% of your time on 4 questions you got wrong.</p>
+        </div>
+        <div class="bg-white border-2 border-ink p-md border-l-4">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink">Chemistry was your fastest section at 48 seconds per question.</p>
+        </div>
+        <div class="bg-white border-2 border-ink p-md border-l-4">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink">3 rushed mistakes happened in the final 10 minutes.</p>
+        </div>
+      </section>
+
+      <!-- Subject Time Split -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">SUBJECT TIME SPLIT</span>
+        <div class="w-full h-5 border-2 border-ink flex">
+          <div class="h-full bg-jeeblue border-r border-ink" style="width: 38%;" title="Physics 38%"></div>
+          <div class="h-full bg-emerald border-r border-ink" style="width: 26%;" title="Chemistry 26%"></div>
+          <div class="h-full bg-examred" style="width: 36%;" title="Maths 36%"></div>
+        </div>
+        <div class="flex justify-between font-label text-label-md text-ink">
+          <span>Physics 38%</span><span>Chem 26%</span><span>Maths 36%</span>
+        </div>
+      </article>
+
+      <!-- Slowest 5 Questions -->
+      <section class="flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">SLOWEST 5 QUESTIONS</span>
+
+        <a href="#q27" class="bg-white border-2 border-ink p-md paper-card-shadow flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-xs">
+              <span class="font-label text-label-md text-jeeblue uppercase">Q27 · PHYSICS</span>
+              <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-examred text-label-md" aria-hidden="true">hourglass_bottom</span>
+                <span>Slow &amp; wrong</span>
+              </span>
+            </div>
+            <span class="font-title text-title-md text-ink">Rotational Motion</span>
+          </div>
+          <span class="font-label text-label-lg text-ink tabular-nums shrink-0">2m 38s</span>
+        </a>
+
+        <a href="#q8" class="bg-white border-2 border-ink p-md paper-card-shadow flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-xs">
+              <span class="font-label text-label-md text-jeeblue uppercase">Q8 · PHYSICS</span>
+              <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-examred text-label-md" aria-hidden="true">hourglass_bottom</span>
+                <span>Slow &amp; wrong</span>
+              </span>
+            </div>
+            <span class="font-title text-title-md text-ink">Electrostatics Gauss Law</span>
+          </div>
+          <span class="font-label text-label-lg text-ink tabular-nums shrink-0">2m 25s</span>
+        </a>
+
+        <a href="#q3" class="bg-white border-2 border-ink p-md paper-card-shadow flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-xs">
+              <span class="font-label text-label-md text-jeeblue uppercase">Q3 · MATHS</span>
+              <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-examred text-label-md" aria-hidden="true">hourglass_bottom</span>
+                <span>Slow &amp; wrong</span>
+              </span>
+            </div>
+            <span class="font-title text-title-md text-ink">Definite Integration</span>
+          </div>
+          <span class="font-label text-label-lg text-ink tabular-nums shrink-0">2m 12s</span>
+        </a>
+
+        <a href="#q19" class="bg-white border-2 border-ink p-md paper-card-shadow flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-xs">
+              <span class="font-label text-label-md text-jeeblue uppercase">Q19 · CHEMISTRY</span>
+              <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">schedule</span>
+                <span>Slow &amp; correct</span>
+              </span>
+            </div>
+            <span class="font-title text-title-md text-ink">Aldehydes &amp; Ketones</span>
+          </div>
+          <span class="font-label text-label-lg text-ink tabular-nums shrink-0">1m 58s</span>
+        </a>
+
+        <a href="#q14" class="bg-white border-2 border-ink p-md paper-card-shadow flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-xs">
+              <span class="font-label text-label-md text-jeeblue uppercase">Q14 · PHYSICS</span>
+              <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">schedule</span>
+                <span>Slow &amp; correct</span>
+              </span>
+            </div>
+            <span class="font-title text-title-md text-ink">Ray Optics</span>
+          </div>
+          <span class="font-label text-label-lg text-ink tabular-nums shrink-0">1m 51s</span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

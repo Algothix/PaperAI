@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Feedback — Paper AI</title>
+  <meta name="description" content="Rate Paper AI and share honest feedback to help improve JEE, NEET, and MHT-CET mock tests." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-2xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Signed-out State -->
+    <section id="signedOutState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+      <div id="signedOutMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">STUDENT FEEDBACK</span>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to share your feedback</h1>
+      <p class="font-body text-body-md text-graphite">
+        We read every review from JEE, NEET, and MHT-CET aspirants. Sign in with Google to submit a verified rating.
+      </p>
+      <button id="signInMainBtn" type="button" class="paper-btn-primary">Sign in with Google</button>
+    </section>
+
+    <!-- Authenticated Feedback Form -->
+    <section id="feedbackWorkspace" class="hidden space-y-lg">
+      <div class="space-y-xs">
+        <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">STUDENT FEEDBACK</span>
+        <h1 class="font-display text-headline-lg sm:text-display-md text-ink">Help shape Paper AI</h1>
+        <p class="font-body text-body-md text-graphite">
+          Honest feedback keeps questions accurate and tests fast. Ratings never award XP or streaks, so tell us what actually worked or broke.
+        </p>
+      </div>
+
+      <form id="feedbackForm" novalidate class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow space-y-lg">
+
+        <!-- Rating Selector -->
+        <div class="space-y-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <label class="font-label text-label-md text-ink uppercase font-semibold">
+              1. Overall rating <span class="text-examred">*</span>
+            </label>
+            <span id="ratingLabelText" class="font-mono text-label-md text-pencil uppercase">Select 1 to 5 stars</span>
+          </div>
+          <div id="starRadioGroup" role="radiogroup" aria-label="Rate Paper AI from 1 to 5 stars" class="flex items-center gap-sm">
+            <button type="button" role="radio" aria-checked="false" aria-label="1 star — Needs work" data-rating="1" tabindex="0" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="2 stars — Fair" data-rating="2" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="3 stars — Good" data-rating="3" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="4 stars — Very good" data-rating="4" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="5 stars — Love it" data-rating="5" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Chips -->
+        <div class="space-y-sm">
+          <span class="font-label text-label-md text-ink uppercase font-semibold block">
+            2. Topic <span class="text-examred">*</span>
+          </span>
+          <div id="categoryChips" role="radiogroup" aria-label="Feedback topic" class="flex flex-wrap gap-sm">
+            <button type="button" data-category="question_quality" class="category-chip px-md py-sm border-2 border-ink font-label text-label-md uppercase cursor-pointer bg-paper text-ink">Question quality</button>
+            <button type="button" data-category="design" class="category-chip px-md py-sm border-2 border-ink font-label text-label-md uppercase cursor-pointer bg-paper text-ink">UI &amp; design</button>
+            <button type="button" data-category="bug" class="category-chip px-md py-sm border-2 border-ink font-label text-label-md uppercase cursor-pointer bg-paper text-ink">Bug report</button>
+            <button type="button" data-category="suggestion" class="category-chip px-md py-sm border-2 border-ink font-label text-label-md uppercase cursor-pointer bg-paper text-ink">Suggestion</button>
+            <button type="button" data-category="other" class="category-chip px-md py-sm border-2 border-ink font-label text-label-md uppercase cursor-pointer bg-paper text-ink">Other</button>
+          </div>
+        </div>
+
+        <!-- Optional Exam Selector -->
+        <div class="space-y-xs">
+          <label for="feedbackExam" class="font-label text-label-md text-ink uppercase font-semibold block">
+            3. Exam track (optional)
+          </label>
+          <select id="feedbackExam" class="w-full sm:w-72 border-2 border-ink bg-white px-md py-sm font-body text-body-md text-ink focus:outline-none">
+            <option value="">General / Not specific</option>
+            <option value="jee_main">JEE Main</option>
+            <option value="jee_advanced">JEE Advanced</option>
+            <option value="neet">NEET (UG)</option>
+            <option value="mht_cet">MHT-CET</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <!-- Message -->
+        <div class="space-y-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <label for="feedbackMessage" class="font-label text-label-md text-ink uppercase font-semibold">
+              4. Your feedback <span class="text-examred">*</span>
+            </label>
+            <span id="charCounter" class="font-mono text-label-md text-pencil">0 / 1000</span>
+          </div>
+          <textarea
+            id="feedbackMessage"
+            rows="5"
+            minlength="10"
+            maxlength="1000"
+            placeholder="What helped your preparation, what felt confusing, or which chapter/bug should we fix next?"
+            class="w-full border-2 border-ink bg-white p-md font-body text-body-md text-ink focus:outline-none resize-y"
+          ></textarea>
+          <p class="font-mono text-[11px] text-pencil">
+            Minimum 10 characters · Plain text only (links and HTML tags are blocked for student safety).
+          </p>
+        </div>
+
+        <!-- Privacy & Consent Toggles (both default OFF) -->
+        <div class="space-y-sm pt-sm border-t border-gridline">
+          <label class="flex items-start gap-sm cursor-pointer">
+            <input id="allowPublicInput" type="checkbox" class="mt-1 w-4 h-4 border-2 border-ink accent-jeeblue shrink-0" />
+            <span class="font-body text-body-md text-graphite">
+              You may feature my quote in Student Voices on the home page (displayed strictly as first name + last initial, e.g. <strong id="previewDisplayName" class="text-ink">Meera K.</strong> — never my email).
+            </span>
+          </label>
+          <label class="flex items-start gap-sm cursor-pointer">
+            <input id="allowContactInput" type="checkbox" class="mt-1 w-4 h-4 border-2 border-ink accent-jeeblue shrink-0" />
+            <span class="font-body text-body-md text-graphite">
+              You may email me at my Google sign-in address if you need details to fix an issue.
+            </span>
+          </label>
+        </div>
+
+        <!-- Inline Error Banner -->
+        <div id="feedbackErrorBanner" role="alert" class="hidden border-2 border-examred bg-red-50 p-md flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[20px] text-examred shrink-0">warning</span>
+          <p id="feedbackErrorText" class="font-body text-body-md text-examred"></p>
+        </div>
+
+        <!-- Submit Row -->
+        <div class="flex flex-wrap items-center justify-between gap-md pt-xs">
+          <a href="index.html" class="font-label text-label-md text-pencil hover:text-ink hover:underline uppercase">Back to Dashboard</a>
+          <button id="submitFeedbackBtn" type="submit" class="paper-btn-primary inline-flex items-center gap-xs">
+            <span id="submitFeedbackLabel">Send feedback</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Success State -->
+    <section id="feedbackSuccessState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+      <div id="successMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-emerald uppercase tracking-widest">FEEDBACK RECEIVED</span>
+      <h2 class="font-display text-headline-lg text-ink">Thank you for helping improve Paper AI!</h2>
+      <p class="font-body text-body-md text-graphite max-w-md mx-auto">
+        Your review is saved securely. Every note goes directly into our review queue to make future practice papers sharper.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-md pt-sm">
+        <a href="index.html" class="paper-btn-primary">Back to Home</a>
+        <a href="notebook.html" class="paper-btn-secondary">Open Revision Notebook</a>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+  <script type="module">
+    import {
+      db,
+      onAuth,
+      signInWithGoogle,
+      signOutUser,
+      doc,
+      getDoc,
+    } from "./js/firebase-init.js";
+    import {
+      renderAppHeader,
+      renderAppFooter,
+      renderBottomNav,
+      updateHeaderGamification,
+      setupAvatar,
+      initTheme,
+      showToast,
+    } from "./js/ui.js";
+    import { renderMascot } from "./js/mascot.js";
+    import { apiPost } from "./js/api.js";
+    import {
+      validateFeedbackSubmission,
+      formatStudentDisplayName,
+      RATING_LABELS,
+    } from "./js/feedback-validation.js";
+
+    renderAppHeader(document.getElementById("appHeader"), { activeTab: "feedback", maxWidthClass: "max-w-2xl" });
+    renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-2xl" });
+    renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "home" });
+    initTheme(document.getElementById("themeToggleBtn"));
+
+    const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const userProfileNav = document.getElementById("userProfileNav");
+    const userAvatar = document.getElementById("userAvatar");
+    const userNameNav = document.getElementById("userNameNav");
+
+    const signedOutState = document.getElementById("signedOutState");
+    const feedbackWorkspace = document.getElementById("feedbackWorkspace");
+    const feedbackSuccessState = document.getElementById("feedbackSuccessState");
+    const feedbackForm = document.getElementById("feedbackForm");
+    const starButtons = Array.from(document.querySelectorAll(".star-btn"));
+    const ratingLabelText = document.getElementById("ratingLabelText");
+    const categoryChips = Array.from(document.querySelectorAll(".category-chip"));
+    const feedbackExam = document.getElementById("feedbackExam");
+    const feedbackMessage = document.getElementById("feedbackMessage");
+    const charCounter = document.getElementById("charCounter");
+    const allowPublicInput = document.getElementById("allowPublicInput");
+    const allowContactInput = document.getElementById("allowContactInput");
+    const previewDisplayName = document.getElementById("previewDisplayName");
+    const feedbackErrorBanner = document.getElementById("feedbackErrorBanner");
+    const feedbackErrorText = document.getElementById("feedbackErrorText");
+    const submitFeedbackBtn = document.getElementById("submitFeedbackBtn");
+    const submitFeedbackLabel = document.getElementById("submitFeedbackLabel");
+
+    const signedOutMascotEl = document.getElementById("signedOutMascot");
+    if (signedOutMascotEl) renderMascot(signedOutMascotEl, "idle", { size: 76 });
+
+    async function doSignIn() {
+      try { await signInWithGoogle(); } catch (err) { console.error(err); }
+    }
+    loginHeaderBtn?.addEventListener("click", doSignIn);
+    document.getElementById("signInMainBtn")?.addEventListener("click", doSignIn);
+    logoutBtn?.addEventListener("click", () => signOutUser());
+
+    let selectedRating = 0;
+    let selectedCategory = "question_quality";
+    let submitting = false;
+
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+    function showError(msg) {
+      feedbackErrorText.textContent = msg;
+      feedbackErrorBanner.classList.remove("hidden");
+    }
+
+    function clearError() {
+      feedbackErrorText.textContent = "";
+      feedbackErrorBanner.classList.add("hidden");
+    }
+
+    function applyStarSelection(rating, { popIndex = 0 } = {}) {
+      selectedRating = rating;
+      ratingLabelText.textContent = rating ? `${rating}/5 · ${RATING_LABELS[rating]}` : "Select 1 to 5 stars";
+      starButtons.forEach((btn) => {
+        const val = Number(btn.dataset.rating);
+        const icon = btn.querySelector(".material-symbols-outlined");
+        const active = val <= rating;
+        btn.setAttribute("aria-checked", val === rating ? "true" : "false");
+        btn.tabIndex = (rating === 0 && val === 1) || val === rating ? 0 : -1;
+        btn.classList.toggle("bg-amber/15", active);
+        btn.classList.toggle("bg-paper", !active);
+        if (icon) {
+          icon.classList.toggle("text-amber", active);
+          icon.classList.toggle("text-graphite/35", !active);
+          icon.style.fontVariationSettings = active ? "'FILL' 1, 'wght' 700" : "'FILL' 0, 'wght' 400";
+        }
+        if (!prefersReducedMotion && popIndex === val) {
+          btn.style.transform = "scale(1.12)";
+          setTimeout(() => {
+            btn.style.transform = "scale(1)";
+          }, 140);
+        }
+      });
+    }
+
+    starButtons.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        clearError();
+        const val = Number(btn.dataset.rating);
+        applyStarSelection(val, { popIndex: val });
+      });
+
+      btn.addEventListener("keydown", (e) => {
+        let nextIdx = -1;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          nextIdx = (idx + 1) % starButtons.length;
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          nextIdx = (idx - 1 + starButtons.length) % starButtons.length;
+        }
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          const nextBtn = starButtons[nextIdx];
+          const val = Number(nextBtn.dataset.rating);
+          applyStarSelection(val, { popIndex: val });
+          nextBtn.focus();
+        }
+      });
+    });
+
+    function applyCategorySelection(cat) {
+      selectedCategory = cat;
+      categoryChips.forEach((chip) => {
+        const active = chip.dataset.category === cat;
+        chip.classList.toggle("bg-ink", active);
+        chip.classList.toggle("text-white", active);
+        chip.classList.toggle("bg-paper", !active);
+        chip.classList.toggle("text-ink", !active);
+        chip.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    applyCategorySelection("question_quality");
+
+    categoryChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        clearError();
+        applyCategorySelection(chip.dataset.category);
+      });
+    });
+
+    feedbackMessage.addEventListener("input", () => {
+      clearError();
+      const len = feedbackMessage.value.length;
+      charCounter.textContent = `${len} / 1000`;
+      charCounter.classList.toggle("text-examred", len > 1000);
+    });
+
+    feedbackForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (submitting) return;
+      clearError();
+
+      const payload = {
+        rating: selectedRating,
+        category: selectedCategory,
+        exam: feedbackExam.value || "",
+        message: feedbackMessage.value,
+        allowPublic: allowPublicInput.checked,
+        allowContact: allowContactInput.checked,
+        page: "feedback.html",
+        appVersion: "2026.12",
+      };
+
+      const check = validateFeedbackSubmission(payload);
+      if (!check.ok) {
+        showError(check.error);
+        return;
+      }
+
+      submitting = true;
+      submitFeedbackBtn.disabled = true;
+      submitFeedbackBtn.classList.add("opacity-60", "cursor-not-allowed");
+      submitFeedbackLabel.textContent = "Sending...";
+
+      try {
+        await apiPost("/api/submit-feedback", payload);
+        feedbackWorkspace.classList.add("hidden");
+        feedbackSuccessState.classList.remove("hidden");
+        const successMascotEl = document.getElementById("successMascot");
+        if (successMascotEl) renderMascot(successMascotEl, "cheering", { size: 84 });
+        showToast("Thank you for your feedback!");
+      } catch (err) {
+        showError(err?.message || "Could not send feedback right now. Please try again.");
+      } finally {
+        submitting = false;
+        submitFeedbackBtn.disabled = false;
+        submitFeedbackBtn.classList.remove("opacity-60", "cursor-not-allowed");
+        submitFeedbackLabel.textContent = "Send feedback";
+      }
+    });
+
+    onAuth(async (user) => {
+      if (!user) {
+        loginHeaderBtn?.classList.remove("hidden");
+        userProfileNav?.classList.add("hidden");
+        signedOutState.classList.remove("hidden");
+        feedbackWorkspace.classList.add("hidden");
+        feedbackSuccessState.classList.add("hidden");
+        return;
+      }
+
+      loginHeaderBtn?.classList.add("hidden");
+      userProfileNav?.classList.remove("hidden");
+      if (userNameNav) userNameNav.textContent = formatStudentDisplayName(user.displayName || "Student");
+      if (userAvatar) setupAvatar(userAvatar, user);
+
+      signedOutState.classList.add("hidden");
+      if (feedbackSuccessState.classList.contains("hidden")) {
+        feedbackWorkspace.classList.remove("hidden");
+      }
+
+      previewDisplayName.textContent = formatStudentDisplayName(user.displayName || "Student");
+
+      try {
+        const [gamSnap, userSnap] = await Promise.all([
+          getDoc(doc(db, "users", user.uid, "profile", "gamification")),
+          getDoc(doc(db, "users", user.uid)),
+        ]);
+        const gam = gamSnap.exists() ? gamSnap.data() || {} : {};
+        const uData = userSnap.exists() ? userSnap.data() || {} : {};
+        updateHeaderGamification(gam);
+        const pref = gam.examTarget || uData.preferredExam;
+        if (pref === "jee") feedbackExam.value = "jee_main";
+        else if (pref === "neet") feedbackExam.value = "neet";
+        else if (pref === "mhtcet") feedbackExam.value = "mht_cet";
+      } catch {
+        // Non-fatal profile hydration
+      }
+    });
+  </script>
+</body>
+</html>

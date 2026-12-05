@@ -1,0 +1,426 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mistake Notebook — Paper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#0B1D33',
+        'paper': '#F7F4EC',
+        'graphite': '#2B2B2B',
+        'pencil': '#5B6472',
+        'gridline': '#DCE6F0',
+        'examred': '#B23327',
+        'jeeblue': '#1E4C8A',
+        'emerald': '#059669',
+        'emerald-tint': '#ECFDF5',
+        'amber': '#F59E0B',
+        'white': '#FFFFFF',
+        'light-primary': '#0B1D33',
+        'light-on-primary': '#F7F4EC',
+        'light-background': '#F7F4EC',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0B1D33',
+        'light-on-surface-muted': '#5B6472',
+        'light-border': '#0B1D33',
+        'light-grid': '#DCE6F0',
+        'dark-primary': '#E2E8F0',
+        'dark-on-primary': '#0B131E',
+        'dark-background': '#0B131E',
+        'dark-surface': '#121E2D',
+        'dark-on-surface': '#E2E8F0',
+        'dark-on-surface-muted': '#94A3B8',
+        'dark-border': '#1E2D40',
+        'dark-grid': '#1E2D40',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'grid-step': '28px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'button-press': '150ms',
+        'card-enter': '240ms',
+        'reward-stamp': '450ms',
+        'banner-slide': '240ms',
+      },
+      transitionDelay: {
+        'button-press': '0ms',
+        'card-enter': '0ms',
+        'reward-stamp': '0ms',
+        'banner-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'button-press': 'ease-out',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'reward-stamp': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'banner-slide': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Source+Serif+4:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .paper-grid {
+      background-color: #F7F4EC;
+      background-image:
+        linear-gradient(#DCE6F0 1px, transparent 1px),
+        linear-gradient(90deg, #DCE6F0 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .paper-card-shadow { box-shadow: 4px 4px 0 #0B1D33; }
+    .paper-stamp-shadow { box-shadow: 2px 2px 0 #0B1D33; }
+    .logo-tilt { transform: rotate(-3deg); }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes stampSlam {
+      0% { opacity: 0; transform: scale(1.6) rotate(-12deg); }
+      70% { opacity: 1; transform: scale(0.95) rotate(-2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-4deg); }
+    }
+    .motion-enter { animation: cardRise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .motion-delay-1 { animation-delay: 40ms; }
+    .motion-delay-2 { animation-delay: 80ms; }
+    .motion-stamp-slam { animation: stampSlam 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .motion-enter, .motion-stamp-slam { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="paper-grid text-ink antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Sticky Top Header (Shell Parity) -->
+    <header class="sticky top-0 z-20 bg-paper border-b-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm">
+        <div class="w-8 h-8 bg-white border-2 border-ink rounded-none logo-tilt flex items-center justify-center paper-stamp-shadow">
+          <span data-design-text-token="title-md" class="font-display text-title-md text-ink">P</span>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Paper</span>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="px-sm py-xs border border-ink bg-white text-ink rounded-none font-label uppercase inline-flex items-center gap-xs cursor-pointer" aria-label="5 day streak">
+          <span class="material-symbols-outlined text-examred text-label-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">5D</span>
+        </button>
+        <button type="button" class="px-sm py-xs border border-ink bg-white text-ink rounded-none font-label uppercase inline-flex items-center gap-xs cursor-pointer" aria-label="1,240 XP">
+          <span class="material-symbols-outlined text-amber text-label-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">1,240</span>
+        </button>
+        <div class="w-9 h-9 rounded-full border-2 border-ink bg-ink text-paper flex items-center justify-center shrink-0" aria-label="Aditya&#39;s profile">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-paper">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-lg py-xl flex flex-col gap-xl">
+      <!-- Title & Mode Switch -->
+      <section class="flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">MISTAKE NOTEBOOK</span>
+        <div class="flex items-center justify-between gap-sm">
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-ink">Mistake notebook</h1>
+        </div>
+        <div class="grid grid-cols-2 gap-xs bg-white border-2 border-ink p-xs">
+          <button type="button" class="min-h-11 px-sm py-xs bg-ink text-paper font-label text-label-md uppercase cursor-pointer">Notebook (18)</button>
+          <button type="button" class="min-h-11 px-sm py-xs bg-white text-ink font-label text-label-md uppercase cursor-pointer inline-flex items-center justify-center gap-xs">
+            <span>Revise (7)</span>
+            <span class="w-2 h-2 rounded-full bg-examred inline-block"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Summary Strip of Four Stat Cards -->
+      <section class="grid grid-cols-2 gap-sm">
+        <div class="bg-white border-2 border-jeeblue p-md flex flex-col gap-xs">
+          <div class="flex items-center gap-xs text-jeeblue">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">lightbulb</span>
+            <span class="font-label text-label-md uppercase">Concept</span>
+          </div>
+          <span class="font-headline text-headline-md text-ink tabular-nums">8</span>
+        </div>
+        <div class="bg-white border-2 border-examred p-md flex flex-col gap-xs">
+          <div class="flex items-center gap-xs text-examred">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">calculate</span>
+            <span class="font-label text-label-md uppercase">Calculation</span>
+          </div>
+          <span class="font-headline text-headline-md text-ink tabular-nums">5</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col gap-xs">
+          <div class="flex items-center gap-xs text-pencil">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">warning</span>
+            <span class="font-label text-label-md uppercase">Silly</span>
+          </div>
+          <span class="font-headline text-headline-md text-ink tabular-nums">3</span>
+        </div>
+        <div class="bg-white border-2 border-gridline p-md flex flex-col gap-xs">
+          <div class="flex items-center gap-xs text-pencil">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">remove_circle_outline</span>
+            <span class="font-label text-label-md uppercase">Not attempted</span>
+          </div>
+          <span class="font-headline text-headline-md text-ink tabular-nums">2</span>
+        </div>
+      </section>
+
+      <!-- Scrollable Filter Chips: Exam, Subject, Topic, Tag -->
+      <section class="flex gap-sm overflow-x-auto pb-xs -mx-lg px-lg" aria-label="Filter mistakes">
+        <button type="button" class="min-h-11 shrink-0 px-md py-xs bg-ink text-paper border-2 border-ink font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+          <span>Exam: All</span>
+          <span class="material-symbols-outlined text-label-md" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="min-h-11 shrink-0 px-md py-xs bg-white text-ink border-2 border-ink font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+          <span>Subject: All</span>
+          <span class="material-symbols-outlined text-label-md" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="min-h-11 shrink-0 px-md py-xs bg-white text-ink border-2 border-ink font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+          <span>Topic: All</span>
+          <span class="material-symbols-outlined text-label-md" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="min-h-11 shrink-0 px-md py-xs bg-white text-ink border-2 border-ink font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+          <span>Tag: All</span>
+          <span class="material-symbols-outlined text-label-md" aria-hidden="true">expand_more</span>
+        </button>
+      </section>
+
+      <!-- Top Weak Topics Card -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-pencil uppercase tracking-widest">TOP WEAK TOPICS</span>
+          <a href="#practice" class="font-label text-label-md text-ink underline uppercase">Practise</a>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between border-b border-gridline pb-xs">
+            <span class="font-title text-title-md text-ink">1. Electrostatics</span>
+            <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md tabular-nums">5 mistakes</span>
+          </div>
+          <div class="flex items-center justify-between border-b border-gridline pb-xs">
+            <span class="font-title text-title-md text-ink">2. Aldehydes &amp; Ketones</span>
+            <span class="px-sm py-xs border border-jeeblue bg-white text-jeeblue font-label text-label-md tabular-nums">4 mistakes</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-ink">3. Definite Integration</span>
+            <span class="px-sm py-xs border border-ink bg-paper text-ink font-label text-label-md tabular-nums">3 mistakes</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4 Mistake Cards (Covering all 4 tags) -->
+      <section class="flex flex-col gap-lg">
+        <!-- Card 1: Concept error -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="font-label text-label-md text-jeeblue border border-jeeblue px-sm py-xs uppercase">JEE MAIN</span>
+              <span class="font-label text-label-md text-pencil uppercase">PHYSICS · ELECTROSTATICS</span>
+            </div>
+            <span class="font-label text-label-md text-examred tabular-nums">Wrong 3x</span>
+          </header>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink text-pretty">
+            Two concentric conducting shells of radii R and 2R carry charges Q and -2Q. Find the potential at the centre.
+          </p>
+
+          <button type="button" class="min-h-11 w-full text-left px-md py-sm bg-paper border border-ink font-label text-label-md text-ink uppercase flex items-center justify-between cursor-pointer">
+            <span>Show answer and explanation</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" class="px-sm py-xs border border-jeeblue bg-white text-jeeblue font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">lightbulb</span>
+              <span>Concept error</span>
+            </button>
+            <button type="button" class="min-h-11 px-md py-xs bg-ink text-paper border-2 border-ink font-display font-bold text-label-md uppercase hover:bg-emerald transition-colors cursor-pointer">
+              Mark resolved
+            </button>
+          </div>
+
+          <input type="text" placeholder="Add a quick note (e.g. check inner shell potential)..." aria-label="Mistake note 1" class="w-full border border-gridline bg-paper px-md py-sm font-body text-body-md text-ink placeholder:text-pencil">
+        </article>
+
+        <!-- Card 2: Calculation error -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="font-label text-label-md text-examred border border-examred px-sm py-xs uppercase">NEET UG</span>
+              <span class="font-label text-label-md text-pencil uppercase">CHEM · ALDEHYDES</span>
+            </div>
+            <span class="font-label text-label-md text-examred tabular-nums">Wrong 2x</span>
+          </header>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink text-pretty">
+            Calculate the pH of a 0.01 M acetic acid solution given Ka = 1.8 × 10^-5.
+          </p>
+
+          <button type="button" class="min-h-11 w-full text-left px-md py-sm bg-paper border border-ink font-label text-label-md text-ink uppercase flex items-center justify-between cursor-pointer">
+            <span>Show answer and explanation</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">calculate</span>
+              <span>Calculation error</span>
+            </button>
+            <button type="button" class="min-h-11 px-md py-xs bg-ink text-paper border-2 border-ink font-display font-bold text-label-md uppercase hover:bg-emerald transition-colors cursor-pointer">
+              Mark resolved
+            </button>
+          </div>
+
+          <input type="text" placeholder="Add a quick note (e.g. check log value)..." aria-label="Mistake note 2" class="w-full border border-gridline bg-paper px-md py-sm font-body text-body-md text-ink placeholder:text-pencil">
+        </article>
+
+        <!-- Card 3: Silly mistake -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="font-label text-label-md text-ink border border-emerald bg-emerald-tint px-sm py-xs uppercase">MHT-CET</span>
+              <span class="font-label text-label-md text-pencil uppercase">MATHS · INTEGRATION</span>
+            </div>
+            <span class="font-label text-label-md text-examred tabular-nums">Wrong 1x</span>
+          </header>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink text-pretty">
+            Evaluate the definite integral of sin(x) from 0 to pi/2 and mark the correct sign.
+          </p>
+
+          <button type="button" class="min-h-11 w-full text-left px-md py-sm bg-paper border border-ink font-label text-label-md text-ink uppercase flex items-center justify-between cursor-pointer">
+            <span>Show answer and explanation</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" class="px-sm py-xs border border-ink bg-paper text-ink font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">warning</span>
+              <span>Silly mistake</span>
+            </button>
+            <button type="button" class="min-h-11 px-md py-xs bg-ink text-paper border-2 border-ink font-display font-bold text-label-md uppercase hover:bg-emerald transition-colors cursor-pointer">
+              Mark resolved
+            </button>
+          </div>
+
+          <input type="text" placeholder="Add a quick note (e.g. read limits carefully)..." aria-label="Mistake note 3" class="w-full border border-gridline bg-paper px-md py-sm font-body text-body-md text-ink placeholder:text-pencil">
+        </article>
+
+        <!-- Card 4: Not attempted -->
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="font-label text-label-md text-jeeblue border border-jeeblue px-sm py-xs uppercase">JEE MAIN</span>
+              <span class="font-label text-label-md text-pencil uppercase">PHYSICS · RAY OPTICS</span>
+            </div>
+            <span class="font-label text-label-md text-pencil tabular-nums">Unattempted</span>
+          </header>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ink text-pretty">
+            A convex lens of focal length 20 cm is placed in contact with a concave lens of focal length 40 cm. Find the power of the combination.
+          </p>
+
+          <button type="button" class="min-h-11 w-full text-left px-md py-sm bg-paper border border-ink font-label text-label-md text-ink uppercase flex items-center justify-between cursor-pointer">
+            <span>Show answer and explanation</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" class="px-sm py-xs border border-gridline bg-white text-pencil font-label text-label-md uppercase inline-flex items-center gap-xs cursor-pointer">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">remove_circle_outline</span>
+              <span>Not attempted</span>
+            </button>
+            <button type="button" class="min-h-11 px-md py-xs bg-ink text-paper border-2 border-ink font-display font-bold text-label-md uppercase hover:bg-emerald transition-colors cursor-pointer">
+              Mark resolved
+            </button>
+          </div>
+
+          <input type="text" placeholder="Add a quick note (e.g. revise lens maker formula)..." aria-label="Mistake note 4" class="w-full border border-gridline bg-paper px-md py-sm font-body text-body-md text-ink placeholder:text-pencil">
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar (Revise active) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink">
+      <div class="max-w-md mx-auto grid grid-cols-5">
+        <a href="#home" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Home</span>
+        </a>
+        <a href="#practice" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_document</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Practice</span>
+        </a>
+        <a href="#revise" aria-current="page" class="relative min-h-14 py-xs bg-ink text-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="absolute top-2 right-4 w-2 h-2 rounded-full bg-examred" aria-label="Revision due"></span>
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">style</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Revise</span>
+        </a>
+        <a href="#progress" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs border-r border-gridline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Progress</span>
+        </a>
+        <a href="#profile" class="min-h-14 py-xs bg-white text-ink hover:bg-paper flex flex-col items-center justify-center gap-xs">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Profile</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+  <script>
+    (function () {
+      document.querySelectorAll('main article button').forEach(function (btn) {
+        if (btn.textContent.trim() === 'Mark resolved') {
+          btn.addEventListener('click', function () {
+            var card = btn.closest('article');
+            if (!card || card.dataset.resolved === '1') return;
+            card.dataset.resolved = '1';
+            var stamp = document.createElement('span');
+            stamp.textContent = 'RESOLVED';
+            stamp.className = 'motion-stamp-slam self-end px-sm py-xs border-2 border-ink bg-emerald-tint text-ink font-label text-label-md uppercase';
+            card.prepend(stamp);
+            card.style.transition = 'opacity 320ms ease-out 260ms';
+            card.style.opacity = '0.55';
+          });
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>
