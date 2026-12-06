@@ -1,4 +1,4 @@
-const CACHE_NAME = "paper-ai-cache-v3";
+const CACHE_NAME = "paper-ai-cache-v4";
 const ASSETS_TO_CACHE = [
   "/",
   "/index.html",
