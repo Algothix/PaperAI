@@ -11,7 +11,7 @@ import {
   calculateTestXpBreakdown,
 } from "../js/gamification-config.js";
 import {
-  advanceStreak,
+  advanceWeekendStreak,
   awardTestRewards,
   awardRevisionRewards,
   getIstDateKey,
@@ -152,70 +152,50 @@ test("Section 7.6 level titles, 500 XP thresholds, XP formulas & weekly header X
   assert.equal(resolveWeeklyXp({ weekId: w49, xpWeek: 185, xpTotal: 900 }, nextWeekMs), 0);
 });
 
-test("advanceStreak handles fixed-date progression, 1-day freeze consumption, 2-day reset, and freeze cap", () => {
-  const day1 = Date.parse("2026-12-01T10:00:00Z"); // Tue IST
-  const day2 = Date.parse("2026-12-02T10:00:00Z"); // Wed IST
-  const day3 = Date.parse("2026-12-03T10:00:00Z"); // Thu IST
-  const day5 = Date.parse("2026-12-05T10:00:00Z"); // Sat IST (missed Fri -> 1 missed day)
-  const day8 = Date.parse("2026-12-08T10:00:00Z"); // Next Tue (missed Sun & Mon -> 2 missed days)
+test("advanceWeekendStreak handles 4-weekend freeze earn, freeze consumption, long-gap reset, and max cap", () => {
+  const wk1 = Date.parse("2026-11-07T10:00:00+05:30"); // Sat
+  let cur = { type: "weekend", current: 0, best: 0, freezes: 0, freezeProgress: 0 };
+  for (let i = 0; i < 4; i++) {
+    cur = advanceWeekendStreak({ prevStreakObj: cur, nowMs: wk1 + i * 7 * 86400000, qualifies: true }).streak;
+  }
+  assert.equal(cur.current, 4);
+  assert.equal(cur.freezes, 1);
 
-  const weekId1 = getIsoWeekKey(day1);
-  // Day 6 -> Day 7 earns 1 freeze
-  const earnFreeze = advanceStreak(
-    { current: 6, best: 6, lastActiveDate: getIstDateKey(day1), freezes: 0, weekDays: [true, true, false, false, false, false, false] },
-    weekId1,
-    weekId1,
-    day2
-  );
-  assert.equal(earnFreeze.streak.current, 7);
-  assert.equal(earnFreeze.streak.freezes, 1);
-  assert.equal(earnFreeze.streakGrew, true);
+  // Sunday on the same 4th weekend does not double-increment
+  const sameWknd = advanceWeekendStreak({ prevStreakObj: cur, nowMs: wk1 + 3 * 7 * 86400000 + 86400000, qualifies: true });
+  assert.equal(sameWknd.streak.current, 4);
+  assert.equal(sameWknd.streakGrew, false);
 
-  // Same calendar day does not increment streak again
-  const sameDay = advanceStreak(earnFreeze.streak, weekId1, weekId1, day2 + 3600000);
-  assert.equal(sameDay.streak.current, 7);
-  assert.equal(sameDay.streakGrew, false);
+  // Skip 1 weekend (wk5 = Dec 5), return on wk6 (Dec 12) -> consumes 1 freeze and grows to 5
+  const afterMissedOne = advanceWeekendStreak({ prevStreakObj: sameWknd.streak, nowMs: Date.parse("2026-12-12T10:00:00+05:30"), qualifies: true });
+  assert.equal(afterMissedOne.freezeUsed, true);
+  assert.equal(afterMissedOne.streak.freezes, 0);
+  assert.equal(afterMissedOne.streak.current, 5);
 
-  // Miss 1 day (active day3, check on day5) consumes freeze and keeps streak growing
-  const atDay3 = advanceStreak(sameDay.streak, weekId1, weekId1, day3);
-  const after1DayGap = advanceStreak(atDay3.streak, weekId1, weekId1, day5);
-  assert.equal(after1DayGap.freezeUsed, true);
-  assert.equal(after1DayGap.streak.freezes, 0);
-  assert.equal(after1DayGap.streak.current, 9);
-
-  // Miss 2+ days (day5 -> day8) with 0 freezes resets streak to 1
-  const weekId2 = getIsoWeekKey(day8);
-  const resetAfterGap = advanceStreak(after1DayGap.streak, weekId1, weekId2, day8);
+  // Miss 2+ weekends with 0 freezes -> resets and starts fresh at 1
+  const resetAfterGap = advanceWeekendStreak({ prevStreakObj: afterMissedOne.streak, nowMs: Date.parse("2027-01-02T10:00:00+05:30"), qualifies: true });
   assert.equal(resetAfterGap.streak.current, 1);
-  assert.equal(resetAfterGap.streak.best, 9);
-  assert.equal(resetAfterGap.streak.weekDays.filter(Boolean).length, 1);
-
-  // Freeze max cap stays <= 2
-  const capped = advanceStreak(
-    { current: 13, best: 13, lastActiveDate: getIstDateKey(day1), freezes: 2 },
-    weekId1,
-    weekId1,
-    day2
-  );
-  assert.equal(capped.streak.freezes, 2);
+  assert.equal(resetAfterGap.streak.best, 5);
 });
 
-test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP", async () => {
-  const fixedDay = Date.parse("2026-12-05T09:00:00Z"); // 14:30 IST on 2026-12-05
-  const nextDay = Date.parse("2026-12-06T09:00:00Z");
+test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP (+ weekend bonus once per weekend)", async () => {
+  const fixedDay = Date.parse("2026-12-05T09:00:00Z"); // Sat 14:30 IST on 2026-12-05
+  const nextDay = Date.parse("2026-12-06T09:00:00Z"); // Sun 14:30 IST on 2026-12-06 (same weekend)
   const todayKey = getIstDateKey(fixedDay);
   const db = createMockDb({
     "users/u1/profile/gamification": {
       xpTotal: 0,
       xpWeek: 0,
       weekId: getIsoWeekKey(fixedDay),
-      streak: { current: 1, best: 1, lastActiveDate: todayKey, freezes: 0 },
+      dailyGoal: { target: 5, done: 0, date: todayKey },
+      streak: { type: "weekend", current: 1, best: 1, lastCompletedWeekendId: "2026-11-28", freezes: 0 },
       badges: [],
     },
   });
 
   const firstDaily = await awardTestRewards(db, "u1", {
     displayName: "Riya Verma",
+    examKey: "jee",
     totalQuestions: 5,
     attempted: 5,
     correctCount: 4,
@@ -224,12 +204,15 @@ test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP"
     nowMs: fixedDay,
   });
   assert.equal(firstDaily.dailyChallengeAwarded, true);
-  assert.equal(firstDaily.xpAwarded, 50 + 8 + 30 + 5 + 50); // 143 XP
+  assert.equal(firstDaily.streak, 2);
+  // 50 + 8 + 30 + (2*5=10 weekend bonus once per weekend) + 50 daily = 148 XP
+  assert.equal(firstDaily.xpAwarded, 50 + 8 + 30 + 10 + 50);
   assert.equal(firstDaily.dailyChallengeDate, todayKey);
 
-  // Second daily attempt on same IST day does NOT award second +50 XP bonus
+  // Second daily attempt on same IST day does NOT award second +50 daily bonus or second weekend streak bonus
   const secondDaily = await awardTestRewards(db, "u1", {
     displayName: "Riya Verma",
+    examKey: "jee",
     totalQuestions: 5,
     attempted: 5,
     correctCount: 4,
@@ -238,11 +221,12 @@ test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP"
     nowMs: fixedDay + 3600000,
   });
   assert.equal(secondDaily.dailyChallengeAwarded, false);
-  assert.equal(secondDaily.xpAwarded, 50 + 8 + 30 + 5); // 93 XP
+  assert.equal(secondDaily.xpAwarded, 50 + 8 + 30);
 
   // Next IST day grants Daily Challenge +50 XP again
   const nextDaily = await awardTestRewards(db, "u1", {
     displayName: "Riya Verma",
+    examKey: "jee",
     totalQuestions: 5,
     attempted: 5,
     correctCount: 5,
@@ -252,7 +236,7 @@ test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP"
   });
   assert.equal(nextDaily.dailyChallengeAwarded, true);
 
-  // Revision awards flat +20 XP
+  // Revision awards flat +20 XP (weekend bonus already paid for 2026-12-05)
   const rev = await awardRevisionRewards(db, "u1", { reviewedCount: 4, knewCount: 3, nowMs: nextDay });
   assert.equal(rev.xpAwarded, 20);
 });

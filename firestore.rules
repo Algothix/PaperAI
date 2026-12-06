@@ -82,13 +82,47 @@ service cloud.firestore {
       match /profile/gamification {
         allow read: if isOwner(uid) || isAdmin();
         allow create: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['dailyGoal', 'quietMode', 'reminders', 'theme', 'hideIdentity'])
-          && (!('dailyGoal' in request.resource.data) || request.resource.data.dailyGoal.keys().hasOnly(['target']));
+          && request.resource.data.keys().hasOnly(['dailyGoal', 'quietMode', 'reminders', 'theme', 'hideIdentity', 'preferredWeekendDays', 'tz'])
+          && (!('dailyGoal' in request.resource.data)
+              || (request.resource.data.dailyGoal.keys().hasOnly(['target'])
+                  && request.resource.data.dailyGoal.target in [10, 20, 30, 40, 50]))
+          && (!('preferredWeekendDays' in request.resource.data)
+              || request.resource.data.preferredWeekendDays in ['both', 'sat', 'sun'])
+          && (!('tz' in request.resource.data)
+              || (request.resource.data.tz is string && request.resource.data.tz.size() <= 64));
         allow update: if isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['dailyGoal', 'quietMode', 'reminders', 'theme', 'hideIdentity'])
+               .hasOnly(['dailyGoal', 'quietMode', 'reminders', 'theme', 'hideIdentity', 'preferredWeekendDays', 'tz'])
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['dailyGoal'])
-              || request.resource.data.dailyGoal.diff(resource.data.get('dailyGoal', {})).affectedKeys().hasOnly(['target']));
+              || (request.resource.data.dailyGoal.diff(resource.data.get('dailyGoal', {})).affectedKeys().hasOnly(['target'])
+                  && request.resource.data.dailyGoal.target in [10, 20, 30, 40, 50]))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['preferredWeekendDays'])
+              || request.resource.data.preferredWeekendDays in ['both', 'sat', 'sun'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tz'])
+              || (request.resource.data.tz is string && request.resource.data.tz.size() <= 64));
+        allow delete: if false;
+      }
+
+      match /profile/preferences {
+        function validPreferencesData() {
+          return request.resource.data.keys().hasOnly([
+            'class', 'goals', 'leagueGroup', 'targetYear', 'onboardingCompleted', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll(['class', 'goals', 'leagueGroup', 'onboardingCompleted', 'updatedAt'])
+          && request.resource.data.class in ['11', '12', 'repeater']
+          && request.resource.data.goals is list
+          && request.resource.data.goals.size() <= 4
+          && request.resource.data.goals.toSet().hasOnly(['jee_main', 'jee_advanced', 'neet', 'mht_cet'])
+          && request.resource.data.leagueGroup in ['jee', 'neet', 'mht_cet', 'general']
+          && request.resource.data.onboardingCompleted is bool
+          && (!('targetYear' in request.resource.data)
+              || request.resource.data.targetYear == null
+              || (request.resource.data.targetYear is int && request.resource.data.targetYear >= 2024 && request.resource.data.targetYear <= 2032))
+          && request.resource.data.updatedAt is int;
+        }
+
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid) && validPreferencesData();
         allow delete: if false;
       }
     }
@@ -125,13 +159,21 @@ service cloud.firestore {
     }
 
     match /stats/{exam} {
-      allow read: if isSignedIn() && exam != 'feedback';
+      allow read: if isSignedIn() && exam != 'feedback' && exam != 'preferences';
       allow write: if false;
     }
 
     match /leagues/{document=**} {
       allow read: if isSignedIn();
       allow write: if false;
+    }
+
+    match /deletionJobs/{uid} {
+      allow read, write: if false;
+    }
+
+    match /deletionAudit/{docId} {
+      allow read, write: if false;
     }
   }
 }

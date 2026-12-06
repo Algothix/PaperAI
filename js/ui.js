@@ -17,15 +17,17 @@ export function setupAvatar(imgElement, photoURL, displayName) {
 }
 
 export function initTheme(toggleBtn) {
+  const el = typeof toggleBtn === "string" ? document.getElementById(toggleBtn) : toggleBtn;
   const apply = (isDark) => {
     document.body.classList.toggle("dark", isDark);
     document.documentElement.classList.toggle("dark", isDark);
-    if (toggleBtn) toggleBtn.textContent = isDark ? "☀️ LIGHT" : "🌙 DARK";
+    if (el) el.textContent = isDark ? "☀️ LIGHT" : "🌙 DARK";
   };
   apply(localStorage.getItem("paper_theme") === "dark");
 
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
+  if (el && typeof el.addEventListener === "function" && !el.dataset?.themeBound) {
+    if (el.dataset) el.dataset.themeBound = "1";
+    el.addEventListener("click", () => {
       const nextDark = !document.body.classList.contains("dark");
       localStorage.setItem("paper_theme", nextDark ? "dark" : "light");
       apply(nextDark);
@@ -398,9 +400,9 @@ export function renderAppHeader(container, opts = {}) {
 
   const gamificationChipsHtml = showGamification
     ? `<div id="headerGamification" class="hidden items-center gap-1.5">
-        <span id="headerStreakChip" class="px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Current study streak">
+        <span id="headerStreakChip" class="px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Current weekend streak">
           <span class="material-symbols-outlined text-examred text-[15px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
-          <span id="headerStreakValue">0D</span>
+          <span id="headerStreakValue">0 weekends</span>
         </span>
         <span id="headerXpChip" class="px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Total XP">
           <span class="material-symbols-outlined text-amber text-[15px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
@@ -480,7 +482,8 @@ export function updateHeaderGamification({ streak = 0, xp = 0, dueCount = 0, qui
   }
   const streakEl = document.getElementById("headerStreakValue");
   const xpEl = document.getElementById("headerXpValue");
-  if (streakEl) streakEl.textContent = `${Number(streak) || 0}D`;
+  const stCount = Math.max(0, Number(streak) || 0);
+  if (streakEl) streakEl.textContent = `${stCount} ${stCount === 1 ? "weekend" : "weekends"}`;
   if (xpEl) xpEl.textContent = Number(xp || 0).toLocaleString();
 
   const dot = document.getElementById("reviseDueDot");
@@ -860,25 +863,33 @@ export function renderRewardsPanel(container, rewards) {
     speedster: "SPEEDSTER",
     first_revision: "REVISION HERO",
     night_owl: "NIGHT OWL",
-    streak_7: "7-DAY STREAK",
+    streak_7: "4-WEEKEND STREAK",
     mistake_slayer: "MISTAKE SLAYER",
     weak_conqueror: "WEAK CONQUEROR",
     accuracy_90: "90% CLUB",
   };
+  const streakCount = Math.max(0, Number(rewards.streak) || 0);
+  const streakLabel = `Weekend streak: ${streakCount}`;
 
   container.classList.remove("hidden");
   container.innerHTML = `
     <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md mt-6">
-      <div class="flex items-center justify-between gap-sm">
+      <div class="flex flex-wrap items-center justify-between gap-sm">
         <div class="flex items-center gap-xs">
           <span class="material-symbols-outlined text-amber text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
           <h3 class="font-display text-headline-md text-ink font-bold tabular-nums">+${Number(rewards.xpAwarded)} XP earned</h3>
         </div>
-        ${
-          firstNewBadge
-            ? `<span class="stamp-badge bg-amber text-ink border-2 border-ink px-sm py-xs font-label text-[11px] uppercase font-bold">${escapeHtml(badgeLabels[firstNewBadge] || firstNewBadge.toUpperCase())}</span>`
-            : `<span class="px-sm py-xs border border-ink bg-paper text-ink font-label text-[10px] uppercase font-bold">${Number(rewards.streak) || 1}D STREAK</span>`
-        }
+        <div class="flex items-center gap-xs">
+          ${
+            firstNewBadge
+              ? `<span class="stamp-badge bg-amber text-ink border-2 border-ink px-sm py-xs font-label text-[11px] uppercase font-bold">${escapeHtml(badgeLabels[firstNewBadge] || firstNewBadge.toUpperCase())}</span>`
+              : ""
+          }
+          <span class="px-sm py-xs border border-ink bg-paper text-ink font-label text-[11px] uppercase font-bold inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-examred text-[15px] ${rewards.streakGrew ? "motion-flame" : ""}" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+            <span>${escapeHtml(streakLabel)}</span>
+          </span>
+        </div>
       </div>
 
       ${

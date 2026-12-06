@@ -21,9 +21,9 @@
         displayMath: [['$$', '$$'], ['\\[', '\\]']],
         processEscapes: true,
         processEnvironments: true,
-        packages: { '[+]': ['ams', 'textmacros'] }
+        packages: { '[+]': ['textmacros'] }
       },
-      loader: { load: ['[tex]/ams', '[tex]/textmacros'] },
+      loader: { load: ['[tex]/textmacros'] },
       options: {
         skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
         ignoreHtmlClass: 'tex2jax_ignore',
@@ -290,9 +290,9 @@
               <div class="border-2 border-ink bg-white px-md py-md flex flex-col items-center justify-center gap-xs">
                 <div class="inline-flex items-center gap-xs">
                   <span class="material-symbols-outlined text-examred text-headline-md motion-flame" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
-                  <span id="sumStreakVal" class="font-display text-headline-md font-bold text-ink tabular-nums">1 day</span>
+                  <span id="sumStreakVal" class="font-display text-headline-md font-bold text-ink tabular-nums">1 weekend</span>
                 </div>
-                <span id="sumStreakSub" class="font-label text-label-md text-pencil uppercase">Active streak</span>
+                <span id="sumStreakSub" class="font-label text-label-md text-pencil uppercase">Weekend streak</span>
               </div>
             </div>
 
@@ -338,6 +338,8 @@
     writeBatch,
   } from "./js/firebase-init.js";
   import { apiPost } from "./js/api.js";
+  import { detectBrowserTimeZone } from "./js/gamification-config.js";
+  import { resolvePersonalisedExams } from "./js/preferences.js";
   import { initNotebookExportUI } from "./js/notebook-export/ui.js";
   import {
     MISTAKE_TAGS,
@@ -973,7 +975,7 @@
 
     let summary = null;
     try {
-      summary = await apiPost("/api/submit-revision", { reviews: revResults });
+      summary = await apiPost("/api/submit-revision", { reviews: revResults, tz: detectBrowserTimeZone() });
       if (Array.isArray(summary?.updatedCards)) {
         for (const u of summary.updatedCards) {
           const item = allMistakes.find((m) => m.id === u.id);
@@ -1037,13 +1039,13 @@
     updateSummaryStats();
 
     const xp = Number(summary?.xpAwarded) || 0;
-    const streak = Number(summary?.streak) || 1;
+    const streak = Math.max(0, Number(summary?.streak) || 0);
     const moved1 = Number(summary?.movedToBox1Count) || 0;
     const promoted = Number(summary?.promotedCount) || 0;
 
     document.getElementById("sumXpBadge").textContent = `+${xp} XP`;
-    document.getElementById("sumStreakVal").textContent = `${streak} day${streak === 1 ? "" : "s"}`;
-    document.getElementById("sumStreakSub").textContent = summary?.streakGrew ? "Streak grew +1" : "Streak active";
+    document.getElementById("sumStreakVal").textContent = `${streak} ${streak === 1 ? "weekend" : "weekends"}`;
+    document.getElementById("sumStreakSub").textContent = summary?.streakGrew ? "Weekend streak grew +1" : streak > 0 ? "Weekend streak active" : "Do a Sat/Sun session to start";
     document.getElementById("sumNextDue").textContent = summary?.nextDueLabel || "Schedule updated";
     document.getElementById("sumFooterStats").textContent = `${moved1} card${moved1 === 1 ? "" : "s"} moved to Box 1 · ${promoted} card${promoted === 1 ? "" : "s"} promoted`;
   }
@@ -1064,13 +1066,21 @@
         orderBy("timestamp", "desc"),
         limit(10)
       );
-      const [mSnap, uSnap, aSnap] = await Promise.all([
+      const [mSnap, uSnap, aSnap, pSnap] = await Promise.all([
         getDocs(mistakesQ),
         getDoc(doc(db, "users", uid)).catch(() => null),
         getDocs(attemptsQ).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
       ]);
       allMistakes = mSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       const uData = uSnap && uSnap.exists() ? uSnap.data() || {} : {};
+      const pData = pSnap && pSnap.exists() ? pSnap.data() || {} : null;
+      if (!new URLSearchParams(window.location.search).get("exam") && pData?.onboardingCompleted && Array.isArray(pData.goals) && pData.goals.length > 0) {
+        const resolved = resolvePersonalisedExams(pData, uData.stats || null);
+        if (resolved.primaryExamKeys.length === 1) {
+          filterExam.value = resolved.primaryExamKeys[0];
+        }
+      }
       userHistoryData = {
         testHistory: Array.isArray(uData.testHistory) ? uData.testHistory : [],
         topicAnalytics: uData.topicAnalytics || {},

@@ -7,6 +7,7 @@
 import { db, doc, getDoc, setDoc, collection, writeBatch, increment } from "./firebase-init.js";
 import { apiPost } from "./api.js";
 import { getExamBenchmarkSecPerQ } from "./exam-config.js";
+import { detectBrowserTimeZone } from "./gamification-config.js";
 import { resolveMistakeDocId, inferAutoMistakeTag } from "./srs.js";
 
 /**
@@ -301,6 +302,7 @@ export async function persistTestAttempt({
       avgSecPerQ,
       benchmarkSecPerQ,
       mode: mode || "normal",
+      tz: detectBrowserTimeZone(),
       items: attemptQuestions.map((aq) => ({
         bankId: aq.bankId,
         result: aq.result,

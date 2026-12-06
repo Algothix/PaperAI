@@ -207,6 +207,7 @@
   } from "./js/analytics.js";
   import { animateCountUp, animateRingFill } from "./js/fx.js";
   import { resolveWeeklyXp } from "./js/gamification-config.js";
+  import { resolvePersonalisedExams } from "./js/preferences.js";
   import { renderMascot } from "./js/mascot.js";
 
   renderAppHeader(document.getElementById("appHeader"), { activeTab: "progress", maxWidthClass: "max-w-5xl" });
@@ -582,20 +583,21 @@
   document.getElementById("topicSortMode").addEventListener("change", renderTopics);
 
   // ================= HISTORY TAB =================
+  function syncFilterButtons() {
+    document.querySelectorAll(".filter-btn").forEach((b) => {
+      const active = b.dataset.exam === activeFilter;
+      b.className = active
+        ? "filter-btn border-2 border-ink bg-ink text-paper px-md py-xs font-display font-bold text-xs cursor-pointer"
+        : "filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink";
+    });
+  }
+
   document.querySelectorAll(".filter-btn").forEach((btn) => {
-    const syncButtons = () => {
-      document.querySelectorAll(".filter-btn").forEach((b) => {
-        const active = b.dataset.exam === activeFilter;
-        b.className = active
-          ? "filter-btn border-2 border-ink bg-ink text-paper px-md py-xs font-display font-bold text-xs cursor-pointer"
-          : "filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink";
-      });
-    };
-    syncButtons();
+    syncFilterButtons();
     btn.addEventListener("click", () => {
       activeFilter = btn.dataset.exam;
       syncUrl();
-      syncButtons();
+      syncFilterButtons();
       renderHistoryList();
     });
   });
@@ -840,18 +842,29 @@
     panelHistory.classList.add("hidden");
 
     try {
-      const [userSnap, gamSnap, dueSnap] = await Promise.all([
+      const [userSnap, gamSnap, prefsSnap, dueSnap] = await Promise.all([
         getDoc(doc(db, "users", uid)),
         getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
         getDocs(query(collection(db, "users", uid, "mistakes"), where("resolved", "==", false), limit(30))).catch(() => null),
       ]);
 
       userDocData = userSnap.exists() ? userSnap.data() || {} : {};
+      const prefsData = prefsSnap && prefsSnap.exists() ? prefsSnap.data() || {} : null;
       allHistory = Array.isArray(userDocData.testHistory)
         ? userDocData.testHistory.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
         : [];
       subjectMasteryList = buildSubjectMastery(userDocData.topicAnalytics || {}, allHistory);
       populateTopicSubjectFilter();
+
+      // Default exam filter to primary study goal when no explicit ?exam= parameter was given
+      if (!params.get("exam") && prefsData?.onboardingCompleted && Array.isArray(prefsData.goals) && prefsData.goals.length > 0) {
+        const resolved = resolvePersonalisedExams(prefsData, userDocData.stats || null);
+        if (resolved.primaryExamKeys.length === 1) {
+          activeFilter = resolved.primaryExamKeys[0];
+          syncFilterButtons();
+        }
+      }
 
       const gam = gamSnap && gamSnap.exists() ? gamSnap.data() || {} : {};
       const nowMs = Date.now();

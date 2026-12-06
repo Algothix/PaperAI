@@ -39,7 +39,7 @@
         <span data-check-icon class="material-symbols-outlined text-jeeblue text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_box</span>
       </button>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
         <button type="button" data-exam="neet" id="examCardNeet" class="exam-choice text-left bg-white border-2 border-ink p-md paper-card-shadow flex items-start justify-between gap-sm cursor-pointer transition-colors">
           <div class="flex flex-col gap-xs">
             <div class="flex items-center gap-xs">
@@ -67,6 +67,9 @@
       <div id="subOptionRow" class="bg-white border-2 border-ink p-md flex flex-wrap items-center justify-between gap-sm">
         <span id="subOptionLabel" class="font-label text-label-md text-pencil uppercase">PAPER PATTERN</span>
         <div id="subOptionButtons" class="flex gap-xs"></div>
+      </div>
+      <div id="practiceMoreExamsWrap" class="hidden">
+        <button type="button" id="practiceMoreExamsBtn" class="font-label text-label-md text-jeeblue hover:underline uppercase cursor-pointer">More exams &rarr;</button>
       </div>
     </section>
 
@@ -148,9 +151,10 @@
   <div id="appBottomNavContainer"></div>
 
   <script type="module">
-    import { db, signInWithGoogle, signOutUser, onAuth, doc, onSnapshot } from "./js/firebase-init.js";
+    import { db, signInWithGoogle, signOutUser, onAuth, doc, getDoc, onSnapshot } from "./js/firebase-init.js";
     import { EXAM_CONFIG, SYLLABUS, getExamDurationSec } from "./js/exam-config.js";
     import { scoreWeakTopics } from "./js/analytics.js";
+    import { resolvePersonalisedExams } from "./js/preferences.js";
     import {
       renderAppHeader,
       renderAppFooter,
@@ -212,7 +216,53 @@
     if (state.exam !== "jee") state.numQuestions = COUNT_CHOICES[state.exam][0];
 
     let unsubUser = null;
+    let unsubPrefs = null;
+    let unsubGam = null;
     let resetTimer = null;
+    let latestUserPrefs = null;
+    let latestUserStats = null;
+    let showAllPracticeExams = false;
+
+    function applyPracticePersonalisation() {
+      const resolved = resolvePersonalisedExams(latestUserPrefs, latestUserStats);
+      const visible = new Set(
+        showAllPracticeExams || !resolved.isPersonalised ? ["jee", "neet", "mhtcet"] : resolved.primaryExamKeys
+      );
+
+      if (!paramExam && resolved.isPersonalised && !visible.has(state.exam)) {
+        state.exam = resolved.primaryExamKeys[0] || "jee";
+      }
+      if (!urlParams.get("class") && latestUserPrefs?.onboardingCompleted) {
+        state.classVal = resolved.primaryClassForGenerator;
+      }
+      if (!urlParams.get("paper") && state.exam === "jee" && latestUserPrefs?.onboardingCompleted) {
+        state.paper = resolved.defaultJeePaper;
+      }
+
+      document.querySelectorAll(".exam-choice").forEach((btn) => {
+        const key = btn.dataset.exam;
+        btn.classList.toggle("hidden", !visible.has(key));
+      });
+
+      const moreWrap = document.getElementById("practiceMoreExamsWrap");
+      const moreBtn = document.getElementById("practiceMoreExamsBtn");
+      if (moreWrap && moreBtn) {
+        const hasHidden = resolved.isPersonalised && resolved.otherExamKeys.length > 0;
+        moreWrap.classList.toggle("hidden", !hasHidden);
+        moreBtn.textContent = showAllPracticeExams
+          ? "Show only my goal exams"
+          : `More exams (${resolved.otherExamKeys.map((k) => (k === "mhtcet" ? "MHT-CET" : k.toUpperCase())).join(", ")}) →`;
+      }
+
+      syncExamUI();
+      syncClassUI();
+      renderWeakPreview();
+    }
+
+    document.getElementById("practiceMoreExamsBtn")?.addEventListener("click", () => {
+      showAllPracticeExams = !showAllPracticeExams;
+      applyPracticePersonalisation();
+    });
 
     function renderQuotaBoxes(used = 0) {
       const wrap = document.getElementById("quotaBoxes");
@@ -459,6 +509,8 @@
 
     onAuth((user) => {
       if (unsubUser) unsubUser();
+      if (unsubPrefs) unsubPrefs();
+      if (unsubGam) unsubGam();
       if (resetTimer) clearInterval(resetTimer);
 
       if (user) {
@@ -473,8 +525,24 @@
         if (userNameNav) userNameNav.textContent = displayName;
         updateHeaderGamification({ visible: true });
 
+        unsubGam = onSnapshot(doc(db, "users", user.uid, "profile", "gamification"), (gSnap) => {
+          const g = gSnap.exists() ? gSnap.data() || {} : {};
+          updateHeaderGamification({
+            streak: g.streak?.current || 0,
+            xp: Number(g.xpWeek) || 0,
+            quietMode: Boolean(g.quietMode),
+            visible: true,
+          });
+        });
+
+        unsubPrefs = onSnapshot(doc(db, "users", user.uid, "profile", "preferences"), (pSnap) => {
+          latestUserPrefs = pSnap.exists() ? pSnap.data() || {} : null;
+          applyPracticePersonalisation();
+        });
+
         unsubUser = onSnapshot(doc(db, "users", user.uid), (snap) => {
           const data = snap.exists() ? snap.data() : {};
+          latestUserStats = data.stats || null;
           const now = Date.now();
           const SIX_HOURS = 6 * 60 * 60 * 1000;
           const firstTs = Number(data.firstTestTimestamp) || now;
@@ -499,9 +567,12 @@
           resetTimer = setInterval(updateCountdown, 30000);
 
           state.topicAnalytics = data.topicAnalytics || {};
-          renderWeakPreview();
+          applyPracticePersonalisation();
         });
       } else {
+        latestUserPrefs = null;
+        latestUserStats = null;
+        applyPracticePersonalisation();
         if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
         if (userProfileNav) {
           userProfileNav.classList.add("hidden");

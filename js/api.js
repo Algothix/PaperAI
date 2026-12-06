@@ -9,11 +9,27 @@ export class ApiError extends Error {
   }
 }
 
+export function isStaticPreviewHost() {
+  if (typeof window === "undefined" || !window.location) return false;
+  return (
+    window.location.protocol === "file:" ||
+    (["127.0.0.1", "localhost"].includes(window.location.hostname) &&
+      ["5500", "5501", "5502", "5503"].includes(window.location.port))
+  );
+}
+
 /**
  * Authenticated JSON fetch wrapper for /api/* Netlify Functions.
  * Automatically attaches the Firebase ID token and maps errors cleanly.
  */
 export async function apiRequest(path, { method = "POST", body = null, signal = null, extraHeaders = null } = {}) {
+  if (typeof path === "string" && path.startsWith("/api/") && isStaticPreviewHost()) {
+    throw new ApiError(
+      "API backend requires `netlify dev` (http://localhost:8888) or Netlify deployment — static Live Server does not run /api/* functions.",
+      503
+    );
+  }
+
   let token = await getCurrentIdToken(false);
 
   const send = async (idToken) => {

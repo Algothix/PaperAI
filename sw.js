@@ -1,4 +1,4 @@
-const CACHE_NAME = "paper-ai-cache-v2";
+const CACHE_NAME = "paper-ai-cache-v3";
 const ASSETS_TO_CACHE = [
   "/",
   "/index.html",
@@ -30,8 +30,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for HTML navigations so users never stay stuck on stale pages after deploy
-  if (event.request.mode === "navigate" || event.request.destination === "document") {
+  // Network-first for HTML navigations and local JS/CSS so users never stay stuck on stale code after deploy
+  const isCodeAsset =
+    url.pathname.startsWith("/js/") ||
+    url.pathname.startsWith("/css/") ||
+    event.request.destination === "script" ||
+    event.request.destination === "style";
+
+  if (event.request.mode === "navigate" || event.request.destination === "document" || isCodeAsset) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
@@ -41,7 +47,12 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match("/index.html")))
+        .catch(() =>
+          caches.match(event.request).then((c) => {
+            if (c) return c;
+            return event.request.mode === "navigate" ? caches.match("/index.html") : undefined;
+          })
+        )
     );
     return;
   }

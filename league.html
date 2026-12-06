@@ -100,7 +100,16 @@
     doc,
     getDoc,
   } from "./js/firebase-init.js";
-  import { FEATURES, getLeagueTierInfo, resolveWeeklyXp } from "./js/gamification-config.js";
+  import {
+    FEATURES,
+    GAMIFICATION_CONFIG,
+    detectBrowserTimeZone,
+    getLocalWeekKey,
+    getLeagueTierInfo,
+    resolveWeeklyXp,
+  } from "./js/gamification-config.js";
+  import { LEAGUE_GROUP_LABELS, resolveLeagueGroupForGoals } from "./js/preferences.js";
+  import { apiPost, isStaticPreviewHost } from "./js/api.js";
   import {
     setupAvatar,
     initTheme,
@@ -172,7 +181,8 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  function renderCohort(membersMap, currentUser, gamData, tierInfo) {
+  function renderCohort(membersMap, currentUser, gamData, tierInfo, leagueGroup = "general") {
+    const groupLabel = LEAGUE_GROUP_LABELS[leagueGroup] || "General";
     const members = Object.values(membersMap || {}).map((m) => ({
       uid: m.uid || "",
       name: m.name || "Student",
@@ -181,6 +191,7 @@
       level: Number(m.level) || 1,
     }));
 
+    const curWeekKey = getLocalWeekKey(Date.now(), gamData?.tz || gamData?.streak?.tz);
     if (!members.some((m) => m.uid === currentUser.uid)) {
       const rawName = currentUser.displayName || (currentUser.email || "You").split("@")[0];
       const parts = rawName.trim().split(/\s+/).filter(Boolean);
@@ -193,33 +204,63 @@
         uid: currentUser.uid,
         name: formatted,
         initials: makeInitials(formatted),
-        xpWeek: gamData.weekId === getIstWeekKeyClient() ? (Number(gamData.xpWeek) || 0) : 0,
+        xpWeek: gamData.weekId === curWeekKey ? (Number(gamData.xpWeek) || 0) : 0,
         level: Number(gamData.level) || 1,
       });
     }
 
     members.sort((a, b) => b.xpWeek - a.xpWeek || (a.uid === currentUser.uid ? -1 : 0));
 
-    document.getElementById("leagueCohortSubtitle").textContent =
-      `WEEKLY COHORT · ${members.length} ${members.length === 1 ? "STUDENT" : "STUDENTS"}`;
-    document.getElementById("leagueCountdown").textContent = formatWeekCountdown();
-    document.getElementById("leagueTierBadge").textContent = tierInfo.name.toUpperCase();
+    const minSize = GAMIFICATION_CONFIG.LEAGUE_MIN_GROUP_SIZE || 5;
+    const isSmallGroup = members.length < minSize;
 
-    // Podium (#2, #1, #3)
+    let subtitleText = `${groupLabel.toUpperCase()} COHORT · ${members.length} ${members.length === 1 ? "STUDENT" : "STUDENTS"}`;
+    if (gamData?.pendingLeagueGroup && gamData.pendingLeagueGroup !== leagueGroup) {
+      const pendingLbl = LEAGUE_GROUP_LABELS[gamData.pendingLeagueGroup] || gamData.pendingLeagueGroup;
+      subtitleText += ` · MOVES TO ${pendingLbl.toUpperCase()} NEXT MONDAY`;
+    }
+    document.getElementById("leagueCohortSubtitle").textContent = subtitleText;
+    document.getElementById("leagueCountdown").textContent = formatWeekCountdown();
+    document.getElementById("leagueTierBadge").textContent = `${groupLabel.toUpperCase()} · ${tierInfo.name.toUpperCase()}`;
+
     const podiumSection = document.getElementById("podiumSection");
+    const listWrap = document.getElementById("rankedListSection");
+
+    if (isSmallGroup) {
+      podiumSection.classList.add("hidden");
+      podiumSection.innerHTML = "";
+      listWrap.innerHTML = `
+        <article class="bg-white border-2 border-ink p-xl paper-card-shadow text-center space-y-sm mb-md">
+          <span class="font-label text-label-md text-jeeblue uppercase tracking-widest block">${escapeHtml(groupLabel.toUpperCase())} WEEKLY COHORT</span>
+          <h2 class="font-display text-headline-md text-ink">Your league starts when ${minSize} ${escapeHtml(groupLabel)} students join this week</h2>
+          <p class="font-body text-body-md text-graphite max-w-md mx-auto">
+            ${members.length} of ${minSize} ${escapeHtml(groupLabel)} students active so far. Keep completing tests &amp; revisions — every XP earned still builds your total level and weekend streak.
+          </p>
+          <a href="practice.html" class="paper-btn-primary inline-flex">Practise Now &rarr;</a>
+        </article>` +
+        members
+          .map((m, i) => {
+            const isMe = m.uid === currentUser.uid;
+            return `<div class="bg-white ${isMe ? "border-2 border-ink paper-card-shadow py-md" : "border border-gridline py-sm"} px-md flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-label text-label-md text-pencil tabular-nums w-7 shrink-0">#${i + 1}</span>
+                <span class="font-title text-title-md text-ink truncate">${escapeHtml(m.name)}</span>
+                ${isMe ? '<span class="px-sm py-0.5 bg-ink text-paper font-label text-[10px] uppercase font-bold shrink-0">YOU</span>' : ""}
+              </div>
+              <span class="font-label text-label-md text-ink tabular-nums font-semibold shrink-0">${m.xpWeek.toLocaleString()} XP</span>
+            </div>`;
+          })
+          .join("");
+      return;
+    }
+
+    podiumSection.classList.remove("hidden");
     const first = members[0];
     const second = members[1];
     const third = members[2];
 
     const slot = (m, rank, highlight = false) => {
-      if (!m) {
-        return `<article class="bg-paper border border-gridline p-md flex flex-col items-center text-center gap-xs opacity-60">
-          <span class="font-label text-label-md text-pencil">#${rank}</span>
-          <div class="w-10 h-10 rounded-full border border-gridline bg-white flex items-center justify-center font-label text-xs text-pencil">—</div>
-          <span class="font-title text-xs text-pencil">Open slot</span>
-          <span class="font-label text-[11px] text-pencil tabular-nums">0 XP</span>
-        </article>`;
-      }
+      if (!m) return "";
       const isMe = m.uid === currentUser.uid;
       return `<article class="bg-white border-2 border-ink p-md ${highlight ? "paper-card-shadow" : ""} flex flex-col items-center text-center gap-xs">
         ${highlight ? '<span class="material-symbols-outlined text-amber text-title-md" style="font-variation-settings: \'FILL\' 1;" aria-hidden="true">workspace_premium</span>' : `<span class="font-label text-label-md text-pencil">#${rank}</span>`}
@@ -234,7 +275,6 @@
     podiumSection.innerHTML = slot(second, 2, false) + slot(first, 1, true) + slot(third, 3, false);
 
     // Ranked list
-    const listWrap = document.getElementById("rankedListSection");
     const rows = [];
     members.forEach((m, i) => {
       const rank = i + 1;
@@ -276,8 +316,16 @@
     }
 
     try {
-      const gamSnap = await getDoc(doc(db, "users", user.uid, "profile", "gamification"));
+      if (!isStaticPreviewHost()) {
+        await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
+      }
+
+      const [gamSnap, prefsSnap] = await Promise.all([
+        getDoc(doc(db, "users", user.uid, "profile", "gamification")),
+        getDoc(doc(db, "users", user.uid, "profile", "preferences")).catch(() => null),
+      ]);
       const gam = gamSnap.exists() ? gamSnap.data() || {} : {};
+      const prefs = prefsSnap && prefsSnap.exists() ? prefsSnap.data() || {} : {};
       const quietMode = Boolean(gam.quietMode);
 
       updateHeaderGamification({
@@ -296,14 +344,16 @@
       quietModeState.classList.add("hidden");
       leagueWorkspace.classList.remove("hidden");
 
-      const weekId = getIstWeekKeyClient();
+      const weekId = getLocalWeekKey(Date.now(), gam?.tz || gam?.streak?.tz);
+      const leagueGroup = gam.leagueGroup || resolveLeagueGroupForGoals(prefs.goals || [], prefs.leagueGroup);
       const tierId = gam.leagueTier || "gold";
       const cohortId = gam.leagueCohortId || "cohort_01";
       const tierInfo = getLeagueTierInfo(tierId);
 
       let membersMap = {};
       try {
-        const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", `${tierId}_${cohortId}`));
+        const cohortDocId = `${leagueGroup}_${tierId}_${cohortId}`;
+        const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", cohortDocId));
         if (cohortSnap.exists()) {
           membersMap = cohortSnap.data()?.members || {};
         }
@@ -311,11 +361,11 @@
         console.warn("Could not load cohort document:", err?.message || err);
       }
 
-      renderCohort(membersMap, user, gam, tierInfo);
+      renderCohort(membersMap, user, gam, tierInfo, leagueGroup);
     } catch (err) {
       console.error("Failed to load league:", err);
       leagueWorkspace.classList.remove("hidden");
-      renderCohort({}, user, {}, getLeagueTierInfo("gold"));
+      renderCohort({}, user, {}, getLeagueTierInfo("gold"), "general");
     }
   }
 

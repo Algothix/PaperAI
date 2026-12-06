@@ -36,14 +36,14 @@
       displayMath: [['$$', '$$'], ['\\[', '\\]']],
       processEscapes: true,
       processEnvironments: true,
-      packages: {'[+]': ['mhchem', 'textmacros', 'ams', 'newcommand', 'configmacros']},
+      packages: {'[+]': ['mhchem']},
       // Show original TeX on parse failure instead of generic "Math input error"
       formatError: function (jax, err) {
         console.warn('MathJax error:', err.message, 'in', jax.math);
         return jax.formatError(err);
       }
     },
-    loader: { load: ['[tex]/mhchem', '[tex]/textmacros', '[tex]/ams', '[tex]/newcommand', '[tex]/configmacros'] },
+    loader: { load: ['[tex]/mhchem'] },
     options: {
       skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
       ignoreHtmlClass: 'tex2jax_ignore',
@@ -454,6 +454,10 @@
 
   <!-- ============ FORM ============ -->
   <section id="formSection" class="no-print space-y-6">
+    <div id="nonGoalNotice" class="hidden border-2 border-jeeblue bg-white p-4 paper-card-shadow flex flex-wrap items-center justify-between gap-3">
+      <p class="font-body text-sm text-ink">This exam is not in your goals. <button type="button" id="addExamGoalBtn" class="font-display font-bold text-jeeblue underline uppercase cursor-pointer">Add it?</button></p>
+      <a href="profile.html#study-goals" class="font-mono text-xs text-pencil hover:text-ink underline uppercase">Edit Study Goals &rarr;</a>
+    </div>
 
     <!-- Step 1: Class Selection -->
     <div class="step-card p-5 sm:p-6">
@@ -591,6 +595,9 @@
     getDoc
   } from "./js/firebase-init.js";
   import { generateAndVerifySession } from "./js/api.js";
+  import { saveStudentPreferences } from "./js/onboarding.js";
+  import { detectBrowserTimeZone } from "./js/gamification-config.js";
+  import { resolvePersonalisedExams } from "./js/preferences.js";
   import { persistTestAttempt } from "./js/attempts.js";
   import {
     EXAM_CONFIG,
@@ -653,6 +660,7 @@
       if (userProfileNav) userProfileNav.classList.remove("hidden");
       setupAvatar(userAvatar, user.photoURL, displayName);
       if (userNameNav) userNameNav.textContent = displayName;
+      applyUserGoalsToGenerator(user.uid);
       if (wantsWeakPreset) {
         wantsWeakPreset = false;
         activateAdaptiveMode();
@@ -660,8 +668,50 @@
     } else {
       if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
       if (userProfileNav) userProfileNav.classList.add("hidden");
+      document.getElementById("nonGoalNotice")?.classList.add("hidden");
     }
   });
+
+  async function applyUserGoalsToGenerator(uid) {
+    try {
+      const pSnap = await getDoc(doc(db, "users", uid, "profile", "preferences"));
+      if (!pSnap.exists()) return;
+      const prefs = pSnap.data() || {};
+      const resolved = resolvePersonalisedExams(prefs, null);
+      if (!urlParams.get("class") && !state.class) {
+        const clsBtn = [...classButtons].find((b) => b.dataset.value === resolved.primaryClassForGenerator);
+        if (clsBtn) clsBtn.click();
+      }
+      if (!urlParams.get("paper") && !state.paper) {
+        const paperBtn = [...paperButtons].find((b) => b.dataset.value === resolved.defaultJeePaper);
+        if (paperBtn) paperBtn.click();
+      }
+      const noticeEl = document.getElementById("nonGoalNotice");
+      const hasExplicitGoals = prefs.onboardingCompleted && Array.isArray(prefs.goals) && prefs.goals.length > 0;
+      const inGoals = resolved.primaryExamKeys.includes("jee");
+      if (noticeEl) {
+        noticeEl.classList.toggle("hidden", !(hasExplicitGoals && !inGoals));
+      }
+      const addBtn = document.getElementById("addExamGoalBtn");
+      if (addBtn && !addBtn.dataset.bound) {
+        addBtn.dataset.bound = "1";
+        addBtn.addEventListener("click", async () => {
+          const addId = state.paper === "advanced" ? "jee_advanced" : "jee_main";
+          const nextGoals = [...new Set([...(prefs.goals || []), addId])].slice(0, 4);
+          await saveStudentPreferences({
+            class: prefs.class || "12",
+            goals: nextGoals,
+            leagueGroup: prefs.leagueGroup || "jee",
+            targetYear: prefs.targetYear || new Date().getFullYear() + 1,
+            tz: detectBrowserTimeZone(),
+          });
+          noticeEl?.classList.add("hidden");
+        });
+      }
+    } catch {
+      // Non-fatal preferences check
+    }
+  }
 
   let timeTracker = null;
 
@@ -710,7 +760,7 @@
   const exitSubmitBtn = $("exitSubmitBtn");
 
   startClock("clock");
-  initTheme("themeToggleBtn");
+  initTheme(document.getElementById("themeToggleBtn"));
 
   const examRuntimeUI = createExamRuntimeUI({
     timerDisplayEl: timerDisplay,

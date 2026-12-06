@@ -231,8 +231,7 @@ test("submit-revision & rewards enforce auth, update SRS boxes, XP and streak", 
   });
   assert.equal(res401.statusCode, 401);
 
-  const nowMs = 1_700_000_000_000;
-  const yesterdayKey = getPreviousIstDateKey(nowMs);
+  const nowMs = Date.parse("2026-12-05T10:00:00+05:30"); // Saturday IST
   const todayKey = getIstDateKey(nowMs);
 
   const db = createMockFirestore({
@@ -242,7 +241,7 @@ test("submit-revision & rewards enforce auth, update SRS boxes, XP and streak", 
       xpTotal: 100,
       xpWeek: 40,
       weekId: undefined,
-      streak: { current: 4, best: 4, lastActiveDate: yesterdayKey },
+      streak: { type: "weekend", current: 3, best: 3, lastCompletedWeekendId: "2026-11-28", freezes: 0, freezeProgress: 3 },
       dailyGoal: { target: 10, done: 2, date: todayKey },
       badges: [],
     },
@@ -264,8 +263,8 @@ test("submit-revision & rewards enforce auth, update SRS boxes, XP and streak", 
   assert.equal(out.body.promotedCount, 1);
   assert.equal(out.body.movedToBox1Count, 1);
   assert.equal(out.body.tomorrowCount, 2);
-  assert.equal(out.body.xpAwarded, 20);
-  assert.equal(out.body.streak, 5);
+  assert.equal(out.body.xpAwarded, 20 + 20); // 20 base + 4*5=20 weekend streak bonus once per weekend
+  assert.equal(out.body.streak, 4);
   assert.equal(out.body.streakGrew, true);
 
   assert.equal(db.store.get("users/u1/mistakes/card_one").box, 1);
@@ -273,13 +272,13 @@ test("submit-revision & rewards enforce auth, update SRS boxes, XP and streak", 
   assert.equal(db.store.get("users/u1/mistakes/card_two").reviewStreak, 0);
 
   const profile = db.store.get("users/u1/profile/gamification");
-  assert.equal(profile.xpTotal, 120);
-  assert.equal(profile.streak.current, 5);
+  assert.equal(profile.xpTotal, 140);
+  assert.equal(profile.streak.current, 4);
   assert.equal(profile.dailyGoal.done, 4);
 
-  // Additional same-day call unlocks first_revision on >=5 cards without double-growing streak
+  // Additional same-weekend call unlocks first_revision on >=5 cards without double-growing streak
   const r2 = await awardRevisionRewards(db, "u1", { reviewedCount: 5, knewCount: 5, nowMs: nowMs + 1000 });
-  assert.equal(r2.streak, 5);
+  assert.equal(r2.streak, 4);
   assert.equal(r2.streakGrew, false);
   assert.ok(db.store.get("users/u1/profile/gamification").badges.includes("first_revision"));
 });

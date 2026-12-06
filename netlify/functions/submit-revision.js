@@ -8,6 +8,8 @@ const SAFE_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;
 export async function processRevisionWithDeps({
   db,
   uid,
+  displayName = "",
+  tz = null,
   reviews,
   rewardsFn = awardRevisionRewards,
   nowMs = Date.now(),
@@ -94,6 +96,8 @@ export async function processRevisionWithDeps({
   const reward = await rewardsFn(db, uid, {
     reviewedCount: validExistingCount,
     knewCount,
+    displayName,
+    tz,
     nowMs,
   });
 
@@ -121,7 +125,7 @@ export const handler = async (event) => {
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
   if (!auth.ok) return auth.response;
 
-  const { uid, db, corsHeaders } = auth;
+  const { uid, name, db, corsHeaders } = auth;
 
   let body;
   try {
@@ -134,6 +138,8 @@ export const handler = async (event) => {
     const res = await processRevisionWithDeps({
       db,
       uid,
+      displayName: name || "",
+      tz: body?.tz || null,
       reviews: body?.reviews,
     });
     return jsonResponse(res.status, res.body, corsHeaders);

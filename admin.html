@@ -144,6 +144,10 @@
           <span class="font-mono text-[10px] text-pencil block">Bounded query (max 100)</span>
         </div>
       </div>
+      <div class="mt-3 pt-3 border-t border-gridline flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-pencil">
+        <span>STUDENT GOALS BREAKDOWN</span>
+        <span id="metricGoalCounts" class="text-ink font-semibold">Onboarded: 0 · JEE Main 0 · JEE Adv 0 · NEET 0 · MHT-CET 0 · Not sure 0</span>
+      </div>
     </div>
 
     <!-- LINE GRAPH: Registered Users & Tests Generated Growth -->
@@ -892,6 +896,12 @@
     document.getElementById("metricAttemptsTotal").textContent = attTotal.toLocaleString();
     document.getElementById("metricAttemptsSplit").textContent = `JEE ${att.jee || 0} · NEET ${att.neet || 0} · CET ${att.mhtcet || 0}`;
     document.getElementById("metricSessionsCount").textContent = String(m.sessionsCount || 0);
+    const gc = m.goalCounts || {};
+    const bg = gc.byGoal || {};
+    const gcEl = document.getElementById("metricGoalCounts");
+    if (gcEl) {
+      gcEl.textContent = `Onboarded: ${Number(gc.totalOnboarded) || 0} · JEE Main ${Number(bg.jee_main) || 0} · JEE Adv ${Number(bg.jee_advanced) || 0} · NEET ${Number(bg.neet) || 0} · MHT-CET ${Number(bg.mht_cet) || 0} · Not sure ${Number(bg.not_sure) || 0}`;
+    }
     document.getElementById("bankMetricsStatus").textContent = `UPDATED ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   }
 
@@ -1854,7 +1864,13 @@
       if (data.summary) applyFeedbackSummary(data.summary);
       renderFeedbackFeed();
     } catch (err) {
-      showToast(err?.message || "Failed to load feedback.", "error");
+      const msg = err?.message || "Failed to load feedback.";
+      adminFeedbackList.replaceChildren();
+      const errBox = document.createElement("div");
+      errBox.className = "bg-white border-2 border-examred p-6 text-center font-mono text-xs text-examred";
+      errBox.textContent = msg;
+      adminFeedbackList.appendChild(errBox);
+      showToast(msg, "error");
     }
   }
 
@@ -2178,7 +2194,13 @@
       renderTestimonialsList();
       updateTestimonialPreview();
     } catch (err) {
-      showToast(err?.message || "Failed to load testimonials.", "error");
+      const msg = err?.message || "Failed to load testimonials.";
+      adminTestimonialsList.replaceChildren();
+      const errBox = document.createElement("div");
+      errBox.className = "bg-white border-2 border-examred p-6 text-center font-mono text-xs text-examred";
+      errBox.textContent = msg;
+      adminTestimonialsList.appendChild(errBox);
+      showToast(msg, "error");
     }
   }
 

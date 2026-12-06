@@ -123,6 +123,7 @@ export const handler = async (event) => {
 
     rewards = await awardTestRewards(db, uid, {
       displayName: name || "",
+      examKey: exam,
       totalQuestions: verifiedTotal,
       attempted: verifiedAttempted,
       correctCount: verifiedCorrect,
@@ -130,6 +131,7 @@ export const handler = async (event) => {
       avgSecPerQ: verifiedAvgSec,
       benchmarkSecPerQ: Math.max(10, Math.min(300, Number(body.benchmarkSecPerQ) || 60)),
       mode: safeMode,
+      tz: body.tz || null,
     });
   } catch (err) {
     console.warn("Could not award test rewards:", err?.message || err);

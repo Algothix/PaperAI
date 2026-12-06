@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { renderMascot } from "../js/mascot.js";
+import { initTheme } from "../js/ui.js";
 
 const ALL_HTML_PAGES = [
   "index.html",
@@ -103,4 +104,62 @@ test("renderMascot supports both string state+opts calls and container+state cal
   const box = { innerHTML: "" };
   renderMascot(box, "waving");
   assert.ok(box.innerHTML.startsWith("<svg"));
+});
+
+test("initTheme safely resolves string element IDs and generator pages pass the DOM button", () => {
+  const prevDoc = globalThis.document;
+  const prevStorage = globalThis.localStorage;
+  try {
+    const classSet = new Set();
+    let clicked = null;
+    const fakeBtn = {
+      textContent: "",
+      dataset: {},
+      addEventListener(evt, fn) {
+        if (evt === "click") clicked = fn;
+      },
+    };
+    const makeClassList = () => ({
+      toggle(cls, force) {
+        if (force === undefined) {
+          if (classSet.has(cls)) classSet.delete(cls);
+          else classSet.add(cls);
+        } else if (force) {
+          classSet.add(cls);
+        } else {
+          classSet.delete(cls);
+        }
+      },
+      contains(cls) {
+        return classSet.has(cls);
+      },
+    });
+    const fakeStore = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => fakeStore.get(k) ?? null,
+      setItem: (k, v) => fakeStore.set(k, String(v)),
+    };
+    globalThis.document = {
+      body: { classList: makeClassList() },
+      documentElement: { classList: makeClassList() },
+      getElementById: (id) => (id === "themeToggleBtn" ? fakeBtn : null),
+    };
+
+    assert.doesNotThrow(() => initTheme("themeToggleBtn"));
+    assert.equal(fakeBtn.textContent, "🌙 DARK");
+    clicked();
+    assert.equal(classSet.has("dark"), true);
+    assert.equal(fakeBtn.textContent, "☀️ LIGHT");
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.localStorage = prevStorage;
+  }
+
+  for (const gen of ["jee-generator.html", "neet-generator.html", "mht-cet-generator.html"]) {
+    const html = fs.readFileSync(gen, "utf8");
+    assert.ok(
+      html.includes('initTheme(document.getElementById("themeToggleBtn"))'),
+      `${gen} must pass DOM element to initTheme`
+    );
+  }
 });

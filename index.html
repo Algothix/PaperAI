@@ -123,7 +123,7 @@
             </div>
             <div class="flex flex-col items-center text-center gap-xs bg-white border border-ink p-sm">
               <span class="material-symbols-outlined text-examred text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
-              <span class="font-label text-[11px] text-ink uppercase">Daily streaks</span>
+              <span class="font-label text-[11px] text-ink uppercase">Weekend streaks</span>
             </div>
           </div>
         </div>
@@ -198,7 +198,10 @@
             <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">
               <span id="dashGreetingTime">Welcome back</span>, <span id="dashGreetingName">Student</span>
             </h1>
-            <p id="dashUserEmail" class="font-label text-[11px] text-pencil">--</p>
+            <div class="flex flex-wrap items-center gap-xs mt-1">
+              <p id="dashUserEmail" class="font-label text-[11px] text-pencil">--</p>
+              <div id="dashGoalSwitcher" class="hidden flex-wrap items-center gap-1"></div>
+            </div>
           </div>
         </div>
 
@@ -221,7 +224,29 @@
         </div>
       </section>
 
-      <!-- 2. Daily Goal Ring Hero Card + Level / Weekly Streak Grid -->
+      <!-- Personalise Banner (Existing users before setting goals) & Weekend Reminder Banner -->
+      <section id="personaliseBanner" class="hidden bg-white border-2 border-jeeblue p-md sm:p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md">
+        <div class="space-y-0.5">
+          <span class="font-label text-[10px] text-jeeblue uppercase font-bold tracking-widest">PERSONALISE PAPER AI</span>
+          <p class="font-body text-body-md text-ink">Pick your class and target exams so Home, weak topics, and weekly leagues match your prep.</p>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button id="personaliseBannerBtn" type="button" class="paper-btn-primary py-2 px-md text-xs">Set my goals</button>
+        </div>
+      </section>
+
+      <section id="weekendReminderBanner" class="hidden bg-paper border-2 border-examred p-md paper-card-shadow flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-examred text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+          <div>
+            <span class="font-label text-[10px] text-examred uppercase font-bold tracking-widest block">WEEKEND REMINDER</span>
+            <p id="weekendReminderText" class="font-body text-body-md text-ink">Practise one 10-question test or revision session this weekend to grow your streak.</p>
+          </div>
+        </div>
+        <a id="weekendReminderAction" href="practice.html" class="paper-btn-secondary py-2 px-md text-xs shrink-0">Quick Practice &rarr;</a>
+      </section>
+
+      <!-- 2. Daily Goal Ring Hero Card + Level / Weekend Streak Grid -->
       <section class="grid lg:grid-cols-12 gap-lg">
         <!-- Daily Goal Ring -->
         <article class="lg:col-span-6 bg-white border-2 border-ink p-xl paper-card-shadow flex flex-col justify-between gap-lg motion-enter">
@@ -269,13 +294,17 @@
 
           <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md motion-enter motion-delay-2">
             <div class="flex items-center justify-between gap-sm">
-              <span class="font-label text-label-md text-pencil uppercase tracking-widest">THIS WEEK&apos;S STREAK</span>
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-examred text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+                <span id="dashWeekendStreakTitle" class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKEND STREAK · 0 WEEKENDS</span>
+              </div>
               <span id="dashFreezeChip" class="px-sm py-xs border border-jeeblue bg-white text-jeeblue font-label text-[11px] uppercase inline-flex items-center gap-xs">
                 <span class="material-symbols-outlined text-label-md" aria-hidden="true">ac_unit</span>
                 <span id="dashFreezeText">0 FREEZES</span>
               </span>
             </div>
-            <div id="weeklyStreakDots" class="grid grid-cols-7 gap-xs text-center"></div>
+            <div id="weeklyStreakDots" class="grid grid-cols-6 gap-xs text-center"></div>
+            <p id="weekendStreakStatusMsg" class="font-body text-xs text-graphite">Practise this Saturday or Sunday to start your weekend streak.</p>
           </article>
         </div>
       </section>
@@ -341,9 +370,9 @@
           <span class="self-start sm:self-auto px-sm py-xs border border-ink bg-white font-label text-[10px] text-ink uppercase">REAL-TIME ANALYTICS</span>
         </div>
 
-        <div class="grid lg:grid-cols-3 gap-lg">
+        <div id="homeReadinessGrid" class="grid lg:grid-cols-3 gap-lg">
           <!-- JEE Card -->
-          <article class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
+          <article data-exam-card="jee" class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
             <div class="absolute top-0 left-0 right-0 h-1 bg-jeeblue"></div>
             <div>
               <div class="flex items-start justify-between gap-md mb-md pt-xs">
@@ -400,7 +429,7 @@
           </article>
 
           <!-- NEET Card -->
-          <article class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
+          <article data-exam-card="neet" class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
             <div class="absolute top-0 left-0 right-0 h-1 bg-examred"></div>
             <div>
               <div class="flex items-start justify-between gap-md mb-md pt-xs">
@@ -457,7 +486,7 @@
           </article>
 
           <!-- MHT-CET Card -->
-          <article class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
+          <article data-exam-card="mhtcet" class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
             <div class="absolute top-0 left-0 right-0 h-1 bg-emerald"></div>
             <div>
               <div class="flex items-start justify-between gap-md mb-md pt-xs">
@@ -588,9 +617,9 @@
         </p>
       </div>
 
-      <div class="grid md:grid-cols-3 gap-lg">
+      <div id="homeGeneratorsGrid" class="grid md:grid-cols-3 gap-lg">
         <!-- JEE Generator Card -->
-        <article class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
+        <article data-gen-card="jee" class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
           <div class="absolute top-0 left-0 right-0 h-1 bg-jeeblue"></div>
           <div>
             <div class="flex items-center justify-between gap-md mb-lg pt-xs">
@@ -612,7 +641,7 @@
         </article>
 
         <!-- NEET Generator Card -->
-        <article class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
+        <article data-gen-card="neet" class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
           <div class="absolute top-0 left-0 right-0 h-1 bg-examred"></div>
           <div>
             <div class="flex items-center justify-between gap-md mb-lg pt-xs">
@@ -634,7 +663,7 @@
         </article>
 
         <!-- MHT-CET Generator Card -->
-        <article class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
+        <article data-gen-card="mhtcet" class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
           <div class="absolute top-0 left-0 right-0 h-1 bg-emerald"></div>
           <div>
             <div class="flex items-center justify-between gap-md mb-lg pt-xs">
@@ -759,14 +788,32 @@
     } from "./js/ui.js";
     import { renderMascot } from "./js/mascot.js";
     import { scoreWeakTopics } from "./js/analytics.js";
-    import { FEATURES, getLevelInfo, getLeagueTierInfo, resolveWeeklyXp } from "./js/gamification-config.js";
+    import {
+      FEATURES,
+      GAMIFICATION_CONFIG,
+      DEFAULT_TIMEZONE,
+      detectBrowserTimeZone,
+      getLocalDateParts,
+      buildWeekendHistoryDisplay,
+      getLevelInfo,
+      getLeagueTierInfo,
+      resolveWeeklyXp,
+    } from "./js/gamification-config.js";
+    import {
+      EXAM_GOAL_META,
+      resolvePersonalisedExams,
+      classifyOnboardingNeed,
+    } from "./js/preferences.js";
+    import { openStudyGoalsModal } from "./js/onboarding.js";
     import { mountStudentVoices } from "./js/testimonials.js";
+    import { isStaticPreviewHost, apiPost } from "./js/api.js";
 
     async function loadStudentVoices() {
       const sectionEl = document.getElementById("studentVoicesSection");
       const summaryHostEl = document.getElementById("studentVoicesSummary");
       const cardsHostEl = document.getElementById("studentVoicesCards");
-      if (!sectionEl) return;
+      if (!sectionEl || isStaticPreviewHost()) return;
+
       try {
         const res = await fetch("/api/public-testimonials");
         if (!res.ok) return;
@@ -816,6 +863,15 @@
     let resetCountdownInterval = null;
     let unsubscribeQuotaListener = null;
     let unsubscribeGamification = null;
+    let unsubscribePreferences = null;
+    let currentAuthUser = null;
+    let latestUserDoc = null;
+    let latestGamDoc = null;
+    let latestPrefsDoc = null;
+    let activeFocusExam = null;
+    let showAllExamsHome = false;
+    let syncInFlight = false;
+    let onboardingGateChecked = false;
 
     function updateGreetingMeta() {
       const now = new Date();
@@ -831,37 +887,249 @@
     }
     updateGreetingMeta();
 
-    function renderWeeklyStreakDots(activeDays = [], todayIso = "") {
-      const wrap = document.getElementById("weeklyStreakDots");
-      if (!wrap) return;
-      const labels = ["M", "T", "W", "T", "F", "S", "S"];
-      const now = new Date();
-      const jsDay = now.getDay(); // 0=Sun..6=Sat
-      const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
-      const monday = new Date(now);
-      monday.setDate(now.getDate() - todayIdx);
+    function applyPersonalisationToHome() {
+      const prefs = latestPrefsDoc;
+      const stats = latestUserDoc?.stats || null;
+      const resolved = resolvePersonalisedExams(prefs, stats);
 
-      const activeSet = new Set(Array.isArray(activeDays) ? activeDays : []);
-      wrap.innerHTML = labels
-        .map((letter, i) => {
-          const d = new Date(monday);
-          d.setDate(monday.getDate() + i);
-          const iso = d.toISOString().slice(0, 10);
-          const isToday = i === todayIdx || iso === todayIso;
-          const isDone = activeSet.has(iso);
+      if (!activeFocusExam || !resolved.primaryExamKeys.includes(activeFocusExam)) {
+        activeFocusExam = resolved.primaryExamKeys[0] || "jee";
+      }
 
-          let circleHtml = `<div class="w-9 h-9 rounded-full bg-paper border border-gridline flex items-center justify-center"></div>`;
-          if (isDone && !isToday) {
-            circleHtml = `<div class="w-9 h-9 rounded-full bg-ink text-paper border-2 border-ink flex items-center justify-center"><span class="material-symbols-outlined text-label-lg" aria-hidden="true">check</span></div>`;
-          } else if (isToday) {
-            circleHtml = `<div class="w-9 h-9 rounded-full ${isDone ? "bg-examred text-paper" : "bg-paper text-examred"} border-2 border-examred flex items-center justify-center"><span class="material-symbols-outlined text-label-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span></div>`;
+      // Goal-aware greeting & date line
+      if (currentAuthUser) {
+        const baseName = currentAuthUser.displayName || currentAuthUser.email.split("@")[0];
+        if (prefs?.onboardingCompleted && Array.isArray(prefs.goals) && prefs.goals.length > 0) {
+          const focusGoalMeta =
+            EXAM_GOAL_META[prefs.goals.find((g) => (EXAM_GOAL_META[g]?.examKey || "") === activeFocusExam) || prefs.goals[0]];
+          const yrSuffix = prefs.targetYear ? ` ${prefs.targetYear}` : "";
+          if (dashGreetingName) {
+            dashGreetingName.textContent = focusGoalMeta
+              ? `${baseName}, ${focusGoalMeta.shortLabel}${yrSuffix}`
+              : baseName;
           }
+        } else if (dashGreetingName) {
+          dashGreetingName.textContent = baseName;
+        }
+      }
 
-          return `<div class="flex flex-col items-center gap-xs">${circleHtml}<span class="font-label text-label-md ${isToday ? "text-examred" : "text-pencil"}">${letter}</span></div>`;
-        })
-        .join("");
+      // Existing-user "Personalise Paper AI" banner
+      const personaliseBanner = document.getElementById("personaliseBanner");
+      if (personaliseBanner) {
+        personaliseBanner.classList.toggle("hidden", !currentAuthUser || Boolean(prefs?.onboardingCompleted));
+      }
+
+      // Multi-goal quick switcher in greeting
+      const switcherEl = document.getElementById("dashGoalSwitcher");
+      if (switcherEl) {
+        switcherEl.replaceChildren();
+        if (resolved.isPersonalised && resolved.primaryExamKeys.length > 1) {
+          switcherEl.classList.remove("hidden");
+          switcherEl.classList.add("flex");
+          resolved.primaryExamKeys.forEach((k) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const active = activeFocusExam === k;
+            btn.className = `px-2 py-0.5 border font-label text-[10px] uppercase cursor-pointer ${
+              active ? "border-ink bg-ink text-paper" : "border-gridline bg-white text-pencil hover:border-ink"
+            }`;
+            btn.textContent = k === "mhtcet" ? "MHT-CET" : k.toUpperCase();
+            btn.addEventListener("click", () => {
+              activeFocusExam = k;
+              applyPersonalisationToHome();
+            });
+            switcherEl.appendChild(btn);
+          });
+        } else {
+          switcherEl.classList.add("hidden");
+          switcherEl.classList.remove("flex");
+        }
+      }
+
+      // Update Daily Challenge href to match active goal exam
+      const dcLink = document.getElementById("dailyChallengeStartLink");
+      if (dcLink) {
+        const targetPage =
+          activeFocusExam === "neet"
+            ? "neet-generator.html"
+            : activeFocusExam === "mhtcet"
+            ? "mht-cet-generator.html"
+            : "jee-generator.html";
+        dcLink.href = `${targetPage}?daily=1`;
+      }
+
+      // Filter & reorder Exam Readiness cards and Generator cards cleanly
+      const visibleSet = new Set(
+        showAllExamsHome || !resolved.isPersonalised ? ["jee", "neet", "mhtcet"] : resolved.primaryExamKeys
+      );
+
+      const readinessGrid = document.getElementById("homeReadinessGrid");
+      if (readinessGrid) {
+        const cards = Array.from(readinessGrid.querySelectorAll("[data-exam-card]"));
+        cards.forEach((card) => {
+          const ex = card.dataset.examCard;
+          card.classList.toggle("hidden", !visibleSet.has(ex));
+          card.style.order = String(resolved.primaryExamKeys.indexOf(ex) >= 0 ? resolved.primaryExamKeys.indexOf(ex) : 9);
+        });
+        readinessGrid.className =
+          visibleSet.size === 1 ? "grid lg:grid-cols-1 max-w-md gap-lg" : visibleSet.size === 2 ? "grid lg:grid-cols-2 gap-lg" : "grid lg:grid-cols-3 gap-lg";
+      }
+
+      const genGrid = document.getElementById("homeGeneratorsGrid");
+      if (genGrid) {
+        const cards = Array.from(genGrid.querySelectorAll("[data-gen-card]"));
+        cards.forEach((card) => {
+          const ex = card.dataset.genCard;
+          card.classList.toggle("hidden", !visibleSet.has(ex));
+          card.style.order = String(resolved.primaryExamKeys.indexOf(ex) >= 0 ? resolved.primaryExamKeys.indexOf(ex) : 9);
+        });
+        genGrid.className =
+          visibleSet.size === 1 ? "grid md:grid-cols-1 max-w-md gap-lg" : visibleSet.size === 2 ? "grid md:grid-cols-2 gap-lg" : "grid md:grid-cols-3 gap-lg";
+      }
+
+      // Show "More exams" toggle under #generators if user is personalised with hidden exams
+      let moreGenWrap = document.getElementById("homeMoreExamsWrap");
+      if (!moreGenWrap && genGrid && genGrid.parentElement) {
+        moreGenWrap = document.createElement("div");
+        moreGenWrap.id = "homeMoreExamsWrap";
+        moreGenWrap.className = "pt-2";
+        genGrid.insertAdjacentElement("afterend", moreGenWrap);
+      }
+      if (moreGenWrap) {
+        moreGenWrap.replaceChildren();
+        if (currentAuthUser && resolved.isPersonalised && resolved.otherExamKeys.length > 0) {
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "font-label text-label-md text-jeeblue hover:underline uppercase cursor-pointer";
+          toggleBtn.textContent = showAllExamsHome
+            ? "Show only my goal exams"
+            : `More exams (${resolved.otherExamKeys.map((k) => (k === "mhtcet" ? "MHT-CET" : k.toUpperCase())).join(", ")}) →`;
+          toggleBtn.addEventListener("click", () => {
+            showAllExamsHome = !showAllExamsHome;
+            applyPersonalisationToHome();
+          });
+          moreGenWrap.appendChild(toggleBtn);
+        }
+      }
+
+      if (latestUserDoc?.testHistory) {
+        const allowed = showAllExamsHome || !resolved.isPersonalised ? null : new Set([activeFocusExam]);
+        const hist = allowed
+          ? latestUserDoc.testHistory.filter((t) => allowed.has(String(t.exam || "jee").toLowerCase()))
+          : latestUserDoc.testHistory;
+        renderRecentTests(hist.length > 0 ? hist : latestUserDoc.testHistory);
+      }
     }
-    renderWeeklyStreakDots();
+
+    function renderWeeklyStreakDots(streakObj = {}, preferredWeekendDays = "both") {
+      const wrap = document.getElementById("weeklyStreakDots");
+      const titleEl = document.getElementById("dashWeekendStreakTitle");
+      const msgEl = document.getElementById("weekendStreakStatusMsg");
+      if (!wrap) return;
+
+      const { items, streak, meta } = buildWeekendHistoryDisplay(streakObj, {
+        nowMs: Date.now(),
+        count: GAMIFICATION_CONFIG.VISIBLE_WEEKENDS_HOME,
+        preferredWeekendDays,
+      });
+
+      const cur = Number(streak.current) || 0;
+      if (titleEl) {
+        titleEl.textContent = `WEEKEND STREAK · ${cur} ${cur === 1 ? "WEEKEND" : "WEEKENDS"}`;
+      }
+
+      wrap.replaceChildren();
+      items.forEach((wk) => {
+        const col = document.createElement("div");
+        col.className = `flex flex-col items-center gap-1 p-1.5 border ${
+          wk.isCurrent ? "border-ink bg-paper" : "border-gridline bg-white"
+        }`;
+
+        const dotsRow = document.createElement("div");
+        dotsRow.className = "flex items-center gap-1";
+
+        [
+          { key: "S", done: wk.satDone, enabled: wk.satEnabled, today: wk.satActiveToday },
+          { key: "S", done: wk.sunDone, enabled: wk.sunEnabled, today: wk.sunActiveToday },
+        ].forEach((d) => {
+          const dot = document.createElement("div");
+          let cls = "w-5 h-5 border flex items-center justify-center font-mono text-[9px] font-bold ";
+          if (d.done) {
+            cls += "bg-ink text-paper border-ink";
+          } else if (wk.status === "frozen") {
+            cls += "bg-blue-50 text-jeeblue border-jeeblue";
+          } else if (!d.enabled) {
+            cls += "bg-paper text-pencil/40 border-gridline";
+          } else if (d.today || wk.isCurrent) {
+            cls += "bg-white text-examred border-examred";
+          } else {
+            cls += "bg-paper text-pencil border-gridline";
+          }
+          dot.className = cls;
+          dot.textContent = wk.status === "frozen" && !d.done ? "❄" : d.key;
+          dotsRow.appendChild(dot);
+        });
+
+        const lbl = document.createElement("span");
+        lbl.className = "font-mono text-[9px] text-pencil uppercase truncate max-w-full";
+        lbl.textContent = wk.label;
+
+        col.append(dotsRow, lbl);
+        wrap.appendChild(col);
+      });
+
+      if (msgEl) {
+        const thisWeekCompleted = Boolean(streak.completedDaysByWeekend?.[meta.currentWeekendId]);
+        if (meta.isWeekendNow) {
+          msgEl.textContent = thisWeekCompleted
+            ? "Streak safe for this weekend! Bonus tests on Sat or Sun still earn XP."
+            : "Do one 10-Q test or revision today to lock in your weekend streak.";
+        } else {
+          const daysToSat = 5 - meta.parts.indexMon0;
+          msgEl.textContent = `${
+            cur > 0 ? "Streak safe. " : ""
+          }${daysToSat} ${daysToSat === 1 ? "day" : "days"} until Saturday — practise this Saturday or Sunday to keep it going.`;
+        }
+      }
+    }
+    renderWeeklyStreakDots({});
+
+    function updateWeekendReminderBanner(gamDoc = {}, focusExam = "jee") {
+      const banner = document.getElementById("weekendReminderBanner");
+      const textEl = document.getElementById("weekendReminderText");
+      const linkEl = document.getElementById("weekendReminderAction");
+      if (!banner) return;
+
+      const quietMode = Boolean(gamDoc?.quietMode);
+      const remindersEnabled = Boolean(gamDoc?.reminders?.enabled);
+      if (quietMode || !remindersEnabled) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      const tz = gamDoc?.streak?.tz || gamDoc?.tz || DEFAULT_TIMEZONE;
+      const parts = getLocalDateParts(Date.now(), tz);
+      const { streak, meta } = buildWeekendHistoryDisplay(gamDoc?.streak || {}, { nowMs: Date.now() });
+      const activeWkCompleted = Boolean(streak.completedDaysByWeekend?.[meta.currentWeekendId]);
+
+      const isFriEvening = parts.dayCode === "FRI" && parts.hour >= 17;
+      const isSatMorning = parts.dayCode === "SAT" && parts.hour < 12 && !activeWkCompleted;
+
+      if (!isFriEvening && !isSatMorning) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      if (textEl) {
+        textEl.textContent = isFriEvening
+          ? "Weekend starts tomorrow — plan a quick Saturday or Sunday session to keep your weekend streak growing."
+          : "Saturday morning check-in: finish one 10-Q test or revision session today to lock in this weekend.";
+      }
+      if (linkEl) {
+        linkEl.href = `practice.html${focusExam ? `?exam=${encodeURIComponent(focusExam)}` : ""}`;
+      }
+    }
 
     async function handleGoogleSignIn() {
       try {
@@ -893,7 +1161,64 @@
     if (googleSignInHeroBtn) googleSignInHeroBtn.addEventListener("click", handleGoogleSignIn);
     if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
 
+    document.getElementById("personaliseBannerBtn")?.addEventListener("click", () => {
+      openStudyGoalsModal({
+        mode: "prompt",
+        initialPrefs: latestPrefsDoc,
+        initialDailyGoal: latestGamDoc?.dailyGoal?.target || 20,
+        currentWeekLeagueGroup: latestGamDoc?.leagueGroup || null,
+        onSaved: (res) => {
+          latestPrefsDoc = res?.preferences || latestPrefsDoc;
+          applyPersonalisationToHome();
+          showToast("Study goals saved!");
+        },
+      });
+    });
+
+    function checkAndTriggerOnboarding() {
+      if (!currentAuthUser || onboardingGateChecked) return;
+      if (latestUserDoc === undefined || latestPrefsDoc === undefined) return;
+      onboardingGateChecked = true;
+
+      const need = classifyOnboardingNeed({
+        user: currentAuthUser,
+        userDoc: latestUserDoc,
+        prefs: latestPrefsDoc,
+      });
+
+      if (need.needsMandatoryOnboarding) {
+        openStudyGoalsModal({
+          mode: "onboarding",
+          initialPrefs: latestPrefsDoc,
+          initialDailyGoal: latestGamDoc?.dailyGoal?.target || 20,
+          onSaved: (res) => {
+            latestPrefsDoc = res?.preferences || latestPrefsDoc;
+            applyPersonalisationToHome();
+            showToast("You're all set! Start practising.");
+          },
+        });
+      } else if (need.needsExistingUserPrompt && !sessionStorage.getItem(`ob_prompt_dismissed_${currentAuthUser.uid}`)) {
+        openStudyGoalsModal({
+          mode: "prompt",
+          initialPrefs: latestPrefsDoc,
+          initialDailyGoal: latestGamDoc?.dailyGoal?.target || 20,
+          onSaved: (res) => {
+            latestPrefsDoc = res?.preferences || latestPrefsDoc;
+            applyPersonalisationToHome();
+            showToast("Study goals saved!");
+          },
+          onSkip: () => {
+            sessionStorage.setItem(`ob_prompt_dismissed_${currentAuthUser.uid}`, "1");
+          },
+        });
+      }
+    }
+
     onAuth((user) => {
+      currentAuthUser = user || null;
+      onboardingGateChecked = false;
+      latestUserDoc = undefined;
+      latestPrefsDoc = undefined;
       if (user) {
         const displayName = user.displayName || user.email.split("@")[0];
 
@@ -914,6 +1239,14 @@
 
         listenToUserData(user.uid);
         listenToGamification(user.uid);
+        listenToPreferences(user.uid);
+
+        if (!isStaticPreviewHost() && !syncInFlight) {
+          syncInFlight = true;
+          apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() })
+            .catch(() => {})
+            .finally(() => { syncInFlight = false; });
+        }
       } else {
         if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
         if (userProfileNav) {
@@ -928,6 +1261,8 @@
         if (resetCountdownInterval) clearInterval(resetCountdownInterval);
         if (unsubscribeQuotaListener) unsubscribeQuotaListener();
         if (unsubscribeGamification) unsubscribeGamification();
+        if (unsubscribePreferences) unsubscribePreferences();
+        applyPersonalisationToHome();
       }
     });
 
@@ -1014,14 +1349,30 @@
       if (countEl) countEl.textContent = `${done}/${target}`;
       if (headEl) {
         if (done >= target) headEl.textContent = "Daily target complete!";
-        else if (streakDays > 0) headEl.textContent = `Nice streak. ${streakDays} ${streakDays === 1 ? "day" : "days"} strong.`;
+        else if (streakDays > 0) headEl.textContent = `Steady practice. ${streakDays}-weekend streak active.`;
         else if (done > 0) headEl.textContent = "Good start today.";
         else headEl.textContent = "Start today's practice sheet.";
       }
       if (subEl) {
         const left = Math.max(0, target - done);
-        subEl.textContent = left === 0 ? "Daily question target met." : `${left} questions left for today.`;
+        subEl.textContent = left === 0 ? "Daily question target met." : `${left} questions left for today (optional daily pace).`;
       }
+    }
+
+    function listenToPreferences(uid) {
+      if (unsubscribePreferences) unsubscribePreferences();
+      const prefsRef = doc(db, "users", uid, "profile", "preferences");
+      unsubscribePreferences = onSnapshot(
+        prefsRef,
+        (snap) => {
+          latestPrefsDoc = snap.exists() ? snap.data() || {} : null;
+          applyPersonalisationToHome();
+          checkAndTriggerOnboarding();
+        },
+        () => {
+          latestPrefsDoc = null;
+        }
+      );
     }
 
     function listenToGamification(uid) {
@@ -1052,6 +1403,7 @@
         gamRef,
         (snap) => {
           const g = snap.exists() ? snap.data() : {};
+          latestGamDoc = g;
           const streak = Number(g.streak?.current || 0);
           const freezes = Number(g.streak?.freezes || 0);
           const xpTotal = Number(g.xpTotal || 0);
@@ -1097,7 +1449,8 @@
             }
           }
 
-          renderWeeklyStreakDots(g.streak?.weekDays || []);
+          renderWeeklyStreakDots(g.streak || {}, g.preferredWeekendDays || "both");
+          updateWeekendReminderBanner(g, activeFocusExam || "jee");
 
           const istTodayKey = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
           const dailyTarget = Number(g.dailyGoal?.target || 20);
@@ -1228,10 +1581,27 @@
             quotaProgressBar.classList.replace("bg-examred", "bg-jeeblue");
           }
 
+          let filteredHistory = testHistory;
+          let filteredTopicsMap = topicAnalytics;
+          if (latestPrefsDoc?.onboardingCompleted && Array.isArray(latestPrefsDoc.goals) && latestPrefsDoc.goals.length > 0) {
+            const resolved = resolvePersonalisedExams(latestPrefsDoc, stats);
+            const allowedSet = new Set(resolved.primaryExamKeys);
+            const hSub = testHistory.filter((t) => allowedSet.has(String(t.exam || "jee").toLowerCase()));
+            if (hSub.length > 0) filteredHistory = hSub;
+            const tSub = {};
+            Object.entries(topicAnalytics).forEach(([k, v]) => {
+              if (!v?.exam || allowedSet.has(String(v.exam).toLowerCase())) tSub[k] = v;
+            });
+            if (Object.keys(tSub).length > 0) filteredTopicsMap = tSub;
+          }
+
+          latestUserDoc = snap.exists() ? snap.data() : null;
           renderExamStats("jee", stats.jee);
           renderExamStats("neet", stats.neet);
           renderExamStats("mhtcet", stats.mhtcet);
-          renderRecentTests(testHistory);
+          renderRecentTests(filteredHistory);
+          applyPersonalisationToHome();
+          checkAndTriggerOnboarding();
 
           // Fallback today question count from testHistory if gamification subdoc hasn't tracked today yet
           const todayStart = new Date();
@@ -1247,7 +1617,7 @@
 
           // Subject mastery & calibrated weak topics
           const subjectTotals = {};
-          Object.values(topicAnalytics).forEach((item) => {
+          Object.values(filteredTopicsMap).forEach((item) => {
             const attempted = Number(item.attempted) || 0;
             const correct = Number(item.correct) || 0;
             const subject = item.subject || "General";
@@ -1256,7 +1626,7 @@
             subjectTotals[subject].correct += correct;
           });
 
-          const weakTopics = scoreWeakTopics(topicAnalytics, { minAttempted: 2, maxAccuracy: 64 });
+          const weakTopics = scoreWeakTopics(filteredTopicsMap, { minAttempted: 2, maxAccuracy: 64 });
 
           const subjectListContainer = document.getElementById("subjectProgressList");
           subjectListContainer.innerHTML = "";

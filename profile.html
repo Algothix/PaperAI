@@ -65,12 +65,12 @@
       <!-- Stats Row -->
       <section class="grid grid-cols-4 gap-xs sm:gap-sm">
         <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
-          <span id="statStreakCur" class="font-display text-headline-md text-examred font-bold tabular-nums">0d</span>
-          <span class="font-label text-label-md text-pencil uppercase">Streak</span>
+          <span id="statStreakCur" class="font-display text-headline-md text-examred font-bold tabular-nums">0 wk</span>
+          <span class="font-label text-label-md text-pencil uppercase">Weekends</span>
         </div>
         <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
-          <span id="statStreakBest" class="font-display text-headline-md text-ink font-bold tabular-nums">0d</span>
-          <span class="font-label text-label-md text-pencil uppercase">Best</span>
+          <span id="statStreakBest" class="font-display text-headline-md text-ink font-bold tabular-nums">0 wk</span>
+          <span class="font-label text-label-md text-pencil uppercase">Best Wks</span>
         </div>
         <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
           <span id="statTestsCount" class="font-display text-headline-md text-ink font-bold tabular-nums">0</span>
@@ -80,6 +80,23 @@
           <span id="statAccPct" class="font-display text-headline-md text-emerald font-bold tabular-nums">0%</span>
           <span class="font-label text-label-md text-pencil uppercase">Acc.</span>
         </div>
+      </section>
+
+      <!-- Study Goals Card -->
+      <section id="study-goals" class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+          <div>
+            <span class="font-label text-[10px] text-jeeblue uppercase tracking-widest block">PERSONALISATION</span>
+            <h2 class="font-display text-headline-md text-ink">Study Goals</h2>
+          </div>
+          <button type="button" id="editStudyGoalsBtn" class="paper-btn-primary py-2 px-md text-xs">Edit Study Goals</button>
+        </div>
+
+        <div id="studyGoalsSummaryBody" class="space-y-sm">
+          <p class="font-body text-sm text-graphite">Not personalised yet — pick your class and target exams so Paper focuses on your goals.</p>
+        </div>
+
+        <div id="pendingLeagueNotice" class="hidden border-2 border-jeeblue bg-paper p-sm font-label text-xs text-ink"></div>
       </section>
 
       <!-- Stamp Badges Shelf -->
@@ -110,8 +127,7 @@
           <select id="settingDailyGoal" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
             <option value="10">10 Qs / DAY</option>
             <option value="20" selected>20 Qs / DAY</option>
-            <option value="30">30 Qs / DAY</option>
-            <option value="50">50 Qs / DAY</option>
+            <option value="40">40 Qs / DAY</option>
           </select>
         </div>
 
@@ -150,14 +166,13 @@
 
         <div class="px-lg py-md flex items-center justify-between gap-sm">
           <div>
-            <span class="font-body text-body-md text-ink block">Exam target</span>
-            <span class="font-label text-[10px] text-pencil uppercase">Default focus exam</span>
+            <span class="font-body text-body-md text-ink block">Weekend streak days</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Choose which weekend day(s) count</span>
           </div>
-          <select id="settingExamTarget" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
-            <option value="JEE MAIN">JEE Main</option>
-            <option value="JEE ADVANCED">JEE Advanced</option>
-            <option value="NEET UG">NEET UG</option>
-            <option value="MHT-CET">MHT-CET</option>
+          <select id="settingWeekendDays" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
+            <option value="both" selected>SAT &amp; SUN (BOTH)</option>
+            <option value="sat">SATURDAY ONLY</option>
+            <option value="sun">SUNDAY ONLY</option>
           </select>
         </div>
 
@@ -171,17 +186,100 @@
           </button>
         </div>
       </section>
+
+      <!-- Danger Zone Card -->
+      <section id="dangerZoneCard" class="bg-white border-2 border-examred p-lg paper-card-shadow space-y-sm">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="space-y-0.5">
+            <span class="font-label text-[10px] text-examred uppercase font-bold tracking-widest block">DANGER ZONE</span>
+            <h2 class="font-display text-headline-md text-ink">Delete my account and data</h2>
+            <p class="font-body text-body-md text-graphite">Permanently erase your Paper AI profile, attempts, mistakes, XP, feedback, and sign-in account.</p>
+          </div>
+          <button type="button" id="openDeleteAccountBtn" class="border-2 border-examred bg-white text-examred hover:bg-examred hover:text-white px-md py-sm font-display font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0">
+            Delete my account and data
+          </button>
+        </div>
+      </section>
     </div>
 
+    <!-- Calm Post-Deletion Confirmation Screen -->
+    <section id="accountDeletedState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="deletedMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">ACCOUNT REMOVED</span>
+      <h1 class="font-display text-headline-lg text-ink">Your account has been deleted</h1>
+      <p class="font-body text-body-md text-graphite">
+        All of your Paper AI personal records, history, mistakes, streaks, league entries, and sign-in account have been permanently removed. Wishing you the very best in your exams.
+      </p>
+      <a href="index.html" class="paper-btn-primary inline-flex">Back to Home</a>
+    </section>
+
   </main>
+
+  <!-- Delete Account Modal -->
+  <div id="deleteAccountModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalHeading" class="hidden fixed inset-0 z-50 bg-ink/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-paper border-4 border-examred max-w-lg w-full p-lg sm:p-xl paper-card-shadow space-y-md my-auto">
+      <div class="flex items-start justify-between gap-sm border-b-2 border-ink pb-sm">
+        <div>
+          <span class="font-label text-[10px] text-examred uppercase font-bold tracking-widest block">PERMANENT DELETION</span>
+          <h3 id="deleteModalHeading" class="font-display text-headline-md text-ink">Delete your Paper AI account?</h3>
+        </div>
+        <button type="button" id="closeDeleteModalBtn" class="border-2 border-ink bg-white px-2.5 py-1 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-paper cursor-pointer">CLOSE</button>
+      </div>
+
+      <div class="space-y-sm text-sm text-graphite font-body">
+        <p class="font-semibold text-ink">This permanently deletes everything below and cannot be undone:</p>
+        <ul class="list-disc pl-5 space-y-1 text-xs font-mono text-ink">
+          <li>Profile, study goals, and settings</li>
+          <li>All test history, analytics, and weak-topic data</li>
+          <li>Mistake notebook cards and spaced-repetition schedule</li>
+          <li>XP, weekend streak, freezes, badges, and weekly league entries</li>
+          <li>Feedback submissions (and any testimonials made from them)</li>
+          <li>Your Paper AI Firebase sign-in account</li>
+        </ul>
+        <p class="text-xs border-l-2 border-jeeblue bg-white p-sm text-graphite">
+          <strong>Note on Gemini Notebook exports:</strong> Notebooks you previously exported live inside your personal Google account and must be deleted directly in Gemini Notebook.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
+        <button type="button" id="downloadMyDataBtn" class="paper-btn-secondary py-2 px-md text-xs">
+          Download my data first (JSON)
+        </button>
+        <span id="downloadDataStatus" class="font-mono text-[11px] text-pencil"></span>
+      </div>
+
+      <div class="space-y-xs pt-sm border-t border-gridline">
+        <label for="deleteConfirmInput" class="font-label text-label-md text-ink uppercase font-semibold block">
+          Type <span class="font-mono text-examred">DELETE</span> to confirm
+        </label>
+        <input id="deleteConfirmInput" type="text" autocomplete="off" placeholder="DELETE" class="w-full border-2 border-ink bg-white px-3 py-2 font-mono text-sm text-ink" />
+      </div>
+
+      <div id="deleteProgressBox" class="hidden border-2 border-jeeblue bg-white p-sm font-mono text-xs text-jeeblue">
+        Deleting your data securely...
+      </div>
+
+      <div id="deleteErrorBox" role="alert" class="hidden border-2 border-examred bg-red-50 p-sm font-mono text-xs text-examred"></div>
+
+      <div class="flex flex-wrap items-center justify-end gap-sm pt-sm border-t-2 border-ink">
+        <button type="button" id="cancelDeleteBtn" class="paper-btn-secondary py-2 px-md text-xs">Cancel</button>
+        <button type="button" id="confirmGoogleDeleteBtn" disabled class="border-2 border-examred bg-examred text-white px-md py-2 font-display font-bold text-xs uppercase tracking-wider opacity-50 cursor-not-allowed">
+          Re-authenticate with Google &amp; Delete
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div id="appFooter"></div>
   <div id="appBottomNavContainer"></div>
 
 <script type="module">
   import {
+    auth,
     db,
+    provider,
     signInWithGoogle,
+    reauthenticateWithPopup,
     signOutUser,
     onAuth,
     doc,
@@ -196,10 +294,18 @@
   import {
     FEATURES,
     BADGE_CATALOG,
+    detectBrowserTimeZone,
     getLevelInfo,
     getBadgeProgress,
     resolveWeeklyXp,
   } from "./js/gamification-config.js";
+  import {
+    EXAM_GOAL_META,
+    LEAGUE_GROUP_LABELS,
+    resolvePersonalisedExams,
+  } from "./js/preferences.js";
+  import { openStudyGoalsModal } from "./js/onboarding.js";
+  import { apiPost, isStaticPreviewHost } from "./js/api.js";
   import { computeOverviewStats } from "./js/analytics.js";
   import {
     setupAvatar,
@@ -236,11 +342,13 @@
   const settingReminderToggle = document.getElementById("settingReminderToggle");
   const settingQuietToggle = document.getElementById("settingQuietToggle");
   const settingHideIdentityToggle = document.getElementById("settingHideIdentityToggle");
-  const settingExamTarget = document.getElementById("settingExamTarget");
+  const settingWeekendDays = document.getElementById("settingWeekendDays");
+  const accountDeletedState = document.getElementById("accountDeletedState");
 
   let currentUser = null;
   let gamDoc = {};
   let userDoc = {};
+  let prefsDoc = null;
 
   async function doSignIn() {
     try { await signInWithGoogle(); } catch (e) { console.error(e); }
@@ -327,17 +435,92 @@
     showToast(next ? "League name hidden." : "First name + last initial shown in league.", "info", 2200);
   });
 
-  settingExamTarget.addEventListener("change", async () => {
-    if (!currentUser) return;
-    const preferredExam = settingExamTarget.value;
-    try {
-      await setDoc(doc(db, "users", currentUser.uid), { preferredExam }, { merge: true });
-      userDoc.preferredExam = preferredExam;
-      document.getElementById("profileExamTargetLabel").textContent = `TARGET · ${preferredExam}`;
-      showToast(`Default exam set to ${preferredExam}.`, "success", 2200);
-    } catch (err) {
-      showToast("Could not save exam target.", "error");
+  settingWeekendDays.addEventListener("change", async () => {
+    const preferredWeekendDays = settingWeekendDays.value || "both";
+    await saveGamSetting({ preferredWeekendDays, tz: detectBrowserTimeZone() });
+    showToast("Weekend streak preference saved.", "success", 2200);
+  });
+
+  function renderStudyGoalsCard() {
+    const bodyEl = document.getElementById("studyGoalsSummaryBody");
+    const noticeEl = document.getElementById("pendingLeagueNotice");
+    if (!bodyEl) return;
+
+    bodyEl.replaceChildren();
+    if (!prefsDoc || !prefsDoc.onboardingCompleted) {
+      const p = document.createElement("p");
+      p.className = "font-body text-sm text-graphite";
+      p.textContent = "Not personalised yet — pick your class and target exams so Paper focuses on your goals.";
+      bodyEl.appendChild(p);
+      if (noticeEl) noticeEl.classList.add("hidden");
+      return;
     }
+
+    const row = document.createElement("div");
+    row.className = "flex flex-wrap items-center gap-xs";
+
+    const clsChip = document.createElement("span");
+    clsChip.className = "px-sm py-xs border-2 border-ink bg-paper font-label text-xs font-bold uppercase text-ink";
+    clsChip.textContent = prefsDoc.class === "repeater" ? "Repeater (11 & 12)" : `Class ${prefsDoc.class}`;
+    row.appendChild(clsChip);
+
+    const goals = Array.isArray(prefsDoc.goals) ? prefsDoc.goals : [];
+    if (goals.length === 0) {
+      const ns = document.createElement("span");
+      ns.className = "px-sm py-xs border border-ink bg-white font-label text-xs uppercase text-pencil";
+      ns.textContent = "Not sure yet (All 3 exams)";
+      row.appendChild(ns);
+    } else {
+      goals.forEach((g) => {
+        const meta = EXAM_GOAL_META[g];
+        const chip = document.createElement("span");
+        chip.className = `px-sm py-xs border-2 ${meta?.borderClass || "border-ink"} ${meta?.bgTintClass || "bg-paper"} ${meta?.colorClass || "text-ink"} font-label text-xs font-bold uppercase`;
+        chip.textContent = meta?.label || g;
+        row.appendChild(chip);
+      });
+    }
+
+    if (prefsDoc.targetYear) {
+      const yrChip = document.createElement("span");
+      yrChip.className = "px-sm py-xs border border-gridline bg-white font-mono text-xs text-ink";
+      yrChip.textContent = `Target ${prefsDoc.targetYear}`;
+      row.appendChild(yrChip);
+    }
+
+    const activeGrp = gamDoc?.leagueGroup || prefsDoc.leagueGroup || "general";
+    const lgChip = document.createElement("span");
+    lgChip.className = "px-sm py-xs border border-jeeblue bg-white font-label text-xs font-semibold uppercase text-jeeblue";
+    lgChip.textContent = `League: ${LEAGUE_GROUP_LABELS[activeGrp] || activeGrp}`;
+    row.appendChild(lgChip);
+
+    bodyEl.appendChild(row);
+
+    if (noticeEl) {
+      if (gamDoc?.pendingLeagueGroup && gamDoc.pendingLeagueGroup !== activeGrp) {
+        noticeEl.textContent = `Pending change: Your league switches to ${LEAGUE_GROUP_LABELS[gamDoc.pendingLeagueGroup] || gamDoc.pendingLeagueGroup} next Monday. This week you stay in ${LEAGUE_GROUP_LABELS[activeGrp] || activeGrp}.`;
+        noticeEl.classList.remove("hidden");
+      } else {
+        noticeEl.classList.add("hidden");
+      }
+    }
+  }
+
+  document.getElementById("editStudyGoalsBtn")?.addEventListener("click", () => {
+    openStudyGoalsModal({
+      mode: "edit",
+      initialPrefs: prefsDoc,
+      initialDailyGoal: gamDoc?.dailyGoal?.target || 20,
+      currentWeekLeagueGroup: gamDoc?.leagueGroup || prefsDoc?.leagueGroup || null,
+      onSaved: async (res) => {
+        if (res?.preferences) prefsDoc = res.preferences;
+        if (res?.leagueGroup) gamDoc.leagueGroup = res.leagueGroup;
+        if (res?.pendingLeagueGroup !== undefined) gamDoc.pendingLeagueGroup = res.pendingLeagueGroup;
+        if (res?.dailyGoalTarget) gamDoc.dailyGoal = { ...(gamDoc.dailyGoal || {}), target: res.dailyGoalTarget };
+        renderProfileUI();
+        if (res?.notice) showToast(res.notice, "info", 5500);
+        else showToast("Study goals updated!", "success", 2500);
+      },
+    });
   });
 
   function renderProfileUI(resolvedMistakesCount = 0) {
@@ -346,9 +529,12 @@
     setupAvatar(document.getElementById("profileAvatarImg"), currentUser.photoURL, displayName);
     document.getElementById("profileDisplayName").textContent = displayName;
 
-    const targetExam = userDoc.preferredExam || "JEE MAIN";
-    settingExamTarget.value = targetExam;
-    document.getElementById("profileExamTargetLabel").textContent = `TARGET · ${targetExam}`;
+    const resolvedPref = resolvePersonalisedExams(prefsDoc, userDoc.stats || null);
+    const targetExamText =
+      prefsDoc?.onboardingCompleted && prefsDoc.goals?.length
+        ? prefsDoc.goals.map((g) => EXAM_GOAL_META[g]?.shortLabel || g).join(" · ")
+        : userDoc.preferredExam || "ALL EXAMS";
+    document.getElementById("profileExamTargetLabel").textContent = `TARGET · ${targetExamText}${prefsDoc?.targetYear ? ` ${prefsDoc.targetYear}` : ""}`;
 
     const levelInfo = getLevelInfo(gamDoc.xpTotal || 0);
     const quiet = Boolean(gamDoc.quietMode);
@@ -369,8 +555,8 @@
     const overview = computeOverviewStats(userDoc);
     const streakCur = Number(gamDoc.streak?.current) || 0;
     const streakBest = Number(gamDoc.streak?.best) || streakCur;
-    document.getElementById("statStreakCur").textContent = `${streakCur}d`;
-    document.getElementById("statStreakBest").textContent = `${streakBest}d`;
+    document.getElementById("statStreakCur").textContent = `${streakCur} wk`;
+    document.getElementById("statStreakBest").textContent = `${streakBest} wk`;
     document.getElementById("statTestsCount").textContent = String(overview.testsCompleted);
     document.getElementById("statAccPct").textContent = `${overview.overallAccuracy}%`;
 
@@ -378,10 +564,14 @@
     if ([...settingDailyGoal.options].some((o) => Number(o.value) === goalTarget)) {
       settingDailyGoal.value = String(goalTarget);
     }
+    if (gamDoc.preferredWeekendDays && [...settingWeekendDays.options].some((o) => o.value === gamDoc.preferredWeekendDays)) {
+      settingWeekendDays.value = gamDoc.preferredWeekendDays;
+    }
     syncSwitchButton(settingReminderToggle, Boolean(gamDoc.reminders?.enabled));
     if (gamDoc.reminders?.time) settingReminderTime.value = gamDoc.reminders.time;
     syncSwitchButton(settingQuietToggle, quiet);
     syncSwitchButton(settingHideIdentityToggle, Boolean(gamDoc.hideIdentity));
+    renderStudyGoalsCard();
 
     // Badges Shelf
     const earnedSet = new Set(Array.isArray(gamDoc.badges) ? gamDoc.badges : []);
@@ -428,16 +618,146 @@
     }).join("");
   }
 
+  // -------- DELETE ACCOUNT & EXPORT DATA --------
+  const deleteAccountModal = document.getElementById("deleteAccountModal");
+  const deleteConfirmInput = document.getElementById("deleteConfirmInput");
+  const confirmGoogleDeleteBtn = document.getElementById("confirmGoogleDeleteBtn");
+  const deleteProgressBox = document.getElementById("deleteProgressBox");
+  const deleteErrorBox = document.getElementById("deleteErrorBox");
+
+  function syncDeleteButtonState() {
+    const valid = deleteConfirmInput.value.trim() === "DELETE";
+    confirmGoogleDeleteBtn.disabled = !valid;
+    confirmGoogleDeleteBtn.classList.toggle("opacity-50", !valid);
+    confirmGoogleDeleteBtn.classList.toggle("cursor-not-allowed", !valid);
+    confirmGoogleDeleteBtn.classList.toggle("cursor-pointer", valid);
+  }
+
+  document.getElementById("openDeleteAccountBtn")?.addEventListener("click", () => {
+    deleteConfirmInput.value = "";
+    deleteProgressBox.classList.add("hidden");
+    deleteErrorBox.classList.add("hidden");
+    syncDeleteButtonState();
+    deleteAccountModal.classList.remove("hidden");
+  });
+
+  const closeDeleteModal = () => deleteAccountModal.classList.add("hidden");
+  document.getElementById("closeDeleteModalBtn")?.addEventListener("click", closeDeleteModal);
+  document.getElementById("cancelDeleteBtn")?.addEventListener("click", closeDeleteModal);
+  deleteConfirmInput?.addEventListener("input", () => {
+    deleteErrorBox.classList.add("hidden");
+    syncDeleteButtonState();
+  });
+
+  document.getElementById("downloadMyDataBtn")?.addEventListener("click", async () => {
+    if (!currentUser) return;
+    const statusEl = document.getElementById("downloadDataStatus");
+    if (statusEl) statusEl.textContent = "Preparing JSON...";
+    try {
+      const uid = currentUser.uid;
+      const [uSnap, gSnap, pSnap, attSnap, misSnap, expSnap] = await Promise.all([
+        getDoc(doc(db, "users", uid)).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "attempts"), limit(200))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "mistakes"), limit(300))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "exports"), limit(100))).catch(() => null),
+      ]);
+
+      const exportBundle = {
+        exportedAt: new Date().toISOString(),
+        uid,
+        profile: {
+          user: uSnap?.exists() ? uSnap.data() : null,
+          gamification: gSnap?.exists() ? gSnap.data() : null,
+          preferences: pSnap?.exists() ? pSnap.data() : null,
+        },
+        attempts: attSnap ? attSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        mistakes: misSnap ? misSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        notebookExports: expSnap ? expSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+      };
+
+      const blob = new Blob([JSON.stringify(exportBundle, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `paper-ai-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      if (statusEl) statusEl.textContent = "Downloaded!";
+    } catch {
+      if (statusEl) statusEl.textContent = "Download failed.";
+    }
+  });
+
+  confirmGoogleDeleteBtn?.addEventListener("click", async () => {
+    if (!currentUser || deleteConfirmInput.value.trim() !== "DELETE") return;
+    deleteErrorBox.classList.add("hidden");
+    deleteProgressBox.classList.remove("hidden");
+    deleteProgressBox.textContent = "Verifying Google sign-in...";
+    confirmGoogleDeleteBtn.disabled = true;
+
+    try {
+      const expectedUid = currentUser.uid;
+      const reauthRes = await reauthenticateWithPopup(currentUser, provider);
+      if (reauthRes?.user?.uid && reauthRes.user.uid !== expectedUid) {
+        throw new Error("Signed in with a different Google account. Please choose the matching account.");
+      }
+      await currentUser.getIdToken(true);
+
+      let done = false;
+      let loops = 0;
+      while (!done && loops < 10) {
+        loops += 1;
+        deleteProgressBox.textContent = `Removing your data cleanly (step ${loops})...`;
+        const res = await apiPost("/api/delete-account", { confirmText: "DELETE" });
+        done = Boolean(res?.done);
+      }
+
+      // Preserve only device theme preference; clear user-specific browser storage
+      const savedTheme = localStorage.getItem("paper_theme");
+      localStorage.clear();
+      if (savedTheme) localStorage.setItem("paper_theme", savedTheme);
+      sessionStorage.clear();
+
+      deleteAccountModal.classList.add("hidden");
+      profileWorkspace.classList.add("hidden");
+      accountDeletedState.classList.remove("hidden");
+      renderMascot(document.getElementById("deletedMascot"), "idle", { size: 76 });
+      await signOutUser().catch(() => {});
+    } catch (err) {
+      deleteProgressBox.classList.add("hidden");
+      let msg = err?.message || "Could not delete account right now. Please try again.";
+      if (err?.code === "auth/popup-blocked") {
+        msg = "Sign-in popup was blocked by your browser. Please allow popups and try again.";
+      } else if (err?.code === "auth/popup-closed-by-user") {
+        msg = "Google verification was cancelled. No data was deleted.";
+      } else if (err?.code === "auth/user-mismatch") {
+        msg = "You signed in with a different Google account. Please select the account shown on this profile.";
+      }
+      deleteErrorBox.textContent = msg;
+      deleteErrorBox.classList.remove("hidden");
+      syncDeleteButtonState();
+    }
+  });
+
   async function loadProfile(user) {
     try {
-      const [uSnap, gSnap, resSnap] = await Promise.all([
+      if (!isStaticPreviewHost()) {
+        await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
+      }
+      const [uSnap, gSnap, pSnap, resSnap] = await Promise.all([
         getDoc(doc(db, "users", user.uid)),
         getDoc(doc(db, "users", user.uid, "profile", "gamification")).catch(() => null),
+        getDoc(doc(db, "users", user.uid, "profile", "preferences")).catch(() => null),
         getDocs(query(collection(db, "users", user.uid, "mistakes"), where("resolved", "==", true), limit(15))).catch(() => null),
       ]);
 
       userDoc = uSnap.exists() ? uSnap.data() || {} : {};
       gamDoc = gSnap && gSnap.exists() ? gSnap.data() || {} : {};
+      prefsDoc = pSnap && pSnap.exists() ? pSnap.data() || {} : null;
       const resolvedMistakes = resSnap ? resSnap.size : 0;
 
       updateHeaderGamification({

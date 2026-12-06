@@ -21,7 +21,7 @@ async function safeCount(queryRef) {
 export async function collectAdminMetrics(db, { pruneSessions = false, nowMs = Date.now() } = {}) {
   const bankCol = db.collection("questionBank");
 
-  const [jeeBank, neetBank, cetBank, unverifiedBank, jeeStatsSnap, neetStatsSnap, cetStatsSnap, sessionsCount] =
+  const [jeeBank, neetBank, cetBank, unverifiedBank, jeeStatsSnap, neetStatsSnap, cetStatsSnap, prefsStatsSnap, sessionsCount] =
     await Promise.all([
       safeCount(bankCol.where("exam", "==", "jee").where("verified", "==", true)),
       safeCount(bankCol.where("exam", "==", "neet").where("verified", "==", true)),
@@ -30,6 +30,7 @@ export async function collectAdminMetrics(db, { pruneSessions = false, nowMs = D
       db.collection("stats").doc("jee").get().catch(() => null),
       db.collection("stats").doc("neet").get().catch(() => null),
       db.collection("stats").doc("mhtcet").get().catch(() => null),
+      db.collection("stats").doc("preferences").get().catch(() => null),
       safeCount(db.collection("sessions")),
     ]);
 
@@ -53,6 +54,7 @@ export async function collectAdminMetrics(db, { pruneSessions = false, nowMs = D
     }
   }
 
+  const prefData = prefsStatsSnap?.exists ? prefsStatsSnap.data() || {} : {};
   const totalVerified = jeeBank + neetBank + cetBank;
   return {
     ok: true,
@@ -69,6 +71,11 @@ export async function collectAdminMetrics(db, { pruneSessions = false, nowMs = D
       jee: Number(jeeStatsSnap?.exists ? jeeStatsSnap.data()?.totalAttempts : 0) || 0,
       neet: Number(neetStatsSnap?.exists ? neetStatsSnap.data()?.totalAttempts : 0) || 0,
       mhtcet: Number(cetStatsSnap?.exists ? cetStatsSnap.data()?.totalAttempts : 0) || 0,
+    },
+    goalCounts: {
+      totalOnboarded: Number(prefData.totalOnboarded) || 0,
+      byGoal: prefData.byGoal || {},
+      byClass: prefData.byClass || {},
     },
     sessionsCount,
     prunedSessions,

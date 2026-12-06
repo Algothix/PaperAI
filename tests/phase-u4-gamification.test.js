@@ -110,18 +110,17 @@ test("gamification-config computes levels, XP breakdowns, league tiers, and badg
   const xpNormal = calculateTestXpBreakdown({ totalQuestions: 30, attempted: 28, correctCount: 22, accuracy: 80, streak: 3, mode: "normal" });
   const xpWeak = calculateTestXpBreakdown({ totalQuestions: 30, attempted: 28, correctCount: 22, accuracy: 80, streak: 3, mode: "weak" });
   assert.equal(xpWeak.totalXp - xpNormal.totalXp, 15);
-  assert.equal(getBadgeProgress("streak_7", { bestStreak: 5 }), "5 / 7 DAYS");
+  assert.equal(getBadgeProgress("streak_7", { bestStreak: 3 }), "3 / 4 WKS");
   assert.equal(getBadgeProgress("accuracy_90", { maxAccuracy10Q: 74 }), "74 / 90%");
   assert.equal(getLeagueTierInfo("gold").promoteTop, 10);
   assert.equal(NAV_ITEMS.find((i) => i.id === "profile")?.href, "profile.html");
 });
 
-test("awardTestRewards updates XP, level, badges, streak weekDays, and weekly league cohort", async () => {
-  // 2026-12-04T22:30:00+05:30 -> Night Owl IST hour (22)
-  const nightIstMs = Date.parse("2026-12-04T17:00:00Z");
-  const weekId = getIsoWeekKey(nightIstMs);
-  const yesterdayKey = getPreviousIstDateKey(nightIstMs);
-  const todayKey = getIstDateKey(nightIstMs);
+test("awardTestRewards updates XP, level, badges, weekend streak, and grouped weekly league cohort", async () => {
+  // Saturday 2026-12-05T22:30:00+05:30 -> Weekend day + Night Owl IST hour (22)
+  const nightSatIstMs = Date.parse("2026-12-05T17:00:00Z");
+  const weekId = getIsoWeekKey(nightSatIstMs);
+  const todayKey = getIstDateKey(nightSatIstMs);
 
   const db = createMockDb({
     "users/u1/profile/gamification": {
@@ -130,9 +129,10 @@ test("awardTestRewards updates XP, level, badges, streak weekDays, and weekly le
       weekId,
       testsCompleted: 0,
       weakTestsCompleted: 2,
-      streak: { current: 6, best: 6, lastActiveDate: yesterdayKey, freezes: 0, weekDays: [true, true, true, true, false, false, false] },
+      streak: { type: "weekend", current: 3, best: 3, lastCompletedWeekendId: "2026-11-28", freezes: 0, freezeProgress: 3 },
       dailyGoal: { target: 20, done: 5, date: todayKey },
       badges: [],
+      leagueGroup: "general",
       leagueTier: "gold",
       leagueCohortId: "cohort_01",
       quietMode: false,
@@ -141,17 +141,18 @@ test("awardTestRewards updates XP, level, badges, streak weekDays, and weekly le
 
   const res = await awardTestRewards(db, "u1", {
     displayName: "Aditya Kulkarni",
+    examKey: "jee",
     totalQuestions: 20,
     attempted: 20,
     accuracy: 92,
     avgSecPerQ: 40,
     benchmarkSecPerQ: 60,
     mode: "weak",
-    nowMs: nightIstMs,
+    nowMs: nightSatIstMs,
   });
 
   assert.ok(res.xpAwarded > 50);
-  assert.equal(res.streak, 7);
+  assert.equal(res.streak, 4);
   assert.ok(res.newBadges.includes("first_test"));
   assert.ok(res.newBadges.includes("speedster"));
   assert.ok(res.newBadges.includes("accuracy_90"));
@@ -164,21 +165,22 @@ test("awardTestRewards updates XP, level, badges, streak weekDays, and weekly le
   assert.equal(profile.dailyGoal.done, 25);
   assert.equal(profile.streak.freezes, 1);
 
-  const cohort = db.store.get(`leagues/${weekId}/cohorts/gold_cohort_01`);
+  const cohort = db.store.get(`leagues/${weekId}/cohorts/general_gold_cohort_01`);
   assert.ok(cohort?.members?.u1);
   assert.equal(cohort.members.u1.initials, "AK");
   assert.equal(cohort.members.u1.xpWeek, profile.xpWeek);
 
   // Quiet mode skips writing to league cohort
   const dbQuiet = createMockDb({
-    "users/u2/profile/gamification": { quietMode: true, xpTotal: 0, leagueTier: "gold", leagueCohortId: "cohort_01" },
+    "users/u2/profile/gamification": { quietMode: true, xpTotal: 0, leagueGroup: "general", leagueTier: "gold", leagueCohortId: "cohort_01" },
   });
   await awardTestRewards(dbQuiet, "u2", {
     displayName: "Quiet Student",
+    examKey: "jee",
     totalQuestions: 10,
     attempted: 10,
     accuracy: 70,
-    nowMs: nightIstMs,
+    nowMs: nightSatIstMs,
   });
-  assert.equal(dbQuiet.store.get(`leagues/${weekId}/cohorts/gold_cohort_01`), undefined);
+  assert.equal(dbQuiet.store.get(`leagues/${weekId}/cohorts/general_gold_cohort_01`), undefined);
 });
