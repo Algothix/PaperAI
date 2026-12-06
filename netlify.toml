@@ -2,6 +2,11 @@
   publish = "."
   functions = "netlify/functions"
 
+# ALLOWED_ORIGIN is the public site URL (used for CORS). It legitimately appears in
+# sitemap.xml, robots.txt, canonical/OG tags and tests, so it is not a secret.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "ALLOWED_ORIGIN"
+
 [functions]
   node_bundler = "esbuild"
 
