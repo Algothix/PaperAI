@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Paper AI: AI-powered test generator for JEE, NEET and MHT-CET" width="100%" />
+<img src="/banner.svg" alt="Paper AI: AI-powered test generator for JEE, NEET and MHT-CET" width="100%" />
 
 <br/>
 
