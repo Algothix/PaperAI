@@ -198,6 +198,8 @@ test("BUG-01, SEC-03, UI-01, INF-02..03: wall-clock timer tracks sleep accuratel
 
   const headers = fs.readFileSync("_headers", "utf8");
   assert.ok(headers.includes("Content-Security-Policy:") && headers.includes("frame-ancestors 'none'"));
+  assert.ok(headers.includes("Cross-Origin-Opener-Policy: same-origin-allow-popups"));
+  assert.ok(headers.includes("https://ep1.adtrafficquality.google"));
   assert.ok(headers.includes("X-Content-Type-Options: nosniff"));
   assert.ok(fs.existsSync("404.html") && fs.existsSync("RUNBOOK.md") && fs.existsSync("SECURITY.md"));
   const rootAppleDouble = fs.readdirSync(".").filter((f) => f.startsWith("._"));
