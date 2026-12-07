@@ -138,3 +138,34 @@ test("callGemini fails when GEMINI_API_KEY missing and retries 429s", async () =
     else process.env.GEMINI_API_KEY = prevKey;
   }
 });
+
+test("callGemini stops before exceeding deadlineMs on timeout", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  let calls = 0;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (_url, init) => {
+    calls++;
+    return new Promise((_resolve, reject) => {
+      init.signal.addEventListener("abort", () => {
+        const abortErr = new Error("Aborted");
+        abortErr.name = "AbortError";
+        reject(abortErr);
+      });
+    });
+  };
+
+  const startedAt = Date.now();
+  try {
+    await assert.rejects(
+      () => callGemini("slow prompt", null, { maxRetries: 2, timeoutMs: 250, deadlineMs: 300 }),
+      (err) => err instanceof GeminiError && err.statusCode === 504
+    );
+    assert.equal(calls, 1);
+    assert.ok(Date.now() - startedAt < 1500);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});

@@ -98,6 +98,9 @@ export const handler = async (event) => {
     const parsed = await callGemini(prompt, getResponseSchema(config.exam), {
       systemInstruction: getSystemPrompt(config.exam),
       temperature: getDefaultTemperature(config.exam),
+      timeoutMs: 7800,
+      maxRetries: 1,
+      deadlineMs: 8200,
     });
 
     const rawQuestions = parsed?.questions;

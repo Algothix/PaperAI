@@ -25,7 +25,7 @@ export class GeminiError extends Error {
  * Call Gemini generateContent API server-side with structured JSON output and 429 exponential backoff.
  * @param {string} prompt
  * @param {object} schema - Gemini responseSchema
- * @param {object} opts - { systemInstruction, temperature, model, maxRetries, timeoutMs }
+ * @param {object} opts - { systemInstruction, temperature, model, maxRetries, timeoutMs, deadlineMs }
  */
 export async function callGemini(prompt, schema, opts = {}) {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
@@ -37,6 +37,8 @@ export async function callGemini(prompt, schema, opts = {}) {
   const url = `${GEMINI_ENDPOINT_BASE}/${encodeURIComponent(model)}:generateContent`;
   const maxRetries = typeof opts.maxRetries === "number" ? opts.maxRetries : 2;
   const timeoutMs = typeof opts.timeoutMs === "number" ? opts.timeoutMs : 22000;
+  const deadlineMs = typeof opts.deadlineMs === "number" && opts.deadlineMs > 0 ? opts.deadlineMs : 0;
+  const startedAt = Date.now();
 
   const payload = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -54,8 +56,14 @@ export async function callGemini(prompt, schema, opts = {}) {
   let lastError = null;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const remainingMs = deadlineMs ? deadlineMs - (Date.now() - startedAt) : timeoutMs;
+    if (attempt > 0 && deadlineMs && remainingMs <= 500) {
+      break;
+    }
+
+    const effectiveTimeoutMs = deadlineMs ? Math.max(100, Math.min(timeoutMs, remainingMs)) : timeoutMs;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
     try {
       const res = await fetch(url, {
@@ -78,22 +86,31 @@ export async function callGemini(prompt, schema, opts = {}) {
           // ignore parse failure
         }
 
+        const retryErr = new GeminiError(
+          res.status === 429
+            ? "The AI service is temporarily busy (rate limit reached). Please wait a moment and try again."
+            : serverMsg || "The AI service is temporarily unavailable. Please try again shortly.",
+          res.status
+        );
+
         if (attempt < maxRetries) {
           const retryAfterSec = Number(res.headers.get("retry-after"));
           const baseDelay = Number.isFinite(retryAfterSec) && retryAfterSec > 0
             ? Math.min(retryAfterSec * 1000, 4000)
             : 800 * Math.pow(2, attempt);
           const jitter = Math.floor(Math.random() * 250);
-          await sleep(baseDelay + jitter);
+          const delayMs = baseDelay + jitter;
+          if (deadlineMs) {
+            const remAfter = deadlineMs - (Date.now() - startedAt);
+            if (remAfter <= delayMs + 1500) {
+              throw retryErr;
+            }
+          }
+          await sleep(delayMs);
           continue;
         }
 
-        throw new GeminiError(
-          res.status === 429
-            ? "The AI service is temporarily busy (rate limit reached). Please wait a moment and try again."
-            : serverMsg || "The AI service is temporarily unavailable. Please try again shortly.",
-          res.status
-        );
+        throw retryErr;
       }
 
       if (!res.ok) {
@@ -131,10 +148,17 @@ export async function callGemini(prompt, schema, opts = {}) {
         }
       } else if (err?.name === "AbortError") {
         lastError = new GeminiError("AI request timed out. Please retry.", 504);
+        if (deadlineMs && deadlineMs - (Date.now() - startedAt) < 2000) {
+          break;
+        }
       } else {
         lastError = new GeminiError(err?.message || "Network error contacting AI service.", 502);
         if (attempt < maxRetries) {
-          await sleep(700 * Math.pow(2, attempt));
+          const delayMs = 700 * Math.pow(2, attempt);
+          if (deadlineMs && deadlineMs - (Date.now() - startedAt) <= delayMs + 1500) {
+            break;
+          }
+          await sleep(delayMs);
           continue;
         }
       }

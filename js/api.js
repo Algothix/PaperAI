@@ -71,6 +71,8 @@ export async function apiRequest(path, { method = "POST", body = null, signal = 
         ? "Your session expired. Please sign in again."
         : res.status === 429
         ? "Too many requests right now. Please wait a moment and try again."
+        : res.status === 502 || res.status === 503 || res.status === 504
+        ? "The AI server took too long to respond. Retrying usually resolves this."
         : `Request failed (HTTP ${res.status}).`;
     throw new ApiError(data?.error || fallbackMsg, res.status, data);
   }
@@ -120,6 +122,33 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
   const batches = session.plan?.batches || [];
   let rejectedTotal = 0;
 
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  const isTransientBatchErr = (err) => {
+    if (isStaticPreviewHost()) return false;
+    const status = Number(err?.status);
+    if (status === 429 || status === 502 || status === 503 || status === 504) return true;
+    const msg = String(err?.message || "");
+    return /\b(429|502|503|504)\b|timed out|timeout|gateway|temporarily|busy|failed to fetch|network/i.test(msg);
+  };
+  const callBatchWithRetry = async (stepIndex, batchLabel, fn, maxAttempts = 3) => {
+    let lastErr;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await fn();
+      } catch (err) {
+        lastErr = err;
+        if (attempt >= maxAttempts || !isTransientBatchErr(err)) throw err;
+        report(
+          stepIndex,
+          `RETRYING ${batchLabel}…`,
+          `Server busy on ${batchLabel.toLowerCase()} — retrying (${attempt}/${maxAttempts - 1})...`
+        );
+        await sleepMs(900 * attempt);
+      }
+    }
+    throw lastErr;
+  };
+
   for (let i = 0; i < batches.length; i++) {
     const bIdx = batches[i].batchIndex;
     report(
@@ -128,10 +157,16 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
       `Generating batch ${i + 1} of ${batches.length} (${allQuestions.length}/${targetCount} ready)...`
     );
 
-    const batchRes = await apiPost("/api/generate-batch", {
-      sessionId: session.sessionId,
-      batchIndex: bIdx,
-    });
+    const batchRes = await callBatchWithRetry(
+      1,
+      `BATCH ${i + 1}/${batches.length}`,
+      () =>
+        apiPost("/api/generate-batch", {
+          sessionId: session.sessionId,
+          batchIndex: bIdx,
+        }),
+      3
+    );
 
     const candidates = Array.isArray(batchRes.questions) ? norm(batchRes.questions) : [];
     if (candidates.length === 0) continue;
@@ -144,10 +179,16 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
     );
 
     try {
-      const verifyRes = await apiPost("/api/verify-batch", {
-        sessionId: session.sessionId,
-        batchIndex: bIdx,
-      });
+      const verifyRes = await callBatchWithRetry(
+        2,
+        `VERIFY ${i + 1}/${batches.length}`,
+        () =>
+          apiPost("/api/verify-batch", {
+            sessionId: session.sessionId,
+            batchIndex: bIdx,
+          }),
+        2
+      );
       const verifiedBatch = Array.isArray(verifyRes.questions) ? norm(verifyRes.questions) : [];
       allQuestions.push(...verifiedBatch.map((q) => ({ ...q, verified: true })));
       rejectedTotal += Number(verifyRes.rejectedCount) || 0;

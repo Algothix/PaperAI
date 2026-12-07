@@ -227,7 +227,7 @@ CRITICAL RULES FOR "correctAnswer":
 2. For MCQ_MULTIPLE: "correctAnswer" MUST be comma-separated option letters, e.g. "A,C".
 3. For NUMERICAL: "correctAnswer" MUST be a pure decimal/integer number, e.g. "25" or "3.14".
 
-Return structured JSON with a questions array of length ${count}. Every question must have subject, topic, type, question, options (4 items for MCQs), correctAnswer, explanation, and difficulty. Wrap all math options in single dollar signs ($...$), keep [SMILES: ...] WITHOUT dollar signs for organic chemistry, and clean [SVG: <svg viewBox="0 0 400 160">...</svg>] for physics diagrams.`;
+Return structured JSON with a questions array of length ${count}. Every question must have subject, topic, type, question, options (4 items for MCQs), correctAnswer, explanation, and difficulty. Wrap all math options in single dollar signs ($...$), keep [SMILES: ...] WITHOUT dollar signs for organic chemistry, and clean [SVG: <svg viewBox="0 0 400 160">...</svg>] for physics diagrams. Keep each explanation concise and step-by-step (2-4 short lines or key equations).`;
   }
 
   if (exam === "neet") {
@@ -244,7 +244,7 @@ STRICT RULES:
 2. Generate EXACTLY ${count} single-correct MCQs with 4 options each.
 3. Align questions strictly with NCERT concepts. Wrap all math options in single dollar signs ($...$).
 
-Return structured JSON with a questions array of length ${count}. Every question must have subject ("Physics", "Chemistry", "Botany", or "Zoology"), topic, question, options (4 items), correctAnswer ("A", "B", "C", or "D"), explanation (NCERT citation or solution steps), and difficulty.`;
+Return structured JSON with a questions array of length ${count}. Every question must have subject ("Physics", "Chemistry", "Botany", or "Zoology"), topic, question, options (4 items), correctAnswer ("A", "B", "C", or "D"), explanation (concise 2-4 line NCERT citation or solution steps), and difficulty.`;
   }
 
   // mhtcet
@@ -270,7 +270,7 @@ Format: All questions MUST be single-correct MCQs with exactly 4 options (A–D)
 ${subjectNameRule}
 Subject field values allowed: ${selected.join(", ")}.
 
-Return structured JSON with a questions array of length ${count}. Every question must have subject, topic, question, options (exactly 4 strings), correctAnswer ("A", "B", "C", or "D"), explanation, and difficulty.`;
+Return structured JSON with a questions array of length ${count}. Every question must have subject, topic, question, options (exactly 4 strings), correctAnswer ("A", "B", "C", or "D"), explanation (concise 2-4 line solution steps), and difficulty.`;
 }
 
 export function normalizeQuestions(exam, questions, config = {}) {

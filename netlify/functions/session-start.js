@@ -10,7 +10,7 @@ import { EXAM_CONFIG, SYLLABUS } from "../../js/exam-config.js";
 
 const QUOTA_LIMIT = 10;
 const QUOTA_WINDOW_MS = 6 * 60 * 60 * 1000;
-const MAX_BATCH_SIZE = 10;
+const MAX_BATCH_SIZE = 4;
 const INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
 
 export function sanitizeTopicLabel(raw) {

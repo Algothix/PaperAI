@@ -94,6 +94,9 @@ export const handler = async (event) => {
       {
         systemInstruction: getVerifySystemPrompt(config.exam),
         temperature: 0.1,
+        timeoutMs: 7800,
+        maxRetries: 1,
+        deadlineMs: 8200,
       }
     );
 
