@@ -209,3 +209,37 @@ test("callGemini retries without thinkingConfig if model returns 400 on thinking
     else process.env.GEMINI_API_KEY = prevKey;
   }
 });
+
+test("callGemini aborts slow body reads (res.text) inside deadlineMs", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    return {
+      status: 200,
+      ok: true,
+      headers: new Headers(),
+      text: () =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () => {
+            const abortErr = new Error("Body read aborted");
+            abortErr.name = "AbortError";
+            reject(abortErr);
+          });
+        }),
+    };
+  };
+
+  const startedAt = Date.now();
+  try {
+    await assert.rejects(
+      () => callGemini("slow body", null, { maxRetries: 0, timeoutMs: 200, deadlineMs: 250 }),
+      (err) => err instanceof GeminiError && err.statusCode === 504
+    );
+    assert.ok(Date.now() - startedAt < 1200);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});

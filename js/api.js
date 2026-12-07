@@ -123,33 +123,49 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
   let rejectedTotal = 0;
 
   const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
-  const isTransientBatchErr = (err) => {
+  const isRateLimitErr = (err) => {
+    const status = Number(err?.status);
+    return status === 429 || /\b429\b|rate limit/i.test(String(err?.message || ""));
+  };
+  const isTransientBatchErr = (err, allowRateLimit = true) => {
     if (isStaticPreviewHost()) return false;
     const status = Number(err?.status);
-    if (status === 429 || status === 502 || status === 503 || status === 504) return true;
+    if (status === 429) return allowRateLimit;
+    if (status === 502 || status === 503 || status === 504) return true;
     const msg = String(err?.message || "");
+    if (!allowRateLimit && /\b429\b|rate limit/i.test(msg)) return false;
     return /\b(429|502|503|504)\b|timed out|timeout|gateway|temporarily|busy|failed to fetch|network/i.test(msg);
   };
-  const callBatchWithRetry = async (stepIndex, batchLabel, fn, maxAttempts = 3) => {
+  const callBatchWithRetry = async (
+    stepIndex,
+    batchLabel,
+    fn,
+    { maxAttempts = 4, allowRateLimit = true } = {}
+  ) => {
     let lastErr;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         return await fn();
       } catch (err) {
         lastErr = err;
-        if (attempt >= maxAttempts || !isTransientBatchErr(err)) throw err;
+        if (attempt >= maxAttempts || !isTransientBatchErr(err, allowRateLimit)) throw err;
+        const rateLimited = isRateLimitErr(err);
+        const waitMs = rateLimited ? Math.min(10000, 3500 * attempt) : 1000 * attempt;
         report(
           stepIndex,
-          `RETRYING ${batchLabel}…`,
-          `Server busy on ${batchLabel.toLowerCase()} — retrying (${attempt}/${maxAttempts - 1})...`
+          rateLimited ? `PAUSED (${Math.ceil(waitMs / 1000)}s)…` : `RETRYING ${batchLabel}…`,
+          rateLimited
+            ? `AI rate limit reached on ${batchLabel.toLowerCase()} — waiting ${Math.ceil(waitMs / 1000)}s before retrying...`
+            : `Server busy on ${batchLabel.toLowerCase()} — retrying (${attempt}/${maxAttempts - 1})...`
         );
-        await sleepMs(900 * attempt);
+        await sleepMs(waitMs);
       }
     }
     throw lastErr;
   };
 
   for (let i = 0; i < batches.length; i++) {
+    if (i > 0) await sleepMs(450);
     const bIdx = batches[i].batchIndex;
     report(
       1,
@@ -165,7 +181,7 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
           sessionId: session.sessionId,
           batchIndex: bIdx,
         }),
-      3
+      { maxAttempts: 4, allowRateLimit: true }
     );
 
     const candidates = Array.isArray(batchRes.questions) ? norm(batchRes.questions) : [];
@@ -187,7 +203,7 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
             sessionId: session.sessionId,
             batchIndex: bIdx,
           }),
-        2
+        { maxAttempts: 2, allowRateLimit: false }
       );
       const verifiedBatch = Array.isArray(verifyRes.questions) ? norm(verifyRes.questions) : [];
       allQuestions.push(...verifiedBatch.map((q) => ({ ...q, verified: true })));

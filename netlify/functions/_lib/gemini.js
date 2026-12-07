@@ -71,26 +71,34 @@ export async function callGemini(prompt, schema, opts = {}) {
     const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
     try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
+      let res;
+      let rawBodyText = "";
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        rawBodyText = await res.text();
+      } finally {
+        clearTimeout(timer);
+      }
+
+      let parsedBody = null;
+      if (rawBodyText) {
+        try {
+          parsedBody = JSON.parse(rawBodyText);
+        } catch {
+          parsedBody = null;
+        }
+      }
 
       if (res.status === 429 || res.status === 503) {
-        let serverMsg = "";
-        try {
-          const errJson = await res.json();
-          serverMsg = errJson?.error?.message || "";
-        } catch {
-          // ignore parse failure
-        }
-
+        const serverMsg = parsedBody?.error?.message || "";
         const retryErr = new GeminiError(
           res.status === 429
             ? "The AI service is temporarily busy (rate limit reached). Please wait a moment and try again."
@@ -119,13 +127,7 @@ export async function callGemini(prompt, schema, opts = {}) {
       }
 
       if (!res.ok) {
-        let msg = `AI generation failed (HTTP ${res.status}).`;
-        try {
-          const errJson = await res.json();
-          if (errJson?.error?.message) msg = errJson.error.message;
-        } catch {
-          // ignore parse failure
-        }
+        const msg = parsedBody?.error?.message || `AI generation failed (HTTP ${res.status}).`;
         if (
           res.status === 400 &&
           !thinkingRetried &&
@@ -141,7 +143,7 @@ export async function callGemini(prompt, schema, opts = {}) {
         throw new GeminiError(msg, res.status >= 400 && res.status < 500 ? res.status : 502);
       }
 
-      const data = await res.json();
+      const data = parsedBody || {};
       const text = (data?.candidates?.[0]?.content?.parts || [])
         .map((p) => p.text || "")
         .join("");
@@ -157,7 +159,6 @@ export async function callGemini(prompt, schema, opts = {}) {
         throw new GeminiError("AI returned malformed JSON. Please retry this batch.", 502);
       }
     } catch (err) {
-      clearTimeout(timer);
       if (err instanceof GeminiError) {
         lastError = err;
         if (err.statusCode !== 429 && err.statusCode !== 503) {

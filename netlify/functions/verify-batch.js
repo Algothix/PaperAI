@@ -89,7 +89,14 @@ export const handler = async (event) => {
 
   const config = session.config || {};
 
-  const geminiDeadlineMs = Math.max(1500, HANDLER_GEMINI_BUDGET_CUTOFF_MS - (Date.now() - handlerStartedAt));
+  const geminiDeadlineMs = HANDLER_GEMINI_BUDGET_CUTOFF_MS - (Date.now() - handlerStartedAt);
+  if (geminiDeadlineMs < 1500) {
+    return jsonResponse(
+      503,
+      { error: "Server is warming up. Please retry verification." },
+      corsHeaders
+    );
+  }
 
   try {
     const verifyRes = await callGemini(
