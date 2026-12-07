@@ -453,3 +453,120 @@ export function buildAdaptiveDistribution({
     classesNeeded: [...classesSet],
   };
 }
+
+/**
+ * Reconcile users/{uid} aggregate analytics with users/{uid}/attempts subcollection docs so
+ * stats, topicAnalytics (weak topics), and testHistory stay complete even if one write lagged.
+ */
+export function reconcileUserAnalytics(userData = {}, attemptDocs = []) {
+  const rawStats = userData?.stats && typeof userData.stats === "object" ? userData.stats : {};
+  const rawTopics =
+    userData?.topicAnalytics && typeof userData.topicAnalytics === "object" ? userData.topicAnalytics : {};
+  const rawHistory = Array.isArray(userData?.testHistory) ? userData.testHistory : [];
+  const attemptsList = Array.isArray(attemptDocs) ? attemptDocs : [];
+
+  const historyById = new Map();
+  const addEntry = (entry) => {
+    if (!entry || typeof entry !== "object") return;
+    const id = String(entry.attemptId || entry.id || "").trim();
+    const ts = Number(entry.timestamp) || Date.parse(entry.date) || 0;
+    const key = id || `ts_${ts}_${entry.exam || "jee"}`;
+    const normalized = {
+      ...entry,
+      id: entry.id || id || key,
+      attemptId: entry.attemptId || id || key,
+      timestamp: ts,
+      exam: String(entry.exam || "jee").toLowerCase(),
+      timeSpentSeconds:
+        Number(entry.timeSpentSeconds ?? entry.durationSec) || 0,
+    };
+    if (!historyById.has(key)) {
+      historyById.set(key, normalized);
+    } else {
+      const prev = historyById.get(key);
+      historyById.set(key, {
+        ...normalized,
+        ...prev,
+        questions:
+          Array.isArray(prev.questions) && prev.questions.length > 0
+            ? prev.questions
+            : normalized.questions,
+        subjectBreakdown:
+          prev.subjectBreakdown && Object.keys(prev.subjectBreakdown).length > 0
+            ? prev.subjectBreakdown
+            : normalized.subjectBreakdown,
+      });
+    }
+  };
+
+  rawHistory.forEach(addEntry);
+  attemptsList.forEach(addEntry);
+
+  const testHistory = [...historyById.values()].sort(
+    (a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0)
+  );
+
+  // Use rawStats if it already tracks all merged attempts; otherwise rebuild from testHistory
+  let rawTestsCount = 0;
+  for (const val of Object.values(rawStats)) {
+    if (val && typeof val === "object") rawTestsCount += Number(val.testsCompleted) || 0;
+  }
+
+  let stats = rawStats;
+  if (rawTestsCount === 0 && testHistory.length > 0) {
+    const rebuilt = {};
+    for (const h of testHistory) {
+      const ex = String(h.exam || "jee").toLowerCase();
+      if (!rebuilt[ex]) {
+        rebuilt[ex] = {
+          testsCompleted: 0,
+          totalQuestionsAttempted: 0,
+          totalCorrect: 0,
+          totalTimeSpentSeconds: 0,
+          totalQuestions: 0,
+        };
+      }
+      rebuilt[ex].testsCompleted += 1;
+      rebuilt[ex].totalQuestionsAttempted += Number(h.attempted) || 0;
+      rebuilt[ex].totalCorrect += Number(h.correct) || 0;
+      rebuilt[ex].totalTimeSpentSeconds += Number(h.timeSpentSeconds ?? h.durationSec) || 0;
+      rebuilt[ex].totalQuestions += Number(h.totalQuestions) || (Array.isArray(h.questions) ? h.questions.length : 0);
+    }
+    stats = rebuilt;
+  }
+
+  let topicAnalytics = rawTopics;
+  if (Object.keys(rawTopics).length === 0 && testHistory.length > 0) {
+    const rebuiltTopics = {};
+    for (const h of testHistory) {
+      const ex = String(h.exam || "jee").toLowerCase();
+      const qs = Array.isArray(h.questions) ? h.questions : [];
+      for (const q of qs) {
+        if (!q || typeof q !== "object") continue;
+        const subj = normalizeSubjectLabel(q.subject || "General");
+        const topic = String(q.topic || "General").trim() || "General";
+        const key = `${subj}_${topic}`.replace(/[^a-zA-Z0-9_]/g, "_");
+        if (!rebuiltTopics[key]) {
+          rebuiltTopics[key] = { subject: subj, topic, attempted: 0, correct: 0, exam: ex };
+        }
+        const res = String(q.result || "").toLowerCase();
+        const isAttempted =
+          res === "correct" ||
+          res === "wrong" ||
+          (res === "" && q.studentAnswer != null && String(q.studentAnswer).trim() !== "");
+        if (isAttempted) {
+          rebuiltTopics[key].attempted += 1;
+          const isCorrect =
+            res === "correct" ||
+            (res === "" &&
+              q.correctAnswer != null &&
+              String(q.studentAnswer).trim().toUpperCase() === String(q.correctAnswer).trim().toUpperCase());
+          if (isCorrect) rebuiltTopics[key].correct += 1;
+        }
+      }
+    }
+    topicAnalytics = rebuiltTopics;
+  }
+
+  return { stats, topicAnalytics, testHistory };
+}

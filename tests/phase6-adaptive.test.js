@@ -6,6 +6,7 @@ import {
   flattenExamSyllabus,
   scoreWeakTopics,
   buildAdaptiveDistribution,
+  reconcileUserAnalytics,
 } from "../js/analytics.js";
 import { buildGenerationPrompt } from "../netlify/functions/_lib/prompts.js";
 
@@ -124,4 +125,46 @@ test("buildGenerationPrompt embeds adaptive focus instructions only in weak mode
   assert.ok(weakPrompt.includes("ADAPTIVE WEAK-TOPIC FOCUS (~70% WEAK / ~30% REINFORCEMENT)"));
   assert.ok(weakPrompt.includes("Electrostatic Potential & Capacitance"));
   assert.ok(weakPrompt.includes("Current Electricity"));
+});
+
+test("reconcileUserAnalytics merges subcollection attempts and rebuilds missing stats and weak topicAnalytics", () => {
+  const attemptDocs = [
+    {
+      id: "att_1",
+      exam: "jee",
+      timestamp: 2000,
+      attempted: 2,
+      correct: 1,
+      durationSec: 120,
+      totalQuestions: 2,
+      accuracy: 50,
+      questions: [
+        { subject: "Physics", topic: "Kinematics", result: "wrong" },
+        { subject: "Physics", topic: "Electrostatics", result: "correct" },
+      ],
+    },
+    {
+      id: "att_2",
+      exam: "jee",
+      timestamp: 1000,
+      attempted: 1,
+      correct: 0,
+      durationSec: 60,
+      totalQuestions: 1,
+      accuracy: 0,
+      questions: [{ subject: "Chemistry", topic: "Thermodynamics", result: "wrong" }],
+    },
+  ];
+
+  const reconciled = reconcileUserAnalytics({}, attemptDocs);
+  assert.equal(reconciled.testHistory.length, 2);
+  assert.equal(reconciled.testHistory[0].id, "att_1");
+  assert.equal(reconciled.stats.jee.testsCompleted, 2);
+  assert.equal(reconciled.stats.jee.totalQuestionsAttempted, 3);
+  assert.equal(reconciled.stats.jee.totalCorrect, 1);
+  assert.equal(reconciled.stats.jee.totalTimeSpentSeconds, 180);
+  const weak = scoreWeakTopics(reconciled.topicAnalytics, { minAttempted: 1, maxAccuracy: 64 });
+  assert.equal(weak.length, 2);
+  assert.ok(weak.some((w) => w.topic === "Kinematics" && w.accuracy === 0));
+  assert.ok(weak.some((w) => w.topic === "Thermodynamics" && w.accuracy === 0));
 });

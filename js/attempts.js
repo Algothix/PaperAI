@@ -11,6 +11,31 @@ import { detectBrowserTimeZone } from "./gamification-config.js";
 import { resolveMistakeDocId, inferAutoMistakeTag } from "./srs.js";
 
 /**
+ * Recursively strip undefined properties and NaN/Infinity numbers so Firestore setDoc never rejects.
+ */
+function sanitizeForFirestore(value) {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      const clean = sanitizeForFirestore(item);
+      return clean === undefined ? null : clean;
+    });
+  }
+  if (typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v === undefined) continue;
+      const clean = sanitizeForFirestore(v);
+      if (clean !== undefined) out[k] = clean;
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
  * Persist a completed test attempt cleanly without exceeding Firestore document limits.
  */
 export async function persistTestAttempt({
@@ -114,44 +139,56 @@ export async function persistTestAttempt({
     }
   });
 
-  // 1. Write detailed attempt to subcollection users/{uid}/attempts/{attemptId}
-  try {
-    await setDoc(attemptRef, {
-      exam: examKey,
-      paper: paper || null,
-      group: group || null,
-      paperType: paperType || "",
-      classStd: classStd || "",
-      difficulty: difficulty || "",
-      mode: mode || "normal",
-      date: dateIso,
-      timestamp: now,
-      durationSec: Math.max(1, Math.round(timeSpentSeconds)),
-      allocatedSec: Math.max(0, Math.round(allocatedTimeSec)),
-      benchmarkSecPerQ,
-      score: result.score,
-      maxMarks: result.maxMarks,
-      negativeMarksLost: result.negativeMarksLost,
-      accuracy: result.accuracy,
-      percentileEst: result.percentileEst,
-      rankEst: result.rankEst,
-      correct: result.correct,
-      incorrect: result.wrong,
-      skipped: result.skipped,
-      attempted: result.attempted,
-      totalQuestions: result.totalQuestions,
-      subjectBreakdown: compactBreakdown,
-      submissionNote: submissionNote || "",
-      questions: attemptQuestions,
-    });
-  } catch (err) {
-    console.error("Failed to write attempt subcollection doc:", err);
+  // 1 & 2. Persist subcollection attempt + read user doc in parallel so updates complete quickly
+  let savedAttempt = false;
+  let savedUserStats = false;
+  let saveError = "";
+  const userRef = doc(db, "users", uid);
+
+  const attemptPayload = sanitizeForFirestore({
+    exam: examKey,
+    paper: paper || null,
+    group: group || null,
+    paperType: paperType || "",
+    classStd: classStd || "",
+    difficulty: difficulty || "",
+    mode: mode || "normal",
+    date: dateIso,
+    timestamp: now,
+    durationSec: Math.max(1, Math.round(Number(timeSpentSeconds) || 0)),
+    allocatedSec: Math.max(0, Math.round(Number(allocatedTimeSec) || 0)),
+    benchmarkSecPerQ,
+    score: Number(result.score) || 0,
+    maxMarks: Number(result.maxMarks) || 0,
+    negativeMarksLost: Number(result.negativeMarksLost) || 0,
+    accuracy: Number(result.accuracy) || 0,
+    percentileEst: result.percentileEst ?? null,
+    rankEst: result.rankEst ?? null,
+    correct: Number(result.correct) || 0,
+    incorrect: Number(result.incorrect ?? result.wrong ?? 0),
+    skipped: Number(result.skipped) || 0,
+    attempted: Number(result.attempted) || 0,
+    totalQuestions: Number(result.totalQuestions) || questions.length,
+    subjectBreakdown: compactBreakdown,
+    submissionNote: submissionNote || "",
+    questions: attemptQuestions,
+  });
+
+  const [attemptWriteRes, userReadRes] = await Promise.allSettled([
+    setDoc(attemptRef, attemptPayload),
+    getDoc(userRef),
+  ]);
+
+  if (attemptWriteRes.status === "fulfilled") {
+    savedAttempt = true;
+  } else {
+    const errMsg = attemptWriteRes.reason?.message || String(attemptWriteRes.reason || "Unknown error");
+    saveError = errMsg;
+    console.error("Failed to write attempt subcollection doc:", attemptWriteRes.reason);
   }
 
-  // 2. Update users/{uid} aggregate stats, topicAnalytics, and capped testHistory
-  const userRef = doc(db, "users", uid);
   try {
-    const snap = await getDoc(userRef);
+    const snap = userReadRes.status === "fulfilled" ? userReadRes.value : await getDoc(userRef);
     const data = snap.exists() ? snap.data() || {} : {};
     const currentStats = data.stats?.[examKey] || {
       testsCompleted: 0,
@@ -163,10 +200,10 @@ export async function persistTestAttempt({
 
     const updatedExamStats = {
       testsCompleted: (Number(currentStats.testsCompleted) || 0) + 1,
-      totalQuestionsAttempted: (Number(currentStats.totalQuestionsAttempted) || 0) + result.attempted,
-      totalCorrect: (Number(currentStats.totalCorrect) || 0) + result.correct,
-      totalTimeSpentSeconds: (Number(currentStats.totalTimeSpentSeconds) || 0) + timeSpentSeconds,
-      totalQuestions: (Number(currentStats.totalQuestions) || 0) + result.totalQuestions,
+      totalQuestionsAttempted: (Number(currentStats.totalQuestionsAttempted) || 0) + (Number(result.attempted) || 0),
+      totalCorrect: (Number(currentStats.totalCorrect) || 0) + (Number(result.correct) || 0),
+      totalTimeSpentSeconds: (Number(currentStats.totalTimeSpentSeconds) || 0) + (Number(timeSpentSeconds) || 0),
+      totalQuestions: (Number(currentStats.totalQuestions) || 0) + (Number(result.totalQuestions) || questions.length),
     };
 
     const existingTopics = { ...(data.topicAnalytics || {}) };
@@ -182,8 +219,10 @@ export async function persistTestAttempt({
         };
       }
       if (aq.result !== "skipped") {
-        existingTopics[topicKey].attempted += 1;
-        if (aq.result === "correct") existingTopics[topicKey].correct += 1;
+        existingTopics[topicKey].attempted = (Number(existingTopics[topicKey].attempted) || 0) + 1;
+        if (aq.result === "correct") {
+          existingTopics[topicKey].correct = (Number(existingTopics[topicKey].correct) || 0) + 1;
+        }
       }
     });
 
@@ -194,18 +233,18 @@ export async function persistTestAttempt({
       exam: examKey,
       timestamp: now,
       date: dateIso,
-      score: result.score,
-      maxMarks: result.maxMarks,
-      negativeMarksLost: result.negativeMarksLost,
-      accuracy: result.accuracy,
-      percentile: result.percentileEst,
-      rankEst: result.rankEst,
-      correct: result.correct,
-      incorrect: result.wrong,
-      skipped: result.skipped,
-      attempted: result.attempted,
-      totalQuestions: result.totalQuestions,
-      timeSpentSeconds,
+      score: Number(result.score) || 0,
+      maxMarks: Number(result.maxMarks) || 0,
+      negativeMarksLost: Number(result.negativeMarksLost) || 0,
+      accuracy: Number(result.accuracy) || 0,
+      percentile: result.percentileEst ?? null,
+      rankEst: result.rankEst ?? null,
+      correct: Number(result.correct) || 0,
+      incorrect: Number(result.incorrect ?? result.wrong ?? 0),
+      skipped: Number(result.skipped) || 0,
+      attempted: Number(result.attempted) || 0,
+      totalQuestions: Number(result.totalQuestions) || questions.length,
+      timeSpentSeconds: Number(timeSpentSeconds) || 0,
       benchmarkSecPerQ,
       difficulty: difficulty || "",
       paperType: paperType || "",
@@ -220,14 +259,16 @@ export async function persistTestAttempt({
 
     await setDoc(
       userRef,
-      {
+      sanitizeForFirestore({
         stats: { [examKey]: updatedExamStats },
         topicAnalytics: existingTopics,
         testHistory: history,
-      },
+      }),
       { merge: true }
     );
+    savedUserStats = true;
   } catch (err) {
+    saveError = saveError || err?.message || String(err);
     console.error("Failed to update user stats/history:", err);
   }
 
@@ -316,5 +357,5 @@ export async function persistTestAttempt({
     console.warn("submit-attempt best-effort call skipped:", err?.message || err);
   }
 
-  return attemptId;
+  return { attemptId, savedAttempt, savedUserStats, saveError };
 }

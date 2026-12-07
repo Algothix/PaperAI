@@ -180,9 +180,11 @@
     onAuth,
     doc,
     getDoc,
+    onSnapshot,
     collection,
     query,
     where,
+    orderBy,
     limit,
     getDocs,
   } from "./js/firebase-init.js";
@@ -204,6 +206,7 @@
     computeOverviewStats,
     buildWeeklyAccuracySeries,
     buildSubjectMastery,
+    reconcileUserAnalytics,
   } from "./js/analytics.js";
   import { animateCountUp, animateRingFill } from "./js/fx.js";
   import { resolveWeeklyXp } from "./js/gamification-config.js";
@@ -835,36 +838,32 @@
     detailModal.classList.remove("hidden");
   }
 
+  let unsubscribeUserProgress = null;
+  let initialTabRendered = false;
+
   async function loadUserProgress(uid) {
+    if (unsubscribeUserProgress) {
+      unsubscribeUserProgress();
+      unsubscribeUserProgress = null;
+    }
+    initialTabRendered = false;
     loadingState.classList.remove("hidden");
     panelOverview.classList.add("hidden");
     panelTopics.classList.add("hidden");
     panelHistory.classList.add("hidden");
 
     try {
-      const [userSnap, gamSnap, prefsSnap, dueSnap] = await Promise.all([
-        getDoc(doc(db, "users", uid)),
+      const [gamSnap, prefsSnap, dueSnap, attemptsSnap] = await Promise.all([
         getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
         getDocs(query(collection(db, "users", uid, "mistakes"), where("resolved", "==", false), limit(30))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "attempts"), orderBy("timestamp", "desc"), limit(30))).catch(() => null),
       ]);
 
-      userDocData = userSnap.exists() ? userSnap.data() || {} : {};
-      const prefsData = prefsSnap && prefsSnap.exists() ? prefsSnap.data() || {} : null;
-      allHistory = Array.isArray(userDocData.testHistory)
-        ? userDocData.testHistory.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      const attemptDocs = attemptsSnap
+        ? attemptsSnap.docs.map((d) => ({ id: d.id, attemptId: d.id, ...d.data() }))
         : [];
-      subjectMasteryList = buildSubjectMastery(userDocData.topicAnalytics || {}, allHistory);
-      populateTopicSubjectFilter();
-
-      // Default exam filter to primary study goal when no explicit ?exam= parameter was given
-      if (!params.get("exam") && prefsData?.onboardingCompleted && Array.isArray(prefsData.goals) && prefsData.goals.length > 0) {
-        const resolved = resolvePersonalisedExams(prefsData, userDocData.stats || null);
-        if (resolved.primaryExamKeys.length === 1) {
-          activeFilter = resolved.primaryExamKeys[0];
-          syncFilterButtons();
-        }
-      }
+      const prefsData = prefsSnap && prefsSnap.exists() ? prefsSnap.data() || {} : null;
 
       const gam = gamSnap && gamSnap.exists() ? gamSnap.data() || {} : {};
       const nowMs = Date.now();
@@ -878,15 +877,54 @@
         quietMode: Boolean(gam.quietMode),
         visible: true,
       });
+
+      const applyUserSnapshot = (userSnap) => {
+        const rawUserData = userSnap && userSnap.exists() ? userSnap.data() || {} : {};
+        const reconciled = reconcileUserAnalytics(rawUserData, attemptDocs);
+        userDocData = { ...rawUserData, ...reconciled };
+        allHistory = reconciled.testHistory;
+        subjectMasteryList = buildSubjectMastery(reconciled.topicAnalytics || {}, allHistory);
+        populateTopicSubjectFilter();
+
+        if (
+          !initialTabRendered &&
+          !params.get("exam") &&
+          prefsData?.onboardingCompleted &&
+          Array.isArray(prefsData.goals) &&
+          prefsData.goals.length > 0
+        ) {
+          const resolved = resolvePersonalisedExams(prefsData, userDocData.stats || null);
+          const primary = resolved.primaryExamKeys[0];
+          if (
+            resolved.primaryExamKeys.length === 1 &&
+            (allHistory.length === 0 || allHistory.some((h) => String(h.exam || "").toLowerCase() === primary))
+          ) {
+            activeFilter = primary;
+            syncFilterButtons();
+          }
+        }
+
+        initialTabRendered = true;
+        loadingState.classList.add("hidden");
+        setActiveTab(activeTab);
+      };
+
+      unsubscribeUserProgress = onSnapshot(
+        doc(db, "users", uid),
+        applyUserSnapshot,
+        (err) => {
+          console.error("Progress listener error:", err);
+          applyUserSnapshot(null);
+        }
+      );
     } catch (err) {
       console.error("Failed to load progress:", err);
       userDocData = {};
       allHistory = [];
       subjectMasteryList = [];
+      loadingState.classList.add("hidden");
+      setActiveTab(activeTab);
     }
-
-    loadingState.classList.add("hidden");
-    setActiveTab(activeTab);
   }
 
   onAuth((user) => {
@@ -904,6 +942,10 @@
       progressWorkspace.classList.remove("hidden");
       loadUserProgress(user.uid);
     } else {
+      if (unsubscribeUserProgress) {
+        unsubscribeUserProgress();
+        unsubscribeUserProgress = null;
+      }
       if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
       if (userProfileNav) {
         userProfileNav.classList.add("hidden");

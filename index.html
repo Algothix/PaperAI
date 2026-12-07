@@ -775,7 +775,7 @@
        AUTH & LIVE DASHBOARD ANALYTICS SCRIPT
        ========================================================= -->
   <script type="module">
-    import { db, signInWithGoogle, signOutUser, onAuth, doc, onSnapshot, collection, query, where, limit, getDocs } from "./js/firebase-init.js";
+    import { db, signInWithGoogle, signOutUser, onAuth, doc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "./js/firebase-init.js";
     import {
       renderAppHeader,
       renderAppFooter,
@@ -787,7 +787,7 @@
       showToast
     } from "./js/ui.js";
     import { renderMascot } from "./js/mascot.js";
-    import { scoreWeakTopics } from "./js/analytics.js";
+    import { scoreWeakTopics, reconcileUserAnalytics } from "./js/analytics.js";
     import {
       FEATURES,
       GAMIFICATION_CONFIG,
@@ -1494,7 +1494,10 @@
         return;
       }
 
-      const recent = testHistory.slice(-3).reverse();
+      const recent = testHistory
+        .slice()
+        .sort((a, b) => (Number(b?.timestamp) || 0) - (Number(a?.timestamp) || 0))
+        .slice(0, 3);
       container.innerHTML = recent
         .map((item) => {
           const examKey = String(item.exam || "jee").toLowerCase();
@@ -1534,25 +1537,24 @@
     function listenToUserData(uid) {
       if (unsubscribeQuotaListener) unsubscribeQuotaListener();
       const userRef = doc(db, "users", uid);
+      let cachedAttemptDocs = [];
+      let fetchedAttemptsFallback = false;
 
-      unsubscribeQuotaListener = onSnapshot(
-        userRef,
-        (snap) => {
+      const renderFromSnapshot = (snap, attemptDocs = []) => {
           const now = Date.now();
           const SIX_HOURS = 6 * 60 * 60 * 1000;
 
           let testCount = 0;
           let firstTestTime = now;
-          let stats = {};
-          let topicAnalytics = {};
-          let testHistory = [];
+          const rawData = snap.exists() ? snap.data() || {} : {};
+          const reconciled = reconcileUserAnalytics(rawData, attemptDocs);
+          const stats = reconciled.stats || {};
+          const topicAnalytics = reconciled.topicAnalytics || {};
+          const testHistory = reconciled.testHistory || [];
 
           if (snap.exists()) {
-            const data = snap.data();
+            const data = rawData;
             firstTestTime = Number(data.firstTestTimestamp) || now;
-            stats = data.stats || {};
-            topicAnalytics = data.topicAnalytics || {};
-            testHistory = Array.isArray(data.testHistory) ? data.testHistory : [];
 
             const pref = String(data.preferredExam || "").toUpperCase();
             const dcLink = document.getElementById("dailyChallengeStartLink");
@@ -1626,7 +1628,7 @@
             subjectTotals[subject].correct += correct;
           });
 
-          const weakTopics = scoreWeakTopics(filteredTopicsMap, { minAttempted: 2, maxAccuracy: 64 });
+          const weakTopics = scoreWeakTopics(filteredTopicsMap, { minAttempted: 1, maxAccuracy: 64 });
 
           const subjectListContainer = document.getElementById("subjectProgressList");
           subjectListContainer.innerHTML = "";
@@ -1662,7 +1664,9 @@
 
           const weakTopicsContainer = document.getElementById("weakTopicsList");
           weakTopicsContainer.innerHTML = "";
-          if (weakTopics.length === 0) {
+          if (Object.keys(filteredTopicsMap).length === 0) {
+            weakTopicsContainer.innerHTML = `<p class="font-label text-xs text-pencil">No topic analytics yet. Complete a practice test to spot weak topics!</p>`;
+          } else if (weakTopics.length === 0) {
             weakTopicsContainer.innerHTML = `<p class="font-label text-xs text-pencil">Great job! No topics currently fall below 65% accuracy.</p>`;
           } else {
             weakTopics.slice(0, 6).forEach((item) => {
@@ -1696,6 +1700,28 @@
               resetTimerText.textContent = `Resets in: ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
             }
           }, 1000);
+      };
+
+      unsubscribeQuotaListener = onSnapshot(
+        userRef,
+        (snap) => {
+          renderFromSnapshot(snap, cachedAttemptDocs);
+          const rawData = snap.exists() ? snap.data() || {} : {};
+          const needsFallback =
+            !fetchedAttemptsFallback &&
+            (!Array.isArray(rawData.testHistory) ||
+              rawData.testHistory.length === 0 ||
+              !rawData.topicAnalytics ||
+              Object.keys(rawData.topicAnalytics).length === 0);
+          if (needsFallback) {
+            fetchedAttemptsFallback = true;
+            getDocs(query(collection(db, "users", uid, "attempts"), orderBy("timestamp", "desc"), limit(20)))
+              .then((aSnap) => {
+                cachedAttemptDocs = aSnap.docs.map((d) => ({ id: d.id, attemptId: d.id, ...d.data() }));
+                if (cachedAttemptDocs.length > 0) renderFromSnapshot(snap, cachedAttemptDocs);
+              })
+              .catch(() => {});
+          }
         },
         (err) => {
           console.error("Firestore Listener Error:", err);

@@ -1331,7 +1331,7 @@
       totalDurationSec: timeSpentSeconds,
     });
 
-    persistTestAttempt({
+    const persistPromise = persistTestAttempt({
       user: currentUser,
       examKey: "neet",
       mode: isDailyChallenge ? "daily" : adaptivePlan ? "weak" : "normal",
@@ -1507,6 +1507,9 @@
             </div>
           </div>
         </div>
+        <div id="saveProgressNotice" class="mb-4 px-3 py-2 border border-gridline bg-paper font-mono text-xs text-pencil">
+          ${currentUser ? "Saving attempt & updating Progress and Weak Topics..." : "Sign in with Google to save attempts to Progress & Analytics."}
+        </div>
         <div id="rewardsBox" class="hidden"></div>
         <div id="timeAnalysisBox"></div>
         <div class="pt-5 mt-5 border-t border-gridline flex flex-wrap items-center gap-3">
@@ -1519,6 +1522,20 @@
     renderTimeAnalysisSection(document.getElementById("timeAnalysisBox"), timeAnalysis, { chartIdPrefix: "neetTimeChart" });
 
     scoreBox.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    if (currentUser) {
+      const saveNoticeEl = document.getElementById("saveProgressNotice");
+      const saveOutcome = await persistPromise;
+      if (saveNoticeEl && saveOutcome) {
+        if (saveOutcome.savedUserStats || saveOutcome.savedAttempt) {
+          saveNoticeEl.className = "mb-4 px-3 py-2 border border-emerald-600/40 bg-emerald-600/10 font-mono text-xs text-emerald-700";
+          saveNoticeEl.textContent = "Saved to Progress, Weak Topics & History.";
+        } else {
+          saveNoticeEl.className = "mb-4 px-3 py-2 border border-examred bg-examred/5 font-mono text-xs text-examred";
+          saveNoticeEl.textContent = `Could not save attempt to cloud: ${saveOutcome.saveError || "Check connection or sign in again."}`;
+        }
+      }
+    }
   }
 
   $("submitTestBtn").addEventListener("click", () => {
