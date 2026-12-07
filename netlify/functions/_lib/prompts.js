@@ -207,8 +207,8 @@ export function buildGenerationPrompt(config, batchSpec) {
     const classLabel = classStd === "both" ? "Both Class 11th & 12th" : `Class ${classStd}`;
     const hasPhysics = activeSubjects.includes("Physics");
     const svgRequirement = hasPhysics
-      ? "1. Physics: Include AT LEAST ONE physics question in this batch with a visual diagram embedded via [SVG: <svg viewBox=\"0 0 400 160\" xmlns=\"http://www.w3.org/2000/svg\">...</svg>]."
-      : "1. Physics: If Physics is present, include clear SVG diagrams where helpful.";
+      ? "1. Physics: Include a compact inline diagram [SVG: <svg viewBox=\"0 0 360 140\" xmlns=\"http://www.w3.org/2000/svg\">...</svg>] ONLY if a visual figure is essential (at most 8 SVG primitives)."
+      : "1. Physics: Keep any SVG diagram compact (under 8 primitives) and include it only if essential.";
 
     return `Create a ${paperLabel}-pattern practice batch (batch ${batchSpec.batchIndex + 1} of ${batchSpec.totalBatches}) for ${classLabel} Students.
 Cover ONLY these subjects and topics, distributing the questions evenly across them:

@@ -14,8 +14,10 @@ import {
 } from "./_lib/bank.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const HANDLER_GEMINI_BUDGET_CUTOFF_MS = 7400;
 
 export const handler = async (event) => {
+  const handlerStartedAt = Date.now();
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
   if (!auth.ok) return auth.response;
 
@@ -36,9 +38,11 @@ export const handler = async (event) => {
   }
 
   const sessionRef = db.collection("sessions").doc(sessionId);
+  const batchRef = sessionRef.collection("batches").doc(String(batchIndex));
   let sessionSnap;
+  let batchSnap;
   try {
-    sessionSnap = await sessionRef.get();
+    [sessionSnap, batchSnap] = await Promise.all([sessionRef.get(), batchRef.get()]);
   } catch (err) {
     console.error("Failed to read session:", err?.message || err);
     return jsonResponse(500, { error: "Failed to load test session." }, corsHeaders);
@@ -57,8 +61,6 @@ export const handler = async (event) => {
     return jsonResponse(410, { error: "Test session expired. Please start a new test." }, corsHeaders);
   }
 
-  const batchRef = sessionRef.collection("batches").doc(String(batchIndex));
-  const batchSnap = await batchRef.get();
   if (!batchSnap.exists) {
     return jsonResponse(404, { error: "Batch has not been generated yet." }, corsHeaders);
   }
@@ -87,6 +89,8 @@ export const handler = async (event) => {
 
   const config = session.config || {};
 
+  const geminiDeadlineMs = Math.max(1500, HANDLER_GEMINI_BUDGET_CUTOFF_MS - (Date.now() - handlerStartedAt));
+
   try {
     const verifyRes = await callGemini(
       buildVerificationPrompt(config, rawQuestions),
@@ -94,9 +98,9 @@ export const handler = async (event) => {
       {
         systemInstruction: getVerifySystemPrompt(config.exam),
         temperature: 0.1,
-        timeoutMs: 7800,
-        maxRetries: 1,
-        deadlineMs: 8200,
+        timeoutMs: geminiDeadlineMs,
+        maxRetries: 0,
+        deadlineMs: geminiDeadlineMs,
       }
     );
 
@@ -136,32 +140,37 @@ export const handler = async (event) => {
       });
     });
 
+    const writeOps = [
+      recordVerificationStats(db, {
+        checked: rawQuestions.length,
+        accepted: accepted.length,
+        rejected: rejectedCount,
+      }),
+      batchRef.set(
+        {
+          status: "verified",
+          verifiedQuestions: accepted,
+          acceptedCount: accepted.length,
+          rejectedCount,
+          totalChecked: rawQuestions.length,
+          verifiedAt: Date.now(),
+        },
+        { merge: true }
+      ),
+    ];
+
     if (accepted.length > 0) {
-      await saveVerifiedQuestions(db, accepted, config);
-      await appendSeenIds(
-        db,
-        uid,
-        accepted.map((q) => q.bankId)
+      writeOps.push(
+        saveVerifiedQuestions(db, accepted, config),
+        appendSeenIds(
+          db,
+          uid,
+          accepted.map((q) => q.bankId)
+        )
       );
     }
 
-    await recordVerificationStats(db, {
-      checked: rawQuestions.length,
-      accepted: accepted.length,
-      rejected: rejectedCount,
-    });
-
-    await batchRef.set(
-      {
-        status: "verified",
-        verifiedQuestions: accepted,
-        acceptedCount: accepted.length,
-        rejectedCount,
-        totalChecked: rawQuestions.length,
-        verifiedAt: Date.now(),
-      },
-      { merge: true }
-    );
+    await Promise.all(writeOps);
 
     return jsonResponse(
       200,

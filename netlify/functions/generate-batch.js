@@ -10,8 +10,10 @@ import {
 } from "./_lib/prompts.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const HANDLER_GEMINI_BUDGET_CUTOFF_MS = 7400;
 
 export const handler = async (event) => {
+  const handlerStartedAt = Date.now();
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
   if (!auth.ok) return auth.response;
 
@@ -32,9 +34,11 @@ export const handler = async (event) => {
   }
 
   const sessionRef = db.collection("sessions").doc(sessionId);
+  const batchRef = sessionRef.collection("batches").doc(String(batchIndex));
   let sessionSnap;
+  let existingBatch;
   try {
-    sessionSnap = await sessionRef.get();
+    [sessionSnap, existingBatch] = await Promise.all([sessionRef.get(), batchRef.get()]);
   } catch (err) {
     console.error("Failed to read session:", err?.message || err);
     return jsonResponse(500, { error: "Failed to load test session." }, corsHeaders);
@@ -60,8 +64,6 @@ export const handler = async (event) => {
   }
 
   // Idempotency guard: prevent re-calling Gemini for an already generated batch
-  const batchRef = sessionRef.collection("batches").doc(String(batchIndex));
-  const existingBatch = await batchRef.get();
   if (existingBatch.exists) {
     const existingData = existingBatch.data();
     if (Array.isArray(existingData?.questions) && existingData.questions.length > 0) {
@@ -94,13 +96,15 @@ export const handler = async (event) => {
     totalBatches: batches.length,
   });
 
+  const geminiDeadlineMs = Math.max(1500, HANDLER_GEMINI_BUDGET_CUTOFF_MS - (Date.now() - handlerStartedAt));
+
   try {
     const parsed = await callGemini(prompt, getResponseSchema(config.exam), {
       systemInstruction: getSystemPrompt(config.exam),
       temperature: getDefaultTemperature(config.exam),
-      timeoutMs: 7800,
-      maxRetries: 1,
-      deadlineMs: 8200,
+      timeoutMs: geminiDeadlineMs,
+      maxRetries: 0,
+      deadlineMs: geminiDeadlineMs,
     });
 
     const rawQuestions = parsed?.questions;

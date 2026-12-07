@@ -169,3 +169,43 @@ test("callGemini stops before exceeding deadlineMs on timeout", async () => {
     else process.env.GEMINI_API_KEY = prevKey;
   }
 });
+
+test("callGemini retries without thinkingConfig if model returns 400 on thinkingConfig", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  let calls = 0;
+  const seenThinkingConfigs = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    calls++;
+    const body = JSON.parse(init.body);
+    seenThinkingConfigs.push(Boolean(body?.generationConfig?.thinkingConfig));
+    if (calls === 1) {
+      return new Response(
+        JSON.stringify({ error: { message: "Unknown name \"thinkingConfig\" at generation_config" } }),
+        { status: 400 }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ questions: [{ ok: true }] }) }] } }],
+      }),
+      { status: 200 }
+    );
+  };
+
+  try {
+    const out = await callGemini("prompt", null, {
+      model: "gemini-2.5-flash",
+      maxRetries: 0,
+      deadlineMs: 5000,
+    });
+    assert.equal(calls, 2);
+    assert.deepEqual(seenThinkingConfigs, [true, false]);
+    assert.deepEqual(out, { questions: [{ ok: true }] });
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
