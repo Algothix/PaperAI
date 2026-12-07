@@ -12,6 +12,40 @@ import {
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
+function persistAndBuildResult(config, rawQuestions, batchIndex, batchRef) {
+  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+    return {
+      statusCode: 502,
+      error: "AI didn't return any questions for this batch. Please try again.",
+    };
+  }
+
+  const questions = normalizeQuestions(config.exam, rawQuestions, config);
+  if (questions.length === 0) {
+    return {
+      statusCode: 502,
+      error: "Generated questions could not be parsed. Please try again.",
+    };
+  }
+
+  return batchRef
+    .set({
+      batchIndex,
+      status: "generated",
+      count: questions.length,
+      questions,
+      createdAt: Date.now(),
+    })
+    .then(() => ({
+      statusCode: 200,
+      data: {
+        batchIndex,
+        count: questions.length,
+        questions,
+      },
+    }));
+}
+
 export default async function generateBatch(req) {
   const event = await requestToEvent(req);
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
@@ -26,6 +60,7 @@ export default async function generateBatch(req) {
     return toWebResponse(jsonResponse(400, { error: "Invalid JSON request body." }, corsHeaders));
   }
 
+  const action = String(body.action || "").trim();
   const sessionId = String(body.sessionId || "").trim();
   const batchIndex = Number(body.batchIndex);
 
@@ -67,22 +102,29 @@ export default async function generateBatch(req) {
   if (existingBatch.exists) {
     const existingData = existingBatch.data();
     if (Array.isArray(existingData?.questions) && existingData.questions.length > 0) {
-      return toWebResponse(
-        jsonResponse(
-          200,
-          {
-            batchIndex,
-            count: existingData.questions.length,
-            questions: existingData.questions,
-            cached: true,
-          },
-          corsHeaders
-        )
-      );
+      const cachedResult = {
+        batchIndex,
+        count: existingData.questions.length,
+        questions: existingData.questions,
+        cached: true,
+      };
+      if (action === "prepare") {
+        return toWebResponse(jsonResponse(200, { cached: true, data: cachedResult }, corsHeaders));
+      }
+      return toWebResponse(jsonResponse(200, cachedResult, corsHeaders));
     }
   }
 
   const config = session.config;
+
+  if (action === "save") {
+    const saved = await persistAndBuildResult(config, body.parsed?.questions, batchIndex, batchRef);
+    if (saved.statusCode >= 400) {
+      return toWebResponse(jsonResponse(saved.statusCode, { error: saved.error }, corsHeaders));
+    }
+    return toWebResponse(jsonResponse(200, saved.data, corsHeaders));
+  }
+
   const budget = await consumeGlobalGeminiBudget(db, { units: 1 });
   if (!budget.allowed) {
     return toWebResponse(
@@ -99,51 +141,38 @@ export default async function generateBatch(req) {
     batchIndex,
     totalBatches: batches.length,
   });
+  const schema = getResponseSchema(config.exam);
+  const systemInstruction = getSystemPrompt(config.exam);
+  const temperature = getDefaultTemperature(config.exam);
+
+  if (action === "prepare") {
+    return toWebResponse(
+      jsonResponse(
+        200,
+        {
+          cached: false,
+          prompt,
+          schema,
+          systemInstruction,
+          temperature,
+        },
+        corsHeaders
+      )
+    );
+  }
 
   return createNdjsonStreamResponse({
     corsHeaders,
     fallbackErrorMessage: "Failed to generate questions. Please try again.",
     run: async () => {
-      const parsed = await callGemini(prompt, getResponseSchema(config.exam), {
-        systemInstruction: getSystemPrompt(config.exam),
-        temperature: getDefaultTemperature(config.exam),
+      const parsed = await callGemini(prompt, schema, {
+        systemInstruction,
+        temperature,
         timeoutMs: 24000,
         maxRetries: 0,
         deadlineMs: 25000,
       });
-
-      const rawQuestions = parsed?.questions;
-      if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
-        return {
-          statusCode: 502,
-          error: "AI didn't return any questions for this batch. Please try again.",
-        };
-      }
-
-      const questions = normalizeQuestions(config.exam, rawQuestions, config);
-      if (questions.length === 0) {
-        return {
-          statusCode: 502,
-          error: "Generated questions could not be parsed. Please try again.",
-        };
-      }
-
-      await batchRef.set({
-        batchIndex,
-        status: "generated",
-        count: questions.length,
-        questions,
-        createdAt: Date.now(),
-      });
-
-      return {
-        statusCode: 200,
-        data: {
-          batchIndex,
-          count: questions.length,
-          questions,
-        },
-      };
+      return persistAndBuildResult(config, parsed?.questions, batchIndex, batchRef);
     },
   });
 }

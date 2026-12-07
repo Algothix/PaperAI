@@ -5,6 +5,7 @@ import { authenticateRequest } from "../netlify/functions/_lib/auth.js";
 import { handler as sessionStartHandler } from "../netlify/functions/session-start.js";
 import generateBatchHandler from "../netlify/functions/generate-batch.js";
 import { createNdjsonStreamResponse } from "../netlify/functions/_lib/stream.js";
+import { handleBatchViaEdge } from "../netlify/edge-functions/_lib/edge-proxy.js";
 import {
   getSystemPrompt,
   getResponseSchema,
@@ -249,6 +250,73 @@ test("callGemini extracts retryAfterSec from RetryInfo and flags limit:0 hardQuo
       (err) => err instanceof GeminiError && err.statusCode === 429 && err.hardQuota === true
     );
     assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test("handleBatchViaEdge orchestrates prepare -> Gemini -> save over NDJSON stream", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  const origFetch = globalThis.fetch;
+  const seenActions = [];
+
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes("/.netlify/functions/generate-batch")) {
+      const body = JSON.parse(init.body);
+      seenActions.push(body.action);
+      if (body.action === "prepare") {
+        return new Response(
+          JSON.stringify({
+            cached: false,
+            prompt: "Generate 15 questions",
+            schema: null,
+            systemInstruction: "Be accurate",
+            temperature: 0.7,
+          }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              "Access-Control-Allow-Origin": "https://paperaitestgenerator.netlify.app",
+            },
+          }
+        );
+      }
+      return new Response(
+        JSON.stringify({ batchIndex: 0, count: 15, questions: body.parsed.questions }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ questions: [{ question: "Q1" }] }) }] } }],
+      }),
+      { status: 200 }
+    );
+  };
+
+  try {
+    const req = new Request("https://paperaitestgenerator.netlify.app/api/generate-batch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tok",
+        Origin: "https://paperaitestgenerator.netlify.app",
+      },
+      body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
+    });
+    const res = await handleBatchViaEdge(req, "/.netlify/functions/generate-batch", "Failed");
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("access-control-allow-origin"), "https://paperaitestgenerator.netlify.app");
+    const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+    const final = lines[lines.length - 1];
+    assert.equal(final.type, "result");
+    assert.equal(final.data.count, 15);
+    assert.deepEqual(seenActions, ["prepare", "save"]);
   } finally {
     globalThis.fetch = origFetch;
     if (prevKey === undefined) delete process.env.GEMINI_API_KEY;

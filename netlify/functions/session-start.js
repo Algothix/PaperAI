@@ -10,7 +10,6 @@ import { EXAM_CONFIG, SYLLABUS } from "../../js/exam-config.js";
 
 const QUOTA_LIMIT = 10;
 const QUOTA_WINDOW_MS = 6 * 60 * 60 * 1000;
-const MAX_BATCH_SIZE = 3;
 const INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
 
 export function sanitizeTopicLabel(raw) {
@@ -112,47 +111,15 @@ export function buildBatchPlan(config, bankQuestions = []) {
 
   const batches = [];
   if (generateCount > 0) {
-    if (generateCount <= MAX_BATCH_SIZE) {
-      const nonZero = {};
-      Object.entries(remaining).forEach(([s, n]) => {
-        if (n > 0) nonZero[s] = n;
-      });
-      batches.push({
-        batchIndex: 0,
-        count: generateCount,
-        subjectCounts: nonZero,
-      });
-    } else {
-      const numBatches = Math.ceil(generateCount / MAX_BATCH_SIZE);
-      const basePerBatch = Math.floor(generateCount / numBatches);
-      const extraBatches = generateCount % numBatches;
-      const subjKeys = Object.keys(remaining);
-
-      for (let i = 0; i < numBatches; i++) {
-        const target = basePerBatch + (i < extraBatches ? 1 : 0);
-        const subjectCounts = {};
-        let assigned = 0;
-        let safety = 0;
-
-        while (assigned < target && safety < 200) {
-          safety++;
-          for (const s of subjKeys) {
-            if (assigned >= target) break;
-            if (remaining[s] > 0) {
-              subjectCounts[s] = (subjectCounts[s] || 0) + 1;
-              remaining[s]--;
-              assigned++;
-            }
-          }
-        }
-
-        batches.push({
-          batchIndex: i,
-          count: assigned,
-          subjectCounts,
-        });
-      }
-    }
+    const nonZero = {};
+    Object.entries(remaining).forEach(([s, n]) => {
+      if (n > 0) nonZero[s] = n;
+    });
+    batches.push({
+      batchIndex: 0,
+      count: generateCount,
+      subjectCounts: nonZero,
+    });
   }
 
   return {

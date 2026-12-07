@@ -1,6 +1,16 @@
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
+function getEnvVar(name) {
+  try {
+    const denoVal = globalThis.Deno?.env?.get?.(name);
+    if (typeof denoVal === "string" && denoVal.length > 0) return denoVal;
+  } catch {
+    // ignore Deno permission/lookup issues
+  }
+  return globalThis.process?.env?.[name] || "";
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -52,12 +62,12 @@ function extractRetryAfterSec(res, parsedBody) {
  * @param {object} opts - { systemInstruction, temperature, model, maxRetries, timeoutMs, deadlineMs }
  */
 export async function callGemini(prompt, schema, opts = {}) {
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const apiKey = String(opts.apiKey || getEnvVar("GEMINI_API_KEY") || "").trim();
   if (!apiKey) {
     throw new GeminiError("Server misconfiguration: GEMINI_API_KEY is not set.", 500);
   }
 
-  const model = (opts.model || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim();
+  const model = String(opts.model || getEnvVar("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL).trim();
   const url = `${GEMINI_ENDPOINT_BASE}/${encodeURIComponent(model)}:generateContent`;
   const maxRetries = typeof opts.maxRetries === "number" ? opts.maxRetries : 2;
   const timeoutMs = typeof opts.timeoutMs === "number" ? opts.timeoutMs : 22000;

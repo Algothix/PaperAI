@@ -16,6 +16,88 @@ import {
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
+async function persistVerifiedResult({ db, uid, config, rawQuestions, verifyRes, batchIndex, batchRef }) {
+  const results = Array.isArray(verifyRes?.results) ? verifyRes.results : [];
+  const byIndex = new Map();
+  for (const r of results) {
+    if (Number.isInteger(r?.index)) {
+      byIndex.set(r.index, r);
+    }
+  }
+
+  const accepted = [];
+  const seenHashes = new Set();
+  let rejectedCount = 0;
+
+  rawQuestions.forEach((q, idx) => {
+    const verdictObj = byIndex.get(idx);
+    const isAccepted =
+      verdictObj &&
+      verdictObj.verdict === "accept" &&
+      answersMatch(q, verdictObj.solvedAnswer);
+
+    if (!isAccepted) {
+      rejectedCount += 1;
+      return;
+    }
+
+    const bankId = hashQuestion(q.question);
+    if (seenHashes.has(bankId)) return;
+    seenHashes.add(bankId);
+
+    accepted.push({
+      ...q,
+      bankId,
+      verified: true,
+      fromBank: false,
+    });
+  });
+
+  const writeOps = [
+    recordVerificationStats(db, {
+      checked: rawQuestions.length,
+      accepted: accepted.length,
+      rejected: rejectedCount,
+    }),
+    batchRef.set(
+      {
+        status: "verified",
+        verifiedQuestions: accepted,
+        acceptedCount: accepted.length,
+        rejectedCount,
+        totalChecked: rawQuestions.length,
+        verifiedAt: Date.now(),
+      },
+      { merge: true }
+    ),
+  ];
+
+  if (accepted.length > 0) {
+    writeOps.push(
+      saveVerifiedQuestions(db, accepted, config),
+      appendSeenIds(
+        db,
+        uid,
+        accepted.map((q) => q.bankId)
+      )
+    );
+  }
+
+  await Promise.all(writeOps);
+
+  return {
+    statusCode: 200,
+    data: {
+      batchIndex,
+      count: accepted.length,
+      questions: accepted,
+      acceptedCount: accepted.length,
+      rejectedCount,
+      totalChecked: rawQuestions.length,
+    },
+  };
+}
+
 export default async function verifyBatch(req) {
   const event = await requestToEvent(req);
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
@@ -30,6 +112,7 @@ export default async function verifyBatch(req) {
     return toWebResponse(jsonResponse(400, { error: "Invalid JSON request body." }, corsHeaders));
   }
 
+  const action = String(body.action || "").trim();
   const sessionId = String(body.sessionId || "").trim();
   const batchIndex = Number(body.batchIndex);
 
@@ -67,21 +150,19 @@ export default async function verifyBatch(req) {
 
   const batchData = batchSnap.data() || {};
   if (batchData.status === "verified" && Array.isArray(batchData.verifiedQuestions)) {
-    return toWebResponse(
-      jsonResponse(
-        200,
-        {
-          batchIndex,
-          count: batchData.verifiedQuestions.length,
-          questions: batchData.verifiedQuestions,
-          acceptedCount: batchData.acceptedCount ?? batchData.verifiedQuestions.length,
-          rejectedCount: batchData.rejectedCount ?? 0,
-          totalChecked: batchData.totalChecked ?? batchData.verifiedQuestions.length,
-          cached: true,
-        },
-        corsHeaders
-      )
-    );
+    const cachedResult = {
+      batchIndex,
+      count: batchData.verifiedQuestions.length,
+      questions: batchData.verifiedQuestions,
+      acceptedCount: batchData.acceptedCount ?? batchData.verifiedQuestions.length,
+      rejectedCount: batchData.rejectedCount ?? 0,
+      totalChecked: batchData.totalChecked ?? batchData.verifiedQuestions.length,
+      cached: true,
+    };
+    if (action === "prepare") {
+      return toWebResponse(jsonResponse(200, { cached: true, data: cachedResult }, corsHeaders));
+    }
+    return toWebResponse(jsonResponse(200, cachedResult, corsHeaders));
   }
 
   const rawQuestions = Array.isArray(batchData.questions) ? batchData.questions : [];
@@ -91,101 +172,60 @@ export default async function verifyBatch(req) {
 
   const config = session.config || {};
 
+  if (action === "save") {
+    const saved = await persistVerifiedResult({
+      db,
+      uid,
+      config,
+      rawQuestions,
+      verifyRes: body.parsed,
+      batchIndex,
+      batchRef,
+    });
+    return toWebResponse(jsonResponse(saved.statusCode, saved.data, corsHeaders));
+  }
+
+  const prompt = buildVerificationPrompt(config, rawQuestions);
+  const systemInstruction = getVerifySystemPrompt(config.exam);
+  const schema = VERIFY_RESPONSE_SCHEMA;
+  const temperature = 0.1;
+
+  if (action === "prepare") {
+    return toWebResponse(
+      jsonResponse(
+        200,
+        {
+          cached: false,
+          prompt,
+          schema,
+          systemInstruction,
+          temperature,
+        },
+        corsHeaders
+      )
+    );
+  }
+
   return createNdjsonStreamResponse({
     corsHeaders,
     fallbackErrorMessage: "Failed to verify questions.",
     run: async () => {
-      const verifyRes = await callGemini(
-        buildVerificationPrompt(config, rawQuestions),
-        VERIFY_RESPONSE_SCHEMA,
-        {
-          systemInstruction: getVerifySystemPrompt(config.exam),
-          temperature: 0.1,
-          timeoutMs: 24000,
-          maxRetries: 0,
-          deadlineMs: 25000,
-        }
-      );
-
-      const results = Array.isArray(verifyRes?.results) ? verifyRes.results : [];
-      const byIndex = new Map();
-      for (const r of results) {
-        if (Number.isInteger(r?.index)) {
-          byIndex.set(r.index, r);
-        }
-      }
-
-      const accepted = [];
-      const seenHashes = new Set();
-      let rejectedCount = 0;
-
-      rawQuestions.forEach((q, idx) => {
-        const verdictObj = byIndex.get(idx);
-        const isAccepted =
-          verdictObj &&
-          verdictObj.verdict === "accept" &&
-          answersMatch(q, verdictObj.solvedAnswer);
-
-        if (!isAccepted) {
-          rejectedCount += 1;
-          return;
-        }
-
-        const bankId = hashQuestion(q.question);
-        if (seenHashes.has(bankId)) return;
-        seenHashes.add(bankId);
-
-        accepted.push({
-          ...q,
-          bankId,
-          verified: true,
-          fromBank: false,
-        });
+      const verifyRes = await callGemini(prompt, schema, {
+        systemInstruction,
+        temperature,
+        timeoutMs: 24000,
+        maxRetries: 0,
+        deadlineMs: 25000,
       });
-
-      const writeOps = [
-        recordVerificationStats(db, {
-          checked: rawQuestions.length,
-          accepted: accepted.length,
-          rejected: rejectedCount,
-        }),
-        batchRef.set(
-          {
-            status: "verified",
-            verifiedQuestions: accepted,
-            acceptedCount: accepted.length,
-            rejectedCount,
-            totalChecked: rawQuestions.length,
-            verifiedAt: Date.now(),
-          },
-          { merge: true }
-        ),
-      ];
-
-      if (accepted.length > 0) {
-        writeOps.push(
-          saveVerifiedQuestions(db, accepted, config),
-          appendSeenIds(
-            db,
-            uid,
-            accepted.map((q) => q.bankId)
-          )
-        );
-      }
-
-      await Promise.all(writeOps);
-
-      return {
-        statusCode: 200,
-        data: {
-          batchIndex,
-          count: accepted.length,
-          questions: accepted,
-          acceptedCount: accepted.length,
-          rejectedCount,
-          totalChecked: rawQuestions.length,
-        },
-      };
+      return persistVerifiedResult({
+        db,
+        uid,
+        config,
+        rawQuestions,
+        verifyRes,
+        batchIndex,
+        batchRef,
+      });
     },
   });
 }
