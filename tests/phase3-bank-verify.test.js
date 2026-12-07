@@ -261,7 +261,7 @@ test("buildBatchPlan subtracts bankQuestions per subject and skips AI batches wh
   };
   assert.deepEqual(computeSubjectTotals(config), { Physics: 5, Chemistry: 5, Maths: 5 });
 
-  // Partial bank pull (5 Physics + 2 Maths = 7 from bank -> 8 left to generate)
+  // Partial bank pull (5 Physics + 2 Maths = 7 from bank -> 8 left to generate in batches of max 3)
   const bankQs = [
     ...Array.from({ length: 5 }, () => ({ subject: "Physics" })),
     ...Array.from({ length: 2 }, () => ({ subject: "Maths" })),
@@ -269,8 +269,15 @@ test("buildBatchPlan subtracts bankQuestions per subject and skips AI batches wh
   const partialPlan = buildBatchPlan(config, bankQs);
   assert.equal(partialPlan.bankCount, 7);
   assert.equal(partialPlan.generateCount, 8);
-  assert.equal(partialPlan.totalBatches, 1);
-  assert.deepEqual(partialPlan.batches[0].subjectCounts, { Chemistry: 5, Maths: 3 });
+  assert.equal(partialPlan.totalBatches, 3);
+  const sumChem = partialPlan.batches.reduce((s, b) => s + (b.subjectCounts.Chemistry || 0), 0);
+  const sumMaths = partialPlan.batches.reduce((s, b) => s + (b.subjectCounts.Maths || 0), 0);
+  assert.equal(sumChem, 5);
+  assert.equal(sumMaths, 3);
+  assert.deepEqual(
+    partialPlan.batches.map((b) => b.count),
+    [3, 3, 2]
+  );
 
   // Full bank pull (15/15 -> 0 AI batches)
   const fullBankQs = [

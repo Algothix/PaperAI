@@ -9,6 +9,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   getDoc,
   setDoc,
@@ -38,7 +39,13 @@ export const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+let firestoreDb;
+try {
+  firestoreDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+} catch {
+  firestoreDb = getFirestore(app);
+}
+export const db = firestoreDb;
 export const provider = new GoogleAuthProvider();
 
 export async function signInWithGoogle() {

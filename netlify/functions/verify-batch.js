@@ -101,9 +101,9 @@ export default async function verifyBatch(req) {
         {
           systemInstruction: getVerifySystemPrompt(config.exam),
           temperature: 0.1,
-          timeoutMs: 48000,
-          maxRetries: 1,
-          deadlineMs: 52000,
+          timeoutMs: 24000,
+          maxRetries: 0,
+          deadlineMs: 25000,
         }
       );
 

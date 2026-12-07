@@ -107,9 +107,9 @@ export default async function generateBatch(req) {
       const parsed = await callGemini(prompt, getResponseSchema(config.exam), {
         systemInstruction: getSystemPrompt(config.exam),
         temperature: getDefaultTemperature(config.exam),
-        timeoutMs: 48000,
-        maxRetries: 1,
-        deadlineMs: 52000,
+        timeoutMs: 24000,
+        maxRetries: 0,
+        deadlineMs: 25000,
       });
 
       const rawQuestions = parsed?.questions;
