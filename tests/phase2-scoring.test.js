@@ -177,3 +177,19 @@ test("Helpers: parseNumericValue and getCorrectLetters handle mixed formats", ()
   assert.deepEqual(getCorrectLetters({ options: ["a", "b", "c", "d"], correctAnswer: "Option A and C" }), ["A", "C"]);
   assert.equal(EXAM_CONFIG.jee.patterns.main.marking.NUMERICAL.wrong, -1);
 });
+
+test("scoreTest exposes both wrong and incorrect counts on subjectBreakdown and topicStats", () => {
+  const res = scoreTest(
+    "jee",
+    [
+      { subject: "Physics", topic: "Kinematics", type: "MCQ_SINGLE", correctAnswer: "A" },
+      { subject: "Physics", topic: "Kinematics", type: "MCQ_SINGLE", correctAnswer: "B" },
+    ],
+    { 0: "B" },
+    { paper: "main" }
+  );
+  assert.equal(res.subjectBreakdown.Physics.wrong, 1);
+  assert.equal(res.subjectBreakdown.Physics.incorrect, 1);
+  assert.equal(res.topicStats.Kinematics.wrong, 1);
+  assert.equal(res.topicStats.Kinematics.incorrect, 1);
+});

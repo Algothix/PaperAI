@@ -103,12 +103,12 @@ export async function persistTestAttempt({
   Object.entries(result.subjectBreakdown || {}).forEach(([subj, s]) => {
     if (s.total > 0) {
       compactBreakdown[subj] = {
-        total: s.total,
-        attempted: s.attempted,
-        correct: s.correct,
-        incorrect: s.wrong,
-        marks: s.marks,
-        maxMarks: s.maxMarks,
+        total: Number(s.total) || 0,
+        attempted: Number(s.attempted) || 0,
+        correct: Number(s.correct) || 0,
+        incorrect: Number(s.incorrect ?? s.wrong ?? 0),
+        marks: Number(s.marks) || 0,
+        maxMarks: Number(s.maxMarks) || 0,
         ...(result.subjectPercentiles?.[subj] != null ? { estimatedPercentile: result.subjectPercentiles[subj] } : {}),
       };
     }

@@ -252,6 +252,7 @@ export function scoreTest(examKey, questions = [], answers = {}, opts = {}) {
         total: 0,
         attempted: 0,
         correct: 0,
+        wrong: 0,
         incorrect: 0,
         skipped: 0,
         marks: 0,
@@ -271,11 +272,14 @@ export function scoreTest(examKey, questions = [], answers = {}, opts = {}) {
     } else {
       sb.attempted++;
       if (outcome.result === "correct") sb.correct++;
-      else sb.incorrect++;
+      else {
+        sb.wrong++;
+        sb.incorrect++;
+      }
     }
 
     if (!topicStats[topic]) {
-      topicStats[topic] = { subject, total: 0, attempted: 0, correct: 0, incorrect: 0, skipped: 0 };
+      topicStats[topic] = { subject, total: 0, attempted: 0, correct: 0, wrong: 0, incorrect: 0, skipped: 0 };
     }
     const ts = topicStats[topic];
     ts.total++;
@@ -284,7 +288,10 @@ export function scoreTest(examKey, questions = [], answers = {}, opts = {}) {
     } else {
       ts.attempted++;
       if (outcome.result === "correct") ts.correct++;
-      else ts.incorrect++;
+      else {
+        ts.wrong++;
+        ts.incorrect++;
+      }
     }
 
     perQuestion.push({
