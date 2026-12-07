@@ -49,16 +49,11 @@ export async function callGemini(prompt, schema, opts = {}) {
     },
   };
 
-  if (opts.disableThinking !== false && /gemini-(?:2\.5|3)/i.test(model)) {
-    payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
-  }
-
   if (opts.systemInstruction) {
     payload.systemInstruction = { parts: [{ text: opts.systemInstruction }] };
   }
 
   let lastError = null;
-  let thinkingRetried = false;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const remainingMs = deadlineMs ? deadlineMs - (Date.now() - startedAt) : timeoutMs;
@@ -128,18 +123,6 @@ export async function callGemini(prompt, schema, opts = {}) {
 
       if (!res.ok) {
         const msg = parsedBody?.error?.message || `AI generation failed (HTTP ${res.status}).`;
-        if (
-          res.status === 400 &&
-          !thinkingRetried &&
-          payload.generationConfig.thinkingConfig &&
-          /thinking/i.test(msg) &&
-          (!deadlineMs || deadlineMs - (Date.now() - startedAt) > 1200)
-        ) {
-          thinkingRetried = true;
-          delete payload.generationConfig.thinkingConfig;
-          attempt -= 1;
-          continue;
-        }
         throw new GeminiError(msg, res.status >= 400 && res.status < 500 ? res.status : 502);
       }
 

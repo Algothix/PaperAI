@@ -44,6 +44,50 @@ export async function apiRequest(path, { method = "POST", body = null, signal = 
       signal,
     });
 
+    const contentType = res.headers?.get?.("content-type") || "";
+    if (contentType.includes("application/x-ndjson")) {
+      let finalMsg = null;
+      const processLine = (line) => {
+        const trimmed = String(line || "").trim();
+        if (!trimmed) return;
+        try {
+          const msg = JSON.parse(trimmed);
+          if (msg?.type === "result" || msg?.type === "error") {
+            finalMsg = msg;
+          }
+        } catch {
+          // ignore malformed heartbeat line
+        }
+      };
+
+      if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) processLine(line);
+        }
+        buffer += decoder.decode();
+        if (buffer) processLine(buffer);
+      } else {
+        const fullText = await res.text();
+        for (const line of fullText.split("\n")) processLine(line);
+      }
+
+      if (!finalMsg) {
+        throw new ApiError("AI server stream closed before finishing. Retrying usually resolves this.", 504);
+      }
+      if (finalMsg.type === "error") {
+        throw new ApiError(finalMsg.error || "Request failed.", finalMsg.status || 500, finalMsg);
+      }
+      return { res, data: finalMsg.data };
+    }
+
     let data = null;
     try {
       data = await res.json();

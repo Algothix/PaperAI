@@ -1,6 +1,7 @@
 import { authenticateRequest, jsonResponse } from "./_lib/auth.js";
-import { callGemini, GeminiError } from "./_lib/gemini.js";
+import { callGemini } from "./_lib/gemini.js";
 import { consumeGlobalGeminiBudget } from "./_lib/quotas.js";
+import { createNdjsonStreamResponse, requestToEvent, toWebResponse } from "./_lib/stream.js";
 import {
   getSystemPrompt,
   getResponseSchema,
@@ -10,12 +11,11 @@ import {
 } from "./_lib/prompts.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const HANDLER_GEMINI_BUDGET_CUTOFF_MS = 7400;
 
-export const handler = async (event) => {
-  const handlerStartedAt = Date.now();
+export default async function generateBatch(req) {
+  const event = await requestToEvent(req);
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
-  if (!auth.ok) return auth.response;
+  if (!auth.ok) return toWebResponse(auth.response);
 
   const { uid, db, corsHeaders } = auth;
 
@@ -23,14 +23,14 @@ export const handler = async (event) => {
   try {
     body = JSON.parse(event.body || "{}");
   } catch {
-    return jsonResponse(400, { error: "Invalid JSON request body." }, corsHeaders);
+    return toWebResponse(jsonResponse(400, { error: "Invalid JSON request body." }, corsHeaders));
   }
 
   const sessionId = String(body.sessionId || "").trim();
   const batchIndex = Number(body.batchIndex);
 
   if (!sessionId || !Number.isInteger(batchIndex) || batchIndex < 0) {
-    return jsonResponse(400, { error: "Valid sessionId and batchIndex are required." }, corsHeaders);
+    return toWebResponse(jsonResponse(400, { error: "Valid sessionId and batchIndex are required." }, corsHeaders));
   }
 
   const sessionRef = db.collection("sessions").doc(sessionId);
@@ -41,41 +41,43 @@ export const handler = async (event) => {
     [sessionSnap, existingBatch] = await Promise.all([sessionRef.get(), batchRef.get()]);
   } catch (err) {
     console.error("Failed to read session:", err?.message || err);
-    return jsonResponse(500, { error: "Failed to load test session." }, corsHeaders);
+    return toWebResponse(jsonResponse(500, { error: "Failed to load test session." }, corsHeaders));
   }
 
   if (!sessionSnap.exists) {
-    return jsonResponse(404, { error: "Test session not found." }, corsHeaders);
+    return toWebResponse(jsonResponse(404, { error: "Test session not found." }, corsHeaders));
   }
 
   const session = sessionSnap.data();
   if (session.uid !== uid) {
-    return jsonResponse(403, { error: "You do not have access to this test session." }, corsHeaders);
+    return toWebResponse(jsonResponse(403, { error: "You do not have access to this test session." }, corsHeaders));
   }
 
   if (Date.now() - (Number(session.createdAt) || 0) > SESSION_TTL_MS) {
-    return jsonResponse(410, { error: "Test session expired. Please start a new test." }, corsHeaders);
+    return toWebResponse(jsonResponse(410, { error: "Test session expired. Please start a new test." }, corsHeaders));
   }
 
   const batches = session.plan?.batches || [];
   const batchSpec = batches[batchIndex];
   if (!batchSpec) {
-    return jsonResponse(400, { error: "Invalid batch index for this session." }, corsHeaders);
+    return toWebResponse(jsonResponse(400, { error: "Invalid batch index for this session." }, corsHeaders));
   }
 
   // Idempotency guard: prevent re-calling Gemini for an already generated batch
   if (existingBatch.exists) {
     const existingData = existingBatch.data();
     if (Array.isArray(existingData?.questions) && existingData.questions.length > 0) {
-      return jsonResponse(
-        200,
-        {
-          batchIndex,
-          count: existingData.questions.length,
-          questions: existingData.questions,
-          cached: true,
-        },
-        corsHeaders
+      return toWebResponse(
+        jsonResponse(
+          200,
+          {
+            batchIndex,
+            count: existingData.questions.length,
+            questions: existingData.questions,
+            cached: true,
+          },
+          corsHeaders
+        )
       );
     }
   }
@@ -83,10 +85,12 @@ export const handler = async (event) => {
   const config = session.config;
   const budget = await consumeGlobalGeminiBudget(db, { units: 1 });
   if (!budget.allowed) {
-    return jsonResponse(
-      503,
-      { error: "Daily free-tier AI generation capacity reached. Please try again tomorrow or review due cards in Mistake Notebook." },
-      corsHeaders
+    return toWebResponse(
+      jsonResponse(
+        503,
+        { error: "Daily free-tier AI generation capacity reached. Please try again tomorrow or review due cards in Mistake Notebook." },
+        corsHeaders
+      )
     );
   }
 
@@ -96,64 +100,50 @@ export const handler = async (event) => {
     totalBatches: batches.length,
   });
 
-  const geminiDeadlineMs = HANDLER_GEMINI_BUDGET_CUTOFF_MS - (Date.now() - handlerStartedAt);
-  if (geminiDeadlineMs < 1500) {
-    return jsonResponse(
-      503,
-      { error: "Server is warming up. Please retry this batch." },
-      corsHeaders
-    );
-  }
+  return createNdjsonStreamResponse({
+    corsHeaders,
+    fallbackErrorMessage: "Failed to generate questions. Please try again.",
+    run: async () => {
+      const parsed = await callGemini(prompt, getResponseSchema(config.exam), {
+        systemInstruction: getSystemPrompt(config.exam),
+        temperature: getDefaultTemperature(config.exam),
+        timeoutMs: 48000,
+        maxRetries: 1,
+        deadlineMs: 52000,
+      });
 
-  try {
-    const parsed = await callGemini(prompt, getResponseSchema(config.exam), {
-      systemInstruction: getSystemPrompt(config.exam),
-      temperature: getDefaultTemperature(config.exam),
-      timeoutMs: geminiDeadlineMs,
-      maxRetries: 0,
-      deadlineMs: geminiDeadlineMs,
-    });
+      const rawQuestions = parsed?.questions;
+      if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+        return {
+          statusCode: 502,
+          error: "AI didn't return any questions for this batch. Please try again.",
+        };
+      }
 
-    const rawQuestions = parsed?.questions;
-    if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
-      return jsonResponse(
-        502,
-        { error: "AI didn't return any questions for this batch. Please try again." },
-        corsHeaders
-      );
-    }
+      const questions = normalizeQuestions(config.exam, rawQuestions, config);
+      if (questions.length === 0) {
+        return {
+          statusCode: 502,
+          error: "Generated questions could not be parsed. Please try again.",
+        };
+      }
 
-    const questions = normalizeQuestions(config.exam, rawQuestions, config);
-    if (questions.length === 0) {
-      return jsonResponse(
-        502,
-        { error: "Generated questions could not be parsed. Please try again." },
-        corsHeaders
-      );
-    }
-
-    await batchRef.set({
-      batchIndex,
-      status: "generated",
-      count: questions.length,
-      questions,
-      createdAt: Date.now(),
-    });
-
-    return jsonResponse(
-      200,
-      {
+      await batchRef.set({
         batchIndex,
+        status: "generated",
         count: questions.length,
         questions,
-      },
-      corsHeaders
-    );
-  } catch (err) {
-    if (err instanceof GeminiError) {
-      return jsonResponse(err.statusCode, { error: err.message }, corsHeaders);
-    }
-    console.error("Batch generation failed:", err?.message || err);
-    return jsonResponse(500, { error: "Failed to generate questions. Please try again." }, corsHeaders);
-  }
-};
+        createdAt: Date.now(),
+      });
+
+      return {
+        statusCode: 200,
+        data: {
+          batchIndex,
+          count: questions.length,
+          questions,
+        },
+      };
+    },
+  });
+}

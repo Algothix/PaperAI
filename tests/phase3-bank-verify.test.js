@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { handler as verifyBatchHandler } from "../netlify/functions/verify-batch.js";
+import verifyBatchHandler from "../netlify/functions/verify-batch.js";
 import { buildBatchPlan, computeSubjectTotals } from "../netlify/functions/session-start.js";
 import {
   VERIFY_RESPONSE_SCHEMA,
@@ -116,19 +116,23 @@ function createMockDb(initial = {}) {
 
 test("verify-batch rejects unauthenticated calls with 401 and bad origin with 403", async () => {
   process.env.ALLOWED_ORIGIN = "https://paperaitestgenerator.netlify.app";
-  const r401 = await verifyBatchHandler({
-    httpMethod: "POST",
-    headers: { origin: "https://paperaitestgenerator.netlify.app" },
-    body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
-  });
-  assert.equal(r401.statusCode, 401);
+  const r401 = await verifyBatchHandler(
+    new Request("https://paperaitestgenerator.netlify.app/api/verify-batch", {
+      method: "POST",
+      headers: { origin: "https://paperaitestgenerator.netlify.app" },
+      body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
+    })
+  );
+  assert.equal(r401.status, 401);
 
-  const r403 = await verifyBatchHandler({
-    httpMethod: "POST",
-    headers: { origin: "https://attacker.example.com" },
-    body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
-  });
-  assert.equal(r403.statusCode, 403);
+  const r403 = await verifyBatchHandler(
+    new Request("https://paperaitestgenerator.netlify.app/api/verify-batch", {
+      method: "POST",
+      headers: { origin: "https://attacker.example.com" },
+      body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
+    })
+  );
+  assert.equal(r403.status, 403);
 });
 
 test("answersMatch handles MCQ_SINGLE, MCQ_MULTIPLE (reordered), and NUMERICAL tolerance", () => {
@@ -257,7 +261,7 @@ test("buildBatchPlan subtracts bankQuestions per subject and skips AI batches wh
   };
   assert.deepEqual(computeSubjectTotals(config), { Physics: 5, Chemistry: 5, Maths: 5 });
 
-  // Partial bank pull (5 Physics + 2 Maths = 7 from bank -> 8 left to generate in batches of max 4)
+  // Partial bank pull (5 Physics + 2 Maths = 7 from bank -> 8 left to generate)
   const bankQs = [
     ...Array.from({ length: 5 }, () => ({ subject: "Physics" })),
     ...Array.from({ length: 2 }, () => ({ subject: "Maths" })),
@@ -265,9 +269,8 @@ test("buildBatchPlan subtracts bankQuestions per subject and skips AI batches wh
   const partialPlan = buildBatchPlan(config, bankQs);
   assert.equal(partialPlan.bankCount, 7);
   assert.equal(partialPlan.generateCount, 8);
-  assert.equal(partialPlan.totalBatches, 2);
-  assert.deepEqual(partialPlan.batches[0].subjectCounts, { Chemistry: 2, Maths: 2 });
-  assert.deepEqual(partialPlan.batches[1].subjectCounts, { Chemistry: 3, Maths: 1 });
+  assert.equal(partialPlan.totalBatches, 1);
+  assert.deepEqual(partialPlan.batches[0].subjectCounts, { Chemistry: 5, Maths: 3 });
 
   // Full bank pull (15/15 -> 0 AI batches)
   const fullBankQs = [

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import { authenticateRequest } from "../netlify/functions/_lib/auth.js";
 import { handler as sessionStartHandler } from "../netlify/functions/session-start.js";
-import { handler as generateBatchHandler } from "../netlify/functions/generate-batch.js";
+import generateBatchHandler from "../netlify/functions/generate-batch.js";
+import { createNdjsonStreamResponse } from "../netlify/functions/_lib/stream.js";
 import {
   getSystemPrompt,
   getResponseSchema,
@@ -52,9 +53,11 @@ test("authenticateRequest handles OPTIONS preflight with 204", async () => {
 test("session-start and generate-batch reject unauthenticated requests with 401", async () => {
   process.env.ALLOWED_ORIGIN = "http://localhost:8888";
   const r1 = await sessionStartHandler({ httpMethod: "POST", headers: {}, body: "{}" });
-  const r2 = await generateBatchHandler({ httpMethod: "POST", headers: {}, body: "{}" });
+  const r2 = await generateBatchHandler(
+    new Request("http://localhost:8888/api/generate-batch", { method: "POST", body: "{}" })
+  );
   assert.equal(r1.statusCode, 401);
-  assert.equal(r2.statusCode, 401);
+  assert.equal(r2.status, 401);
 });
 
 test("prompts builders and normalizers work for jee, neet, mhtcet", () => {
@@ -170,44 +173,41 @@ test("callGemini stops before exceeding deadlineMs on timeout", async () => {
   }
 });
 
-test("callGemini retries without thinkingConfig if model returns 400 on thinkingConfig", async () => {
-  const prevKey = process.env.GEMINI_API_KEY;
-  process.env.GEMINI_API_KEY = "test-key";
-  let calls = 0;
-  const seenThinkingConfigs = [];
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async (_url, init) => {
-    calls++;
-    const body = JSON.parse(init.body);
-    seenThinkingConfigs.push(Boolean(body?.generationConfig?.thinkingConfig));
-    if (calls === 1) {
-      return new Response(
-        JSON.stringify({ error: { message: "Unknown name \"thinkingConfig\" at generation_config" } }),
-        { status: 400 }
-      );
-    }
-    return new Response(
-      JSON.stringify({
-        candidates: [{ content: { parts: [{ text: JSON.stringify({ questions: [{ ok: true }] }) }] } }],
-      }),
-      { status: 200 }
-    );
-  };
+test("createNdjsonStreamResponse emits started, ping keepalives, and final result or error", async () => {
+  const res = createNdjsonStreamResponse({
+    corsHeaders: { "Access-Control-Allow-Origin": "https://paperaitestgenerator.netlify.app" },
+    heartbeatMs: 30,
+    run: async () => {
+      await new Promise((r) => setTimeout(r, 80));
+      return { statusCode: 200, data: { batchIndex: 0, count: 1, questions: [{ q: 1 }] } };
+    },
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") || "", /application\/x-ndjson/);
+  const lines = (await res.text())
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  assert.equal(lines[0].type, "started");
+  assert.ok(lines.some((l) => l.type === "ping"));
+  const last = lines[lines.length - 1];
+  assert.equal(last.type, "result");
+  assert.deepEqual(last.data, { batchIndex: 0, count: 1, questions: [{ q: 1 }] });
 
-  try {
-    const out = await callGemini("prompt", null, {
-      model: "gemini-2.5-flash",
-      maxRetries: 0,
-      deadlineMs: 5000,
-    });
-    assert.equal(calls, 2);
-    assert.deepEqual(seenThinkingConfigs, [true, false]);
-    assert.deepEqual(out, { questions: [{ ok: true }] });
-  } finally {
-    globalThis.fetch = origFetch;
-    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = prevKey;
-  }
+  const errRes = createNdjsonStreamResponse({
+    heartbeatMs: 50,
+    run: async () => {
+      throw new GeminiError("Rate limited", 429);
+    },
+  });
+  const errLines = (await errRes.text())
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  const errLast = errLines[errLines.length - 1];
+  assert.equal(errLast.type, "error");
+  assert.equal(errLast.status, 429);
+  assert.equal(errLast.error, "Rate limited");
 });
 
 test("callGemini aborts slow body reads (res.text) inside deadlineMs", async () => {
