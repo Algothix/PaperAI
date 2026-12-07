@@ -173,6 +173,7 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
   };
   const isTransientBatchErr = (err, allowRateLimit = true) => {
     if (isStaticPreviewHost()) return false;
+    if (err?.data?.hardQuota) return false;
     const status = Number(err?.status);
     if (status === 429) return allowRateLimit;
     if (status === 502 || status === 503 || status === 504) return true;
@@ -194,7 +195,12 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
         lastErr = err;
         if (attempt >= maxAttempts || !isTransientBatchErr(err, allowRateLimit)) throw err;
         const rateLimited = isRateLimitErr(err);
-        const waitMs = rateLimited ? Math.min(10000, 3500 * attempt) : 1000 * attempt;
+        const hintSec = Number(err?.data?.retryAfterSec);
+        const waitMs = rateLimited
+          ? Number.isFinite(hintSec) && hintSec > 0
+            ? Math.min(45000, Math.max(5000, (Math.ceil(hintSec) + 1) * 1000))
+            : Math.min(25000, 6000 * attempt)
+          : 1200 * attempt;
         report(
           stepIndex,
           rateLimited ? `PAUSED (${Math.ceil(waitMs / 1000)}s)…` : `RETRYING ${batchLabel}…`,
@@ -209,7 +215,7 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
   };
 
   for (let i = 0; i < batches.length; i++) {
-    if (i > 0) await sleepMs(450);
+    if (i > 0) await sleepMs(1500);
     const bIdx = batches[i].batchIndex;
     report(
       1,
@@ -230,6 +236,8 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
 
     const candidates = Array.isArray(batchRes.questions) ? norm(batchRes.questions) : [];
     if (candidates.length === 0) continue;
+
+    await sleepMs(1200);
 
     const verifiedSoFar = allQuestions.filter((q) => q.verified).length;
     report(

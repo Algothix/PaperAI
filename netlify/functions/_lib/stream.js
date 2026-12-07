@@ -81,6 +81,8 @@ export function createNdjsonStreamResponse({
             type: "error",
             status: err.statusCode,
             error: err.message,
+            ...(err.retryAfterSec ? { retryAfterSec: err.retryAfterSec } : {}),
+            ...(err.hardQuota ? { hardQuota: true } : {}),
           });
         } else {
           console.error("Streaming function error:", err?.message || err);

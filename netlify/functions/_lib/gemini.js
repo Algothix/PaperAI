@@ -14,11 +14,35 @@ function stripMarkdownFences(text) {
 }
 
 export class GeminiError extends Error {
-  constructor(message, statusCode = 500) {
+  constructor(message, statusCode = 500, { retryAfterSec = null, hardQuota = false } = {}) {
     super(message);
     this.name = "GeminiError";
     this.statusCode = statusCode;
+    if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
+      this.retryAfterSec = Math.ceil(retryAfterSec);
+    }
+    this.hardQuota = Boolean(hardQuota);
   }
+}
+
+function extractRetryAfterSec(res, parsedBody) {
+  const headerVal = Number(res?.headers?.get?.("retry-after"));
+  if (Number.isFinite(headerVal) && headerVal > 0) return headerVal;
+
+  const details = Array.isArray(parsedBody?.error?.details) ? parsedBody.error.details : [];
+  for (const d of details) {
+    const rawDelay = d?.retryDelay || d?.retry_delay;
+    if (typeof rawDelay === "string") {
+      const m = rawDelay.match(/(\d+(?:\.\d+)?)\s*s/i);
+      if (m) return Number(m[1]);
+    }
+  }
+
+  const msg = String(parsedBody?.error?.message || "");
+  const msgMatch = msg.match(/retry\s+(?:in|after)\s+(\d+(?:\.\d+)?)\s*s/i);
+  if (msgMatch) return Number(msgMatch[1]);
+
+  return null;
 }
 
 /**
@@ -94,18 +118,32 @@ export async function callGemini(prompt, schema, opts = {}) {
 
       if (res.status === 429 || res.status === 503) {
         const serverMsg = parsedBody?.error?.message || "";
+        const parsedRetrySec = extractRetryAfterSec(res, parsedBody);
+        const hardQuota =
+          res.status === 429 &&
+          (/\blimit:\s*0\b/i.test(serverMsg) || /RequestsPerDay|per_day/i.test(serverMsg));
+
         const retryErr = new GeminiError(
           res.status === 429
-            ? "The AI service is temporarily busy (rate limit reached). Please wait a moment and try again."
+            ? hardQuota
+              ? "Daily or project quota exhausted for the configured Gemini model. Please check Google AI Studio quota or try again later."
+              : "The AI service is temporarily busy (rate limit reached). Please wait a moment and try again."
             : serverMsg || "The AI service is temporarily unavailable. Please try again shortly.",
-          res.status
+          res.status,
+          { retryAfterSec: parsedRetrySec, hardQuota }
         );
 
-        if (attempt < maxRetries) {
-          const retryAfterSec = Number(res.headers.get("retry-after"));
-          const baseDelay = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-            ? Math.min(retryAfterSec * 1000, 4000)
-            : 800 * Math.pow(2, attempt);
+        if (hardQuota) {
+          throw retryErr;
+        }
+
+        // Only wait-and-retry 429s inside this call when the asked wait fits briefly (<= 4s);
+        // longer RPM cooldowns are returned cleanly with retryAfterSec so the client waits before a fresh call.
+        if (attempt < maxRetries && !(res.status === 429 && parsedRetrySec && parsedRetrySec > 4)) {
+          const baseDelay =
+            Number.isFinite(parsedRetrySec) && parsedRetrySec > 0
+              ? Math.min(parsedRetrySec * 1000, 4000)
+              : 800 * Math.pow(2, attempt);
           const jitter = Math.floor(Math.random() * 250);
           const delayMs = baseDelay + jitter;
           if (deadlineMs) {
@@ -143,10 +181,7 @@ export async function callGemini(prompt, schema, opts = {}) {
       }
     } catch (err) {
       if (err instanceof GeminiError) {
-        lastError = err;
-        if (err.statusCode !== 429 && err.statusCode !== 503) {
-          throw err;
-        }
+        throw err;
       } else if (err?.name === "AbortError") {
         lastError = new GeminiError("AI request timed out. Please retry.", 504);
         if (deadlineMs && deadlineMs - (Date.now() - startedAt) < 2000) {

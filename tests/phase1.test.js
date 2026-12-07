@@ -197,7 +197,7 @@ test("createNdjsonStreamResponse emits started, ping keepalives, and final resul
   const errRes = createNdjsonStreamResponse({
     heartbeatMs: 50,
     run: async () => {
-      throw new GeminiError("Rate limited", 429);
+      throw new GeminiError("Rate limited", 429, { retryAfterSec: 22 });
     },
   });
   const errLines = (await errRes.text())
@@ -208,6 +208,52 @@ test("createNdjsonStreamResponse emits started, ping keepalives, and final resul
   assert.equal(errLast.type, "error");
   assert.equal(errLast.status, 429);
   assert.equal(errLast.error, "Rate limited");
+  assert.equal(errLast.retryAfterSec, 22);
+});
+
+test("callGemini extracts retryAfterSec from RetryInfo and flags limit:0 hardQuota", async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "test-key";
+  const origFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    if (calls === 1) {
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: "Quota exceeded for RequestsPerMinute. Please retry in 18.4s.",
+            details: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "18.4s" }],
+          },
+        }),
+        { status: 429 }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        error: { message: "Quota exceeded for metric RequestsPerDay, limit: 0." },
+      }),
+      { status: 429 }
+    );
+  };
+
+  try {
+    await assert.rejects(
+      () => callGemini("p1", null, { maxRetries: 2 }),
+      (err) => err instanceof GeminiError && err.statusCode === 429 && err.retryAfterSec === 19 && !err.hardQuota
+    );
+    assert.equal(calls, 1);
+
+    await assert.rejects(
+      () => callGemini("p2", null, { maxRetries: 2 }),
+      (err) => err instanceof GeminiError && err.statusCode === 429 && err.hardQuota === true
+    );
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
 });
 
 test("callGemini aborts slow body reads (res.text) inside deadlineMs", async () => {
