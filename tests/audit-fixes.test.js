@@ -215,5 +215,12 @@ test("BUG-01, SEC-03, UI-01, INF-02..03: wall-clock timer tracks sleep accuratel
         `${htmlFile} calls escapeHtml without importing it from ./js/ui.js`
       );
     }
+    if (/\bOPTION_LETTERS\b/.test(html)) {
+      assert.match(
+        html,
+        /\bconst\s+OPTION_LETTERS\s*=/,
+        `${htmlFile} references OPTION_LETTERS without defining it`
+      );
+    }
   }
 });

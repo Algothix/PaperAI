@@ -41,7 +41,7 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 let firestoreDb;
 try {
-  firestoreDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+  firestoreDb = initializeFirestore(app, { experimentalForceLongPolling: true });
 } catch {
   firestoreDb = getFirestore(app);
 }
