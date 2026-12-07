@@ -142,7 +142,13 @@ export function sanitizeSmiles(smiles) {
 
 export function formatMathText(str) {
   if (!str) return "";
-  let formatted = String(str).trim();
+  // Repair LaTeX commands corrupted by single-backslash JSON escape sequences (\t -> tab, \f -> formfeed, etc.)
+  let formatted = String(str)
+    .replace(/\t(?=(?:ext|extbf|extit|extrm|imes|o|heta|au|an|riangle|op)\b)/g, "\\t")
+    .replace(/\f(?=(?:rac|orall|lat)\b)/g, "\\f")
+    .replace(/\r(?=(?:ight|ho|angle)\b)/g, "\\r")
+    .replace(/\x08(?=(?:eta|ar|inom|ig|ullet)\b)/g, "\\b")
+    .trim();
 
   const placeholders = [];
   const pushPH = (html) => {
@@ -284,7 +290,7 @@ export function renderSmilesInContainer(container) {
         SmilesEngine.parse(
           rawSmiles,
           (tree) => {
-            drawer.draw(tree, canvas, "paper", false);
+            drawer.draw(tree, canvas, "light", false);
             canvas.dataset.rendered = "true";
             drawn = true;
           },

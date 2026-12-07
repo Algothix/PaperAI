@@ -31,6 +31,10 @@ test("SEC-01: sanitizeSvgMarkup and formatMathText block XSS payloads while keep
   assert.ok(!safeHtml.includes("<script") && !safeHtml.includes("onclick") && !safeHtml.includes("<img src=x"));
   assert.ok(safeHtml.includes("&lt;img src=x onerror=alert(1)&gt;"));
   assert.ok(safeHtml.includes("<circle"));
+
+  const repairedLatex = formatMathText("$\text{CH}_3-\frac{1}{2}$");
+  assert.ok(repairedLatex.includes("\\text{CH}_3"));
+  assert.ok(repairedLatex.includes("\\frac{1}{2}"));
 });
 
 test("SEC-02: submit-revision rejects non-existent card IDs and caps rewarded revision payouts at 5/day", async () => {

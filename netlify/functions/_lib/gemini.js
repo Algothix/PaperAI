@@ -175,8 +175,12 @@ export async function callGemini(prompt, schema, opts = {}) {
       }
 
       const data = parsedBody || {};
-      const text = (data?.candidates?.[0]?.content?.parts || [])
-        .map((p) => p.text || "")
+      const parts = Array.isArray(data?.candidates?.[0]?.content?.parts)
+        ? data.candidates[0].content.parts
+        : [];
+      const text = parts
+        .filter((p) => !p?.thought)
+        .map((p) => p?.text || "")
         .join("");
 
       if (!text) {
