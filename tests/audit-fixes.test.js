@@ -205,4 +205,15 @@ test("BUG-01, SEC-03, UI-01, INF-02..03: wall-clock timer tracks sleep accuratel
   assert.ok(fs.existsSync("404.html") && fs.existsSync("RUNBOOK.md") && fs.existsSync("SECURITY.md"));
   const rootAppleDouble = fs.readdirSync(".").filter((f) => f.startsWith("._"));
   assert.equal(rootAppleDouble.length, 0);
+
+  for (const htmlFile of fs.readdirSync(".").filter((f) => f.endsWith(".html"))) {
+    const html = fs.readFileSync(htmlFile, "utf8");
+    if (/\bescapeHtml\s*\(/.test(html)) {
+      assert.match(
+        html,
+        /import\s*\{[^}]*\bescapeHtml\b[^}]*\}\s*from\s*["']\.\/js\/ui\.js["']/,
+        `${htmlFile} calls escapeHtml without importing it from ./js/ui.js`
+      );
+    }
+  }
 });
