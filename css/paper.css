@@ -541,4 +541,42 @@ body.dark .option-label:focus-within {
   .no-print {
     display: none !important;
   }
+  body.strict-exam-active main {
+    display: none !important;
+  }
+  body.strict-exam-active::after {
+    content: "Printing is disabled while a strict exam session is active.";
+    display: block;
+    padding: 2rem;
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
+  }
+}
+
+/* ── Strict Exam Watermark & Copy Deterrence ── */
+.exam-deterred-select,
+.exam-deterred-select * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.exam-deterred-select input,
+.exam-deterred-select textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.exam-watermark-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+  opacity: 0.085;
+  background-repeat: repeat;
+}
+
+body.dark .exam-watermark-layer {
+  opacity: 0.11;
 }

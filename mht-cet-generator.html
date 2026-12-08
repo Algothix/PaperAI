@@ -569,7 +569,14 @@
     createQuestionTimeTracker,
     analyzeAttemptTiming
   } from "./js/timetrack.js";
-  import { persistTestAttempt } from "./js/attempts.js";
+  import {
+    EXAM_MODES,
+  } from "./js/config.js";
+  import {
+    createGeneratorStrictBridge,
+    applyServerSolutionsToCards,
+    renderVerificationPendingBanner
+  } from "./js/strict-exam.js";
   import {
     loadAdaptivePlan,
     renderAdaptiveBanner,
@@ -583,6 +590,10 @@
   const isDailyChallenge = urlParams.get("daily") === "1" || urlParams.get("mode") === "daily";
   let wantsWeakPreset = isDailyChallenge || urlParams.get("weak") === "1" || urlParams.get("mode") === "weak";
   const preferredTopicParam = (urlParams.get("topic") || "").trim();
+  const activeExamMode =
+    String(urlParams.get("examMode") || "").toLowerCase() === EXAM_MODES.SIMULATOR
+      ? EXAM_MODES.SIMULATOR
+      : EXAM_MODES.STRICT;
 
   const loginHeaderBtn = document.getElementById("loginHeaderBtn");
   const logoutBtn = document.getElementById("logoutBtn");
@@ -607,6 +618,7 @@
         wantsWeakPreset = false;
         activateAdaptiveMode();
       }
+      strictBridge.tryResumeOnLoad();
     } else {
       if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
       if (userProfileNav) userProfileNav.classList.add("hidden");
@@ -705,6 +717,35 @@
     isAnswered: (i) => Boolean(studentAnswers[i] && String(studentAnswers[i]).trim() !== ""),
     isFlagged: (i) => reviewList.has(i),
     onSubmit: () => $("submitTestBtn")?.click(),
+  });
+
+  const strictBridge = createGeneratorStrictBridge({
+    examKey: "mhtcet",
+    examMode: activeExamMode,
+    paperSurfaceEl: paperBody.parentElement,
+    paperBodyEl: paperBody,
+    outputSectionEl: outputSection,
+    scoreBoxEl: scoreBox,
+    startModalEl: startModal,
+    cautionModalEl: cautionModal,
+    timerDisplayEl: timerDisplay,
+    submitBtnEl: $("submitTestBtn"),
+    retryBtnEl: $("retryBtn"),
+    printBtnEl: $("printBtn"),
+    formErrorEl: formError,
+    examRuntimeUI,
+    getTimeTracker: () => timeTracker,
+    setTimeTracker: (t) => { timeTracker = t; },
+    getAnswers: () => studentAnswers,
+    setAnswers: (a) => { studentAnswers = a || {}; },
+    getReviewSet: () => reviewList,
+    onSetTestFlags: ({ active, submitted, paperData }) => {
+      isTestActive = Boolean(active);
+      isTestSubmitted = Boolean(submitted);
+      if (paperData) currentPaper = paperData;
+    },
+    onRenderPaper: async (paperData) => renderPaper(paperData),
+    onRenderSubmittedResult: async (serverRes) => renderStrictScorecard(serverRes),
   });
 
   (function setCode() {
@@ -885,63 +926,6 @@
     }).filter((q) => q.question && String(q.question).trim().length > 0);
   }
 
-  async function enterFullScreen() {
-    try {
-      const el = document.documentElement;
-      if (el.requestFullscreen) {
-        await el.requestFullscreen();
-      } else if (el.webkitRequestFullscreen) {
-        await el.webkitRequestFullscreen();
-      } else if (el.msRequestFullscreen) {
-        await el.msRequestFullscreen();
-      }
-    } catch (err) {
-      console.warn("Fullscreen request failed:", err);
-    }
-  }
-
-  function exitFullScreen() {
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-    }
-  }
-
-  const wallTimer = createWallClockTimer({
-    onTick(sec) {
-      timeRemaining = sec;
-      updateTimerUI();
-    },
-    onExpire() {
-      alert("Time's Up! Submitting your test automatically.");
-      evaluateTest("Time Limit Reached");
-    },
-  });
-
-  function startTimer(seconds) {
-    wallTimer.start(seconds);
-  }
-
-  function pauseTimer() {
-    wallTimer.pause();
-  }
-
-  function resumeTimer() {
-    if (timeRemaining > 0 && isTestActive && !isTestSubmitted) {
-      wallTimer.resume();
-    }
-  }
-
-  function updateTimerUI() {
-    const hrs = Math.floor(timeRemaining / 3600);
-    const mins = Math.floor((timeRemaining % 3600) / 60);
-    const secs = timeRemaining % 60;
-
-    const formatted = `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-    timerDisplay.textContent = formatted;
-    examRuntimeUI.updateUrgency(timeRemaining, isTestActive && !isTestSubmitted);
-  }
-
   function updateReviewBadgeSummary() {
     const badge = $("reviewSummaryBadge");
     const countDisplay = $("reviewCountDisplay");
@@ -956,53 +940,10 @@
     examRuntimeUI.refreshPalette();
   }
 
-  function triggerCautionModal(reason) {
-    if (isTestActive && !isTestSubmitted) {
-      pauseTimer();
-      if (timeTracker) timeTracker.pause();
-      const reasonText = document.getElementById("cautionReasonText");
-      if (reasonText) {
-        reasonText.textContent = `Reason: ${reason}. Test timer is paused.`;
-      }
-      cautionModal.classList.remove("hidden");
-    }
-  }
-
-  document.addEventListener("fullscreenchange", () => {
-    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    if (!isFullscreen && isTestActive && !isTestSubmitted) {
-      triggerCautionModal("Exited Fullscreen Mode");
-    }
-  });
-
-  window.addEventListener("visibilitychange", () => {
-    if (document.hidden && isTestActive && !isTestSubmitted) {
-      triggerCautionModal("Switched App / Minimised Window");
-    }
-  });
-
-  window.addEventListener("blur", () => {
-    if (isTestActive && !isTestSubmitted) {
-      triggerCautionModal("Focus Lost / Window Switched");
-    }
-  });
-
-  resumeFullscreenBtn.addEventListener("click", async () => {
-    cautionModal.classList.add("hidden");
-    await enterFullScreen();
-    resumeTimer();
-    if (timeTracker) timeTracker.resume();
-  });
-
-  exitSubmitBtn.addEventListener("click", () => {
-    cautionModal.classList.add("hidden");
-    evaluateTest("User Exited Test via Caution Modal");
-  });
-
   window.addEventListener("beforeunload", (e) => {
     if (isTestActive && !isTestSubmitted) {
       e.preventDefault();
-      e.returnValue = "Your test session is active. Leaving this page will discard progress.";
+      e.returnValue = "Your test session is active. Leaving this page will trigger an interruption.";
       return e.returnValue;
     }
   });
@@ -1031,7 +972,7 @@
       }
     });
 
-    const { questions } = await generateAndVerifySession(
+    const { session, questions } = await generateAndVerifySession(
       {
         exam: "mhtcet",
         classStd: state.classStd,
@@ -1040,6 +981,8 @@
         numQuestions: state.numQuestions,
         difficulty: state.difficulty,
         mode: isDailyChallenge ? "daily" : adaptivePlan ? "weak" : "normal",
+        examMode: activeExamMode,
+        blindMode: true,
         ...(adaptivePlan ? { adaptiveTargets: adaptivePlan.targets } : {}),
       },
       {
@@ -1050,7 +993,7 @@
         },
       }
     );
-    return questions;
+    return { session, questions };
   }
 
   generateBtn.addEventListener("click", async () => {
@@ -1062,7 +1005,7 @@
     }
 
     if (!currentUser) {
-      formError.textContent = "Please sign in with Google to generate practice tests.";
+      formError.textContent = "Please sign in with Google to generate strict tests.";
       formError.classList.remove("hidden");
       try { await signInWithGoogle(); } catch(e){}
       return;
@@ -1072,19 +1015,16 @@
 
     setLoading(true);
     try {
-      const questions = await generatePaperViaApi();
-      currentPaper = { questions, classStd: state.classStd, group: state.group, difficulty: state.difficulty };
-      studentAnswers = {};
-      reviewList.clear();
-      updateReviewBadgeSummary();
-      isTestSubmitted = false;
-      isTestActive = false;
-      
-      await renderPaper(currentPaper);
-      outputSection.classList.remove("hidden");
+      const { session, questions } = await generatePaperViaApi();
       if (generationStepperWrap) generationStepperWrap.classList.add("hidden");
-      
-      startModal.classList.remove("hidden");
+
+      const allocatedTime = TIME_MAP[state.numQuestions] || 2700;
+      strictBridge.openConsentModal({
+        sessionId: session.sessionId,
+        questionCount: questions.length,
+        durationSec: allocatedTime,
+        meta: { classStd: state.classStd, group: state.group, difficulty: state.difficulty },
+      });
     } catch (e) {
       formError.textContent = e.message || "Something went wrong generating the paper.";
       formError.classList.remove("hidden");
@@ -1092,21 +1032,6 @@
     } finally {
       setLoading(false);
     }
-  });
-
-  startTestBtn.addEventListener("click", async () => {
-    startModal.classList.add("hidden");
-    await enterFullScreen();
-    
-    isTestActive = true;
-    const allocatedTime = TIME_MAP[state.numQuestions] || 2700;
-    startTimer(allocatedTime);
-    timeTracker = createQuestionTimeTracker({
-      totalQuestions: currentPaper?.questions?.length || state.numQuestions,
-    });
-    timeTracker.start();
-    timeTracker.attachToContainer(paperBody);
-    outputSection.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   function setLoading(isLoading) {
@@ -1251,6 +1176,7 @@
         }
         if (timeTracker) timeTracker.recordVisit(idx);
         updateReviewBadgeSummary();
+        strictBridge.notifyChange();
       });
     }
 
@@ -1264,105 +1190,80 @@
         card.querySelectorAll(".opt-row").forEach((b) => b.classList.remove("selected"));
         btn.classList.add("selected");
         examRuntimeUI.refreshPalette();
+        strictBridge.notifyChange();
       });
     });
 
     return card;
   }
 
-  // ============ UPGRADED SCORECARD & ANALYTICS DASHBOARD ============
+  // ============ SERVER-GRADED MHT-CET SCORECARD & ANALYTICS ============
   async function evaluateTest(submissionNote = "") {
-    if (!currentPaper || isTestSubmitted) return;
+    if (isTestSubmitted) return;
+    try {
+      await strictBridge.submitNow({
+        autoSubmitted: submissionNote !== "Manual Submission",
+        autoReason: submissionNote,
+      });
+    } catch (err) {
+      alert(err?.message || "Failed to submit MHT-CET exam to server. Check your connection and retry.");
+    }
+  }
 
-    isTestSubmitted = true;
-    isTestActive = false;
-    wallTimer.stop();
-    examRuntimeUI.updateUrgency(0, false);
-    examRuntimeUI.closePalette();
-    const timeRecords = timeTracker ? timeTracker.finalize() : [];
-    timeTracker = null;
-    exitFullScreen();
-    $("submitTestBtn").classList.add("hidden");
+  async function renderStrictScorecard(serverRes) {
+    if (!currentPaper) return;
+    const result = serverRes?.scoreResult || {};
+    const solutions = Array.isArray(serverRes?.solutions) ? serverRes.solutions : [];
+    const timeRecords = serverRes?.clientTimeRecords || [];
+    const submissionNote = serverRes?.autoSubmitted
+      ? `Auto-submitted (${serverRes.autoReason || "policy"})`
+      : "";
 
-    const result = scoreTest("mhtcet", currentPaper.questions, studentAnswers, {
-      group: currentPaper.group,
-    });
-
-    currentPaper.questions.forEach((q, idx) => {
-      const card = paperBody.querySelector(`[data-index="${idx}"]`);
-      const explanationEl = card?.querySelector(".explanation");
-      const given = studentAnswers[idx];
-
-      if (explanationEl) {
-        explanationEl.classList.remove("hidden");
-        explanationEl.innerHTML = `<span class="font-mono text-[11px] text-ink font-bold">SOLUTION —</span> ${formatMathText(q.explanation)}`;
-      }
-
-      if (card) {
-        const correctLetters = getCorrectLetters(q);
-        const givenUpper = given ? String(given).toUpperCase() : "";
-        card.querySelectorAll(".opt-row").forEach((b) => {
-          b.style.cursor = "default";
-          const letter = b.dataset.letter;
-          if (correctLetters.includes(letter)) b.classList.add("correct");
-          else if (givenUpper === letter) b.classList.add("incorrect");
-        });
-      }
+    applyServerSolutionsToCards(paperBody, currentPaper.questions, solutions, {
+      explanationLabel: "SOLUTION —",
+      formatMath: formatMathText,
+      getCorrectLettersFn: getCorrectLetters,
     });
 
     await renderMathInContainer(paperBody);
 
     const {
-      score,
-      maxMarks,
-      negativeMarksLost,
-      correct: correctCt,
-      wrong: incorrectCt,
-      skipped: skippedCt,
-      attempted: attemptedCount,
-      totalQuestions: totalQs,
-      accuracy,
-      scorePct: overallPercentage,
+      score = 0,
+      maxMarks = 0,
+      negativeMarksLost = 0,
+      correct: correctCt = 0,
+      wrong: incorrectCt = 0,
+      skipped: skippedCt = 0,
+      attempted: attemptedCount = 0,
+      totalQuestions: totalQs = currentPaper.questions.length,
+      accuracy = 0,
+      scorePct: overallPercentage = 0,
       difficultyStats,
       difficultyIndex,
       paperDifficulty,
-      percentileEst: estimatedPercentile,
-      subjectPercentiles,
-      subjectBreakdown: subjectStats,
-      topicStats,
-      perQuestion,
+      percentileEst: estimatedPercentile = null,
+      subjectPercentiles = {},
+      subjectBreakdown: subjectStats = {},
+      topicStats = {},
+      perQuestion = [],
       estimateDisclaimer,
     } = result;
 
-    const allocatedTime = TIME_MAP[state.numQuestions] || 2700;
-    const timeSpentSeconds = Math.max(1, allocatedTime - timeRemaining);
-    const accuracyPercent = Number(accuracy.toFixed(1));
+    const allocatedTime = Number(serverRes?.allocatedSec) || TIME_MAP[state.numQuestions] || 2700;
+    const timeSpentSeconds = Math.max(1, Number(serverRes?.timeSpentSeconds) || 1);
+    const accuracyPercent = Number(Number(accuracy || 0).toFixed(1));
     const timeSpentMin = Math.floor(timeSpentSeconds / 60);
     const timeSpentSec = timeSpentSeconds % 60;
 
     let paperAIPercentile = null;
-    try {
-      const statsSnap = await getDoc(doc(db, "stats", "mhtcet"));
-      if (statsSnap.exists()) {
-        paperAIPercentile = computePaperAIPercentile(statsSnap.data(), overallPercentage);
-      }
-    } catch (_) {}
-
-    const subjectBreakdown = {};
-    Object.entries(subjectStats).forEach(([subj, s]) => {
-      if (s.total > 0) {
-        subjectBreakdown[subj] = {
-          total: s.total,
-          attempted: s.attempted,
-          correct: s.correct,
-          incorrect: s.wrong,
-          marks: s.marks,
-          maxMarks: s.maxMarks,
-          percentage: s.maxMarks > 0 ? Number(((s.marks / s.maxMarks) * 100).toFixed(2)) : 0,
-          estimatedPercentile: subjectPercentiles[subj] ?? null,
-        };
-      }
-    });
+    if (!serverRes?.integrity?.holdLeagueXp) {
+      try {
+        const statsSnap = await getDoc(doc(db, "stats", "mhtcet"));
+        if (statsSnap.exists()) {
+          paperAIPercentile = computePaperAIPercentile(statsSnap.data(), overallPercentage);
+        }
+      } catch (_) {}
+    }
 
     const benchmarkSecPerQ = getExamBenchmarkSecPerQ("mhtcet", totalQs, allocatedTime);
     const timingRecords = (currentPaper.questions || []).map((q, idx) => ({
@@ -1370,31 +1271,13 @@
       subject: q.subject || "Physics",
       topic: q.topic || "General",
       result: perQuestion[idx]?.result || "skipped",
-      timeSec: timeRecords[idx]?.timeSec || 0,
-      visits: timeRecords[idx]?.visits || 0,
+      timeSec: solutions[idx]?.timeSec || timeRecords[idx]?.timeSec || 0,
+      visits: timeRecords[idx]?.visits || 1,
       answerChanges: timeRecords[idx]?.answerChanges || 0,
     }));
     const timeAnalysis = analyzeAttemptTiming(timingRecords, {
       benchmarkSecPerQ,
       totalDurationSec: timeSpentSeconds,
-    });
-
-    const persistPromise = persistTestAttempt({
-      user: currentUser,
-      examKey: "mhtcet",
-      group: currentPaper.group || state.group || "PCM",
-      mode: isDailyChallenge ? "daily" : adaptivePlan ? "weak" : "normal",
-      classStd: (currentPaper && currentPaper.classStd) || state.classStd || "",
-      difficulty: paperDifficulty,
-      paperType: (currentPaper && currentPaper.group) ? `${currentPaper.group} Group` : (state.group || ""),
-      result,
-      questions: currentPaper.questions,
-      answers: studentAnswers,
-      timeRecords,
-      timeSpentSeconds,
-      allocatedTimeSec: allocatedTime,
-      submissionNote: submissionNote || "",
-      onRewards: (rewards) => renderRewardsPanel(document.getElementById("rewardsBox"), rewards),
     });
 
     // Subject Breakdown Rows
@@ -1460,17 +1343,18 @@
     // Render High-Impact Analytics Dashboard
     scoreBox.classList.remove("hidden");
     scoreBox.innerHTML = `
+      <div id="verificationPendingBox" class="hidden"></div>
       <div class="bg-white border-2 border-ink p-6 sm:p-8 shadow-xl">
         <!-- Header -->
         <div class="border-b border-ink/20 pb-4 mb-3 flex justify-between items-center flex-wrap gap-3">
           <div>
-            <span class="text-xs font-mono text-jeeblue tracking-widest uppercase font-semibold">DIAGNOSTIC SCORECARD</span>
+            <span class="text-xs font-mono text-jeeblue tracking-widest uppercase font-semibold">DIAGNOSTIC SCORECARD (SERVER GRADED)</span>
             <h2 class="font-display font-bold text-2xl sm:text-3xl text-ink">MHT-CET Performance Analytics</h2>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-display text-2xl font-bold text-ink">${score} <span class="text-xs font-normal text-pencil">/ ${maxMarks}</span></span>
             <span class="font-mono text-sm border-2 border-jeeblue text-jeeblue px-3 py-1.5 font-bold">
-              EST. ${estimatedPercentile}%ile${paperAIPercentile != null ? ` · Paper AI: ${paperAIPercentile}%ile` : ""}
+              ${estimatedPercentile != null ? `EST. ${estimatedPercentile}%ile${paperAIPercentile != null ? ` · Paper AI: ${paperAIPercentile}%ile` : ""}` : "Percentile pending"}
             </span>
           </div>
         </div>
@@ -1589,8 +1473,8 @@
               .join("")}
           </div>
         </div>
-        <div id="saveProgressNotice" class="mb-4 px-3 py-2 border border-gridline bg-paper font-mono text-xs text-pencil">
-          ${currentUser ? "Saving attempt & updating Progress and Weak Topics..." : "Sign in with Google to save attempts to Progress & Analytics."}
+        <div id="saveProgressNotice" class="mb-4 px-3 py-2 border border-emerald-600/40 bg-emerald-600/10 font-mono text-xs text-emerald-700">
+          Graded and recorded cleanly on server (Progress, Weak Topics &amp; Syllabus Coverage updated).
         </div>
         <div id="rewardsBox" class="hidden"></div>
         <div id="timeAnalysisBox"></div>
@@ -1601,23 +1485,13 @@
       </div>
     `;
 
+    renderVerificationPendingBanner(document.getElementById("verificationPendingBox"), serverRes?.integrity);
+    if (serverRes?.rewards && !serverRes?.rewards?.held) {
+      renderRewardsPanel(document.getElementById("rewardsBox"), serverRes.rewards);
+    }
     renderTimeAnalysisSection(document.getElementById("timeAnalysisBox"), timeAnalysis, { chartIdPrefix: "cetTimeChart" });
 
     scoreBox.scrollIntoView({ behavior: "smooth", block: "start" });
-
-    if (currentUser) {
-      const saveNoticeEl = document.getElementById("saveProgressNotice");
-      const saveOutcome = await persistPromise;
-      if (saveNoticeEl && saveOutcome) {
-        if (saveOutcome.savedUserStats || saveOutcome.savedAttempt) {
-          saveNoticeEl.className = "mb-4 px-3 py-2 border border-emerald-600/40 bg-emerald-600/10 font-mono text-xs text-emerald-700";
-          saveNoticeEl.textContent = "Saved to Progress, Weak Topics & History.";
-        } else {
-          saveNoticeEl.className = "mb-4 px-3 py-2 border border-examred bg-examred/5 font-mono text-xs text-examred";
-          saveNoticeEl.textContent = `Could not save attempt to cloud: ${saveOutcome.saveError || "Check connection or sign in again."}`;
-        }
-      }
-    }
   }
 
   $("submitTestBtn").addEventListener("click", () => {
@@ -1626,24 +1500,13 @@
     }
   });
 
-  $("retryBtn").addEventListener("click", async () => {
-    studentAnswers = {};
-    reviewList.clear();
-    updateReviewBadgeSummary();
-    isTestSubmitted = false;
-    isTestActive = false;
-    if (currentPaper) {
-      await renderPaper(currentPaper);
-      startModal.classList.remove("hidden");
-    }
-  });
+  $("retryBtn").classList.add("hidden");
 
   $("printBtn").addEventListener("click", () => window.print());
 
   $("newTestBtn").addEventListener("click", () => {
-    wallTimer.stop();
+    strictBridge.destroy();
     isTestActive = false;
-    exitFullScreen();
     outputSection.classList.add("hidden");
     document.getElementById("formSection").scrollIntoView({ behavior: "smooth", block: "start" });
   });

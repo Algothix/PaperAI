@@ -13,10 +13,11 @@ import {
   appendSeenIds,
   recordVerificationStats,
 } from "./_lib/bank.js";
+import { stripSecretsFromValue } from "./_lib/exam-engine.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
-async function persistVerifiedResult({ db, uid, config, rawQuestions, verifyRes, batchIndex, batchRef }) {
+async function persistVerifiedResult({ db, uid, config, rawQuestions, verifyRes, batchIndex, batchRef, blindMode = false }) {
   const results = Array.isArray(verifyRes?.results) ? verifyRes.results : [];
   const byIndex = new Map();
   for (const r of results) {
@@ -90,7 +91,7 @@ async function persistVerifiedResult({ db, uid, config, rawQuestions, verifyRes,
     data: {
       batchIndex,
       count: accepted.length,
-      questions: accepted,
+      questions: blindMode ? stripSecretsFromValue(accepted) : accepted,
       acceptedCount: accepted.length,
       rejectedCount,
       totalChecked: rawQuestions.length,
@@ -148,12 +149,15 @@ export default async function verifyBatch(req) {
     return toWebResponse(jsonResponse(404, { error: "Batch has not been generated yet." }, corsHeaders));
   }
 
+  const blindMode = Boolean(session.blindMode);
   const batchData = batchSnap.data() || {};
   if (batchData.status === "verified" && Array.isArray(batchData.verifiedQuestions)) {
     const cachedResult = {
       batchIndex,
       count: batchData.verifiedQuestions.length,
-      questions: batchData.verifiedQuestions,
+      questions: blindMode
+        ? stripSecretsFromValue(batchData.verifiedQuestions)
+        : batchData.verifiedQuestions,
       acceptedCount: batchData.acceptedCount ?? batchData.verifiedQuestions.length,
       rejectedCount: batchData.rejectedCount ?? 0,
       totalChecked: batchData.totalChecked ?? batchData.verifiedQuestions.length,
@@ -181,6 +185,7 @@ export default async function verifyBatch(req) {
       verifyRes: body.parsed,
       batchIndex,
       batchRef,
+      blindMode,
     });
     return toWebResponse(jsonResponse(saved.statusCode, saved.data, corsHeaders));
   }
@@ -225,6 +230,7 @@ export default async function verifyBatch(req) {
         verifyRes,
         batchIndex,
         batchRef,
+        blindMode,
       });
     },
   });

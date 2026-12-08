@@ -1,8 +1,147 @@
 import { authenticateRequest, jsonResponse, isAdminIdentity } from "./_lib/auth.js";
+import { awardTestRewards } from "./_lib/rewards.js";
+import { getExamBenchmarkSecPerQ } from "../../js/exam-config.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 export { isAdminIdentity };
+
+export async function listIntegrityQueue(db, { filter = "pending", limitCount = 50 } = {}) {
+  const snap = await db.collection("integrityAudit").limit(100).get().catch(() => null);
+  const rows = [];
+  if (snap && !snap.empty) {
+    snap.docs.forEach((d) => {
+      const data = d.data() || {};
+      rows.push({ id: d.id, ...data });
+    });
+  }
+  rows.sort((a, b) => (Number(b.submittedAt) || 0) - (Number(a.submittedAt) || 0));
+  const filtered =
+    filter === "all"
+      ? rows
+      : rows.filter((r) => (r.reviewDecision || "pending") === filter);
+  return {
+    ok: true,
+    items: filtered.slice(0, Math.max(1, Math.min(100, Number(limitCount) || 50))),
+    pendingCount: rows.filter((r) => (r.reviewDecision || "pending") === "pending").length,
+  };
+}
+
+export async function resolveIntegrityDecision(
+  db,
+  { sessionId, decision, adminEmail = "", nowMs = Date.now(), awardRewardsFn = awardTestRewards } = {}
+) {
+  const safeId = String(sessionId || "").trim();
+  if (!safeId) return { statusCode: 400, body: { error: "sessionId is required." } };
+  if (decision !== "approved" && decision !== "invalidated") {
+    return { statusCode: 400, body: { error: "decision must be 'approved' or 'invalidated'." } };
+  }
+
+  const auditRef = db.collection("integrityAudit").doc(safeId);
+  const examSessRef = db.collection("examSessions").doc(safeId);
+
+  const [auditSnap, examSnap] = await Promise.all([auditRef.get(), examSessRef.get()]);
+  if (!auditSnap.exists && !examSnap.exists) {
+    return { statusCode: 404, body: { error: "Flagged exam session not found." } };
+  }
+
+  const auditData = auditSnap.exists ? auditSnap.data() || {} : {};
+  const examData = examSnap.exists ? examSnap.data() || {} : {};
+  const uid = auditData.uid || examData.uid;
+  const examKey = auditData.exam || examData.exam || "jee";
+
+  let unlockedRewards = null;
+  if (decision === "approved" && uid && !examData.rewardsUnlocked) {
+    const scoreRes = examData.resultPayload?.scoreResult || {};
+    const totalQ = Number(scoreRes.totalQuestions) || Number(examData.totalQuestions) || 1;
+    const attempted = Number(scoreRes.attempted) || 0;
+    const correct = Number(scoreRes.correct) || 0;
+    const accuracy = Number(scoreRes.accuracy) || 0;
+    const durationSec = Number(examData.totalDurationSec) || 3600;
+    const avgSecPerQ = attempted > 0 ? Math.round((Number(examData.resultPayload?.timeSpentSeconds) || durationSec) / attempted) : 0;
+    try {
+      unlockedRewards = await awardRewardsFn(db, uid, {
+        examKey,
+        totalQuestions: totalQ,
+        attempted,
+        correctCount: correct,
+        accuracy,
+        avgSecPerQ,
+        benchmarkSecPerQ: getExamBenchmarkSecPerQ(examKey, totalQ, durationSec),
+        mode: examData.generationMode === "daily" ? "daily" : examData.generationMode === "weak" ? "weak" : "normal",
+        nowMs,
+      });
+    } catch (err) {
+      console.warn("Could not unlock rewards on integrity approve:", err?.message || err);
+    }
+  }
+
+  const nextStatus = decision === "approved" ? "clean" : "invalidated";
+  const ops = [
+    auditRef.set(
+      {
+        reviewDecision: decision,
+        integrityStatus: nextStatus,
+        reviewedAt: nowMs,
+        reviewedBy: adminEmail || "admin",
+      },
+      { merge: true }
+    ),
+    examSessRef.set(
+      {
+        integrityStatus: nextStatus,
+        reviewDecision: decision,
+        reviewedAt: nowMs,
+        ...(decision === "approved" ? { rewardsUnlocked: true } : {}),
+      },
+      { merge: true }
+    ),
+  ];
+
+  if (uid) {
+    ops.push(
+      db
+        .collection("users")
+        .doc(uid)
+        .collection("attempts")
+        .doc(safeId)
+        .set(
+          {
+            integrityStatus: nextStatus,
+            ...(decision === "invalidated" ? { percentileEst: null, rankEst: null } : {}),
+          },
+          { merge: true }
+        )
+        .catch(() => {})
+    );
+  }
+
+  await Promise.all(ops);
+  return {
+    statusCode: 200,
+    body: { ok: true, sessionId: safeId, decision, integrityStatus: nextStatus, unlockedRewards },
+  };
+}
+
+export async function setStudentAccommodation(db, { targetUid, extraTimePercent = 0, extraMinutes = 0, adminEmail = "", nowMs = Date.now() } = {}) {
+  const safeUid = String(targetUid || "").trim();
+  if (!safeUid || safeUid.length > 128) {
+    return { statusCode: 400, body: { error: "Valid targetUid is required." } };
+  }
+  const pct = Math.max(0, Math.min(200, Math.round(Number(extraTimePercent) || 0)));
+  const mins = Math.max(0, Math.min(180, Math.round(Number(extraMinutes) || 0)));
+  const ref = db.collection("users").doc(safeUid).collection("meta").doc("accommodations");
+  await ref.set(
+    {
+      extraTimePercent: pct,
+      extraMinutes: mins,
+      updatedAt: nowMs,
+      updatedBy: adminEmail || "admin",
+    },
+    { merge: true }
+  );
+  return { statusCode: 200, body: { ok: true, targetUid: safeUid, extraTimePercent: pct, extraMinutes: mins } };
+}
 
 async function safeCount(queryRef) {
   if (!queryRef) return 0;
@@ -87,7 +226,7 @@ export const handler = async (event) => {
   const auth = await authenticateRequest(event, { allowedMethod: "POST" });
   if (!auth.ok) return auth.response;
 
-  const { db, corsHeaders } = auth;
+  const { db, email, corsHeaders } = auth;
   if (!isAdminIdentity(auth)) {
     return jsonResponse(403, { error: "Admin access required." }, corsHeaders);
   }
@@ -99,9 +238,42 @@ export const handler = async (event) => {
     body = {};
   }
 
+  const action = String(body?.action || "").trim();
   try {
+    if (action === "list-integrity") {
+      const queue = await listIntegrityQueue(db, {
+        filter: body.filter || "pending",
+        limitCount: body.limit || 50,
+      });
+      return jsonResponse(200, queue, corsHeaders);
+    }
+    if (action === "resolve-integrity") {
+      const res = await resolveIntegrityDecision(db, {
+        sessionId: body.sessionId,
+        decision: body.decision,
+        adminEmail: email || "",
+      });
+      return jsonResponse(res.statusCode, res.body, corsHeaders);
+    }
+    if (action === "get-accommodation") {
+      const targetUid = String(body.targetUid || "").trim();
+      if (!targetUid) return jsonResponse(400, { error: "targetUid is required." }, corsHeaders);
+      const snap = await db.collection("users").doc(targetUid).collection("meta").doc("accommodations").get();
+      const data = snap.exists ? snap.data() || {} : { extraTimePercent: 0, extraMinutes: 0 };
+      return jsonResponse(200, { ok: true, ...data }, corsHeaders);
+    }
+    if (action === "set-accommodation") {
+      const res = await setStudentAccommodation(db, {
+        targetUid: body.targetUid,
+        extraTimePercent: body.extraTimePercent,
+        extraMinutes: body.extraMinutes,
+        adminEmail: email || "",
+      });
+      return jsonResponse(res.statusCode, res.body, corsHeaders);
+    }
+
     const metrics = await collectAdminMetrics(db, {
-      pruneSessions: body?.action === "prune-sessions",
+      pruneSessions: action === "prune-sessions",
     });
     return jsonResponse(200, metrics, corsHeaders);
   } catch (err) {

@@ -2,6 +2,7 @@ import { authenticateRequest, jsonResponse } from "./_lib/auth.js";
 import { callGemini } from "./_lib/gemini.js";
 import { consumeGlobalGeminiBudget } from "./_lib/quotas.js";
 import { createNdjsonStreamResponse, requestToEvent, toWebResponse } from "./_lib/stream.js";
+import { stripSecretsFromValue } from "./_lib/exam-engine.js";
 import {
   getSystemPrompt,
   getResponseSchema,
@@ -12,7 +13,7 @@ import {
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
-function persistAndBuildResult(config, rawQuestions, batchIndex, batchRef) {
+function persistAndBuildResult(config, rawQuestions, batchIndex, batchRef, { blindMode = false } = {}) {
   if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
     return {
       statusCode: 502,
@@ -41,7 +42,7 @@ function persistAndBuildResult(config, rawQuestions, batchIndex, batchRef) {
       data: {
         batchIndex,
         count: questions.length,
-        questions,
+        questions: blindMode ? stripSecretsFromValue(questions) : questions,
       },
     }));
 }
@@ -98,6 +99,8 @@ export default async function generateBatch(req) {
     return toWebResponse(jsonResponse(400, { error: "Invalid batch index for this session." }, corsHeaders));
   }
 
+  const blindMode = Boolean(session.blindMode);
+
   // Idempotency guard: prevent re-calling Gemini for an already generated batch
   if (existingBatch.exists) {
     const existingData = existingBatch.data();
@@ -105,7 +108,7 @@ export default async function generateBatch(req) {
       const cachedResult = {
         batchIndex,
         count: existingData.questions.length,
-        questions: existingData.questions,
+        questions: blindMode ? stripSecretsFromValue(existingData.questions) : existingData.questions,
         cached: true,
       };
       if (action === "prepare") {
@@ -118,7 +121,7 @@ export default async function generateBatch(req) {
   const config = session.config;
 
   if (action === "save") {
-    const saved = await persistAndBuildResult(config, body.parsed?.questions, batchIndex, batchRef);
+    const saved = await persistAndBuildResult(config, body.parsed?.questions, batchIndex, batchRef, { blindMode });
     if (saved.statusCode >= 400) {
       return toWebResponse(jsonResponse(saved.statusCode, { error: saved.error }, corsHeaders));
     }
@@ -172,7 +175,7 @@ export default async function generateBatch(req) {
         maxRetries: 0,
         deadlineMs: 25000,
       });
-      return persistAndBuildResult(config, parsed?.questions, batchIndex, batchRef);
+      return persistAndBuildResult(config, parsed?.questions, batchIndex, batchRef, { blindMode });
     },
   });
 }

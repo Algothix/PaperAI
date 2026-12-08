@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Most Missed Questions — Paper AI</title>
+  <meta name="description" content="Practise the trickiest high-miss and high-weightage JEE, NEET, and MHT-CET questions ranked by real student data." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true,
+        packages: { '[+]': ['textmacros'] }
+      },
+      loader: { load: ['[tex]/textmacros'] },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        ignoreHtmlClass: 'tex2jax_ignore',
+        processHtmlClass: 'tex2jax_process'
+      },
+      svg: { fontCache: 'global', scale: 1.0 }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script src="https://unpkg.com/smiles-drawer@2.0.1/dist/smiles-drawer.min.js" defer></script>
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-5xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Signed-out banner -->
+    <section id="signedOutState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto">
+      <div id="signedOutMascot" class="flex justify-center mb-md"></div>
+      <span class="font-label text-label-md text-examred uppercase tracking-widest">NO QUOTA REQUIRED</span>
+      <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-ink mt-xs">Sign in to tackle Most Missed Questions</h1>
+      <p class="font-body text-body-md text-graphite mt-sm mb-lg">
+        Solve community high-miss questions weighted by chapter importance and earn up to 100 bonus XP per day without using test generation quota.
+      </p>
+      <button id="signInMainBtn" type="button" class="paper-btn-primary">
+        <span>Sign in with Google</span>
+      </button>
+    </section>
+
+    <!-- Main authenticated workspace -->
+    <div id="topQWorkspace" class="hidden space-y-xl">
+
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-lg border-b-2 border-ink pb-lg">
+        <div>
+          <span class="font-label text-label-md text-examred uppercase tracking-widest inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">bolt</span>
+            <span>HIGH-YIELD CHALLENGE SET &middot; ZERO QUOTA COST</span>
+          </span>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink mt-1">Most Missed Questions</h1>
+          <p class="font-body text-body-md text-graphite mt-1 max-w-2xl">
+            Ranked by student miss rate (50%), skip rate (20%), and chapter weightage (30%). Answers are server-checked cleanly and award +10 XP on your first correct solve.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 border-2 border-ink bg-white paper-stamp-shadow text-center shrink-0">
+          <div class="px-lg py-sm border-r border-gridline">
+            <span id="dailyXpBadge" class="font-display text-headline-md text-amber font-bold tabular-nums block">0 / 100</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Daily Bonus XP</span>
+          </div>
+          <div class="px-lg py-sm">
+            <span id="matchingCountBadge" class="font-display text-headline-md text-jeeblue font-bold tabular-nums block">0</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Loaded Qs</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section class="bg-white border-2 border-ink p-md paper-card-shadow grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-sm items-end">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-[10px] text-pencil uppercase font-semibold">Exam</span>
+          <select id="filterExam" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink">
+            <option value="jee">JEE Main &amp; Adv</option>
+            <option value="neet">NEET UG</option>
+            <option value="mhtcet">MHT-CET</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-[10px] text-pencil uppercase font-semibold">Subject</span>
+          <select id="filterSubject" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink">
+            <option value="all">All Subjects</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-[10px] text-pencil uppercase font-semibold">Chapter</span>
+          <select id="filterTopic" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink">
+            <option value="all">All Chapters</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-[10px] text-pencil uppercase font-semibold">Difficulty</span>
+          <select id="filterDifficulty" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink">
+            <option value="all">All Difficulties</option>
+            <option value="Easy">Easy</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </label>
+        <div class="flex flex-col gap-2">
+          <label class="inline-flex items-center gap-2 font-label text-xs text-ink cursor-pointer select-none">
+            <input id="filterHideSolved" type="checkbox" class="w-4 h-4 accent-ink" />
+            <span>Hide solved</span>
+          </label>
+          <button id="refreshTopQBtn" type="button" class="paper-btn-primary py-2 px-3 text-xs w-full">
+            <span>Apply Filters</span>
+          </button>
+        </div>
+      </section>
+
+      <div id="topQLoading" class="hidden bg-white border-2 border-ink p-xl text-center font-label text-label-md text-pencil">
+        Loading top missed questions...
+      </div>
+
+      <section id="topQEmpty" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+        <div id="emptyMascot" class="flex justify-center"></div>
+        <span class="font-label text-label-md text-pencil uppercase tracking-widest">BUILDING COMMUNITY RANKINGS</span>
+        <h2 class="font-display text-headline-md text-ink">No eligible questions match these filters yet</h2>
+        <p class="font-body text-body-md text-graphite max-w-md mx-auto">
+          Questions unlock for Most Missed rankings once at least 20 attempts are recorded in the verified bank. Try another subject or launch a Strict Exam to contribute!
+        </p>
+        <div class="flex flex-wrap justify-center gap-sm pt-xs">
+          <a href="practice.html" class="paper-btn-primary">Start a Strict Test</a>
+          <a href="notebook.html" class="paper-btn-secondary">Open Mistake Notebook</a>
+        </div>
+      </section>
+
+      <section id="topQList" class="space-y-lg"></section>
+    </div>
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNav"></div>
+
+<script type="module">
+  import {
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc,
+  } from "./js/firebase-init.js";
+  import { apiPost } from "./js/api.js";
+  import { TOP_Q_DAILY_XP_CAP } from "./js/config.js";
+  import { SYLLABUS } from "./js/syllabus.js";
+  import { detectBrowserTimeZone } from "./js/gamification-config.js";
+  import { resolvePersonalisedExams } from "./js/preferences.js";
+  import { attachPostSubmitVaultStars } from "./js/vault.js";
+  import {
+    setupAvatar,
+    initTheme,
+    escapeHtml,
+    formatMathText,
+    renderScienceContentInContainer,
+    renderAppHeader,
+    renderBottomNav,
+    renderAppFooter,
+    showToast,
+  } from "./js/ui.js";
+  import { renderMascot } from "./js/mascot.js";
+
+  renderAppHeader(document.getElementById("appHeader"), { activeTab: "revise", maxWidthClass: "max-w-5xl" });
+  renderBottomNav(document.getElementById("appBottomNav"), { activeTab: "revise" });
+  renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-5xl" });
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const signInMainBtn = document.getElementById("signInMainBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  const signedOutState = document.getElementById("signedOutState");
+  const topQWorkspace = document.getElementById("topQWorkspace");
+  const topQLoading = document.getElementById("topQLoading");
+  const topQEmpty = document.getElementById("topQEmpty");
+  const topQList = document.getElementById("topQList");
+
+  const filterExam = document.getElementById("filterExam");
+  const filterSubject = document.getElementById("filterSubject");
+  const filterTopic = document.getElementById("filterTopic");
+  const filterDifficulty = document.getElementById("filterDifficulty");
+  const filterHideSolved = document.getElementById("filterHideSolved");
+
+  const signedOutMascot = document.getElementById("signedOutMascot");
+  if (signedOutMascot) renderMascot(signedOutMascot, "thinking", { width: 88, height: 88 });
+  const emptyMascot = document.getElementById("emptyMascot");
+  if (emptyMascot) renderMascot(emptyMascot, "idle", { width: 88, height: 88 });
+
+  let currentUser = null;
+  let loadedQuestions = [];
+  const selectedAnswers = new Map();
+  const cardOpenTimes = new Map();
+
+  async function doSignIn() {
+    try { await signInWithGoogle(); } catch (e) { console.error(e); }
+  }
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", doSignIn);
+  if (signInMainBtn) signInMainBtn.addEventListener("click", doSignIn);
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+  function populateSubjectsAndTopics(examKey) {
+    const tree = SYLLABUS[examKey] || {};
+    const subjSet = new Set();
+    const topicsBySubj = new Map();
+    Object.values(tree).forEach((clsObj) => {
+      Object.entries(clsObj || {}).forEach(([subj, list]) => {
+        subjSet.add(subj);
+        if (!topicsBySubj.has(subj)) topicsBySubj.set(subj, new Set());
+        (list || []).forEach((t) => topicsBySubj.get(subj).add(t));
+      });
+    });
+
+    const prevSubj = filterSubject.value;
+    filterSubject.innerHTML = `<option value="all">All Subjects</option>` +
+      [...subjSet].map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (subjSet.has(prevSubj)) filterSubject.value = prevSubj;
+
+    const chosenSubj = filterSubject.value;
+    const topicSet = new Set();
+    if (chosenSubj === "all") {
+      topicsBySubj.forEach((set) => set.forEach((t) => topicSet.add(t)));
+    } else if (topicsBySubj.has(chosenSubj)) {
+      topicsBySubj.get(chosenSubj).forEach((t) => topicSet.add(t));
+    }
+
+    const prevTopic = filterTopic.value;
+    filterTopic.innerHTML = `<option value="all">All Chapters</option>` +
+      [...topicSet].sort().map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+    if (topicSet.has(prevTopic)) filterTopic.value = prevTopic;
+  }
+
+  filterExam.addEventListener("change", () => {
+    populateSubjectsAndTopics(filterExam.value);
+    loadTopQuestions();
+  });
+  filterSubject.addEventListener("change", () => {
+    populateSubjectsAndTopics(filterExam.value);
+    loadTopQuestions();
+  });
+  document.getElementById("refreshTopQBtn")?.addEventListener("click", loadTopQuestions);
+
+  async function loadTopQuestions() {
+    if (!currentUser) return;
+    topQLoading.classList.remove("hidden");
+    topQEmpty.classList.add("hidden");
+    topQList.innerHTML = "";
+    selectedAnswers.clear();
+
+    try {
+      const res = await apiPost("/api/top-questions", {
+        exam: filterExam.value,
+        subject: filterSubject.value,
+        topic: filterTopic.value,
+        difficulty: filterDifficulty.value,
+        hideSolved: filterHideSolved.checked,
+        limit: 10,
+        tz: detectBrowserTimeZone(),
+      });
+
+      const xpUsed = Number(res?.dailyXpUsed) || 0;
+      const xpCap = Number(res?.dailyXpCap) || TOP_Q_DAILY_XP_CAP;
+      document.getElementById("dailyXpBadge").textContent = `${xpUsed} / ${xpCap}`;
+
+      loadedQuestions = Array.isArray(res?.questions) ? res.questions : [];
+      document.getElementById("matchingCountBadge").textContent = String(loadedQuestions.length);
+
+      topQLoading.classList.add("hidden");
+      if (loadedQuestions.length === 0) {
+        topQEmpty.classList.remove("hidden");
+        return;
+      }
+
+      renderTopQuestionsList();
+      await renderScienceContentInContainer(topQList);
+    } catch (err) {
+      topQLoading.classList.add("hidden");
+      showToast(err?.message || "Failed to load Most Missed Questions.", "error");
+    }
+  }
+
+  function renderTopQuestionsList() {
+    const letters = ["A", "B", "C", "D"];
+    const now = Date.now();
+    topQList.innerHTML = loadedQuestions
+      .map((q, idx) => {
+        cardOpenTimes.set(q.bankId, now);
+        const cs = q.communityStats || {};
+        const solvedBadge = q.userStatus?.solved
+          ? `<span class="font-label text-[10px] border border-emerald bg-emerald-tint text-ink px-2 py-0.5 uppercase font-bold">Solved</span>`
+          : "";
+
+        const bodyHtml = q.type === "NUMERICAL"
+          ? `<div class="mt-md flex items-center gap-sm">
+              <span class="font-label text-xs text-pencil">Answer:</span>
+              <input type="text" inputmode="decimal" data-topq-input="${escapeHtml(q.bankId)}" class="w-36 border-2 border-ink bg-paper px-3 py-1.5 font-mono text-sm font-bold text-ink" placeholder="Enter value" />
+            </div>`
+          : `<div class="grid sm:grid-cols-2 gap-sm mt-md">
+              ${(q.options || []).map((opt, oIdx) => {
+                const l = letters[oIdx] || String(oIdx + 1);
+                return `<button type="button" data-topq-opt="${escapeHtml(q.bankId)}" data-letter="${l}" data-multi="${q.type === "MCQ_MULTIPLE"}"
+                  class="opt-row flex items-start gap-2.5 text-left text-sm border border-gridline bg-paper px-3 py-2.5 hover:border-ink transition-colors cursor-pointer">
+                  <span class="opt-mark">${l}</span>
+                  <span class="opt-text min-w-0 break-words">${formatMathText(opt)}</span>
+                </button>`;
+              }).join("")}
+            </div>`;
+
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md" data-topq-card="${escapeHtml(q.bankId)}">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+              <div class="flex flex-wrap items-center gap-xs">
+                <span class="font-label text-[10px] border border-ink bg-ink text-paper px-2 py-0.5 uppercase font-bold">#${idx + 1} TRICKY</span>
+                <span class="font-label text-xs font-semibold text-ink">${escapeHtml(q.subject)}</span>
+                <span class="font-label text-xs text-pencil">&middot; ${escapeHtml(q.topic)}</span>
+                <span class="font-label text-[10px] border border-gridline bg-paper px-2 py-0.5 uppercase">${escapeHtml(q.chapterWeightage)} Weight</span>
+                ${solvedBadge}
+              </div>
+              <div class="font-label text-[11px] text-examred font-semibold">
+                Wrong ${cs.wrongPct || 0}% &middot; Skipped ${cs.skipPct || 0}% (${cs.attempted || 0} tries)
+              </div>
+            </div>
+
+            <div class="font-body text-body-md text-ink leading-relaxed">${formatMathText(q.question)}</div>
+            ${bodyHtml}
+
+            <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
+              <span class="font-label text-[11px] text-pencil">Server-graded &middot; ${q.userStatus?.xpClaimed ? "XP already claimed for this item" : "+10 XP on first correct solve"}</span>
+              <button type="button" data-topq-submit="${escapeHtml(q.bankId)}" class="paper-btn-primary py-2 px-4 text-xs">
+                Check Answer
+              </button>
+            </div>
+
+            <div class="hidden border-t border-gridline pt-md space-y-sm" data-topq-result="${escapeHtml(q.bankId)}"></div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  topQList.addEventListener("click", async (e) => {
+    const optBtn = e.target.closest("[data-topq-opt]");
+    if (optBtn) {
+      const bankId = optBtn.dataset.topqOpt;
+      const letter = optBtn.dataset.letter;
+      const multi = optBtn.dataset.multi === "true";
+      const card = optBtn.closest("[data-topq-card]");
+      if (!card) return;
+      if (multi) {
+        const set = new Set(String(selectedAnswers.get(bankId) || "").split(",").filter(Boolean));
+        if (set.has(letter)) set.delete(letter);
+        else set.add(letter);
+        selectedAnswers.set(bankId, [...set].sort().join(","));
+        optBtn.classList.toggle("selected");
+      } else {
+        selectedAnswers.set(bankId, letter);
+        card.querySelectorAll("[data-topq-opt]").forEach((b) => b.classList.remove("selected"));
+        optBtn.classList.add("selected");
+      }
+      return;
+    }
+
+    const submitBtn = e.target.closest("[data-topq-submit]");
+    if (!submitBtn) return;
+    const bankId = submitBtn.dataset.topqSubmit;
+    const card = submitBtn.closest("[data-topq-card]");
+    const numInput = card?.querySelector(`[data-topq-input="${bankId}"]`);
+    const given = numInput ? numInput.value.trim() : (selectedAnswers.get(bankId) || "");
+    if (!given) {
+      showToast("Pick or enter an answer first.", "error");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Checking…";
+    const elapsedSec = Math.max(1, Math.round((Date.now() - (cardOpenTimes.get(bankId) || Date.now())) / 1000));
+
+    try {
+      const res = await apiPost("/api/top-question-submit", {
+        bankId,
+        exam: filterExam.value,
+        given,
+        timeSec: elapsedSec,
+        tz: detectBrowserTimeZone(),
+      });
+
+      document.getElementById("dailyXpBadge").textContent = `${Number(res.topqXpToday) || 0} / ${Number(res.topqXpCap) || TOP_Q_DAILY_XP_CAP}`;
+
+      const resultBox = card.querySelector(`[data-topq-result="${bankId}"]`);
+      if (resultBox) {
+        const isCorrect = res.result === "correct";
+        resultBox.classList.remove("hidden");
+        resultBox.innerHTML = `
+          <div class="p-sm border ${isCorrect ? "border-emerald bg-emerald-tint" : "border-examred bg-examred/5"} flex flex-wrap items-center justify-between gap-xs font-label text-xs">
+            <span class="font-bold ${isCorrect ? "text-emerald" : "text-examred"} uppercase">
+              ${isCorrect ? "Correct Answer" : "Incorrect"} &middot; Expected: ${escapeHtml(res.correctAnswer)}
+            </span>
+            <div class="flex items-center gap-xs">
+              <span class="font-bold text-ink">${res.xpAwarded > 0 ? `+${res.xpAwarded} XP Earned` : "Solved"}</span>
+              <span data-vault-slot></span>
+            </div>
+          </div>
+          <div class="bg-paper border-l-2 border-jeeblue px-md py-sm font-body text-sm text-graphite">
+            <span class="font-label text-[10px] text-ink font-bold uppercase block mb-1">Solution</span>
+            ${formatMathText(res.explanation || "Explanation unavailable.")}
+          </div>
+        `;
+        await renderScienceContentInContainer(resultBox);
+
+        const origQ = loadedQuestions.find((q) => q.bankId === bankId) || { bankId, exam: filterExam.value };
+        await attachPostSubmitVaultStars(
+          topQList,
+          [{ ...origQ, bankId, correctAnswer: res.correctAnswer, explanation: res.explanation }],
+          { exam: filterExam.value, getCurrentUid: () => currentUser?.uid || null, onToast: showToast }
+        );
+      }
+      submitBtn.textContent = "Checked";
+    } catch (err) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Check Answer";
+      showToast(err?.message || "Submission failed.", "error");
+    }
+  });
+
+  onAuth(async (user) => {
+    currentUser = user || null;
+    if (user) {
+      const displayName = user.displayName || (user.email || "").split("@")[0];
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.remove("hidden");
+        userProfileNav.classList.add("flex");
+      }
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+
+      signedOutState.classList.add("hidden");
+      topQWorkspace.classList.remove("hidden");
+
+      const sp = new URLSearchParams(window.location.search);
+      const urlExam = (sp.get("exam") || "").toLowerCase();
+      if (["jee", "neet", "mhtcet"].includes(urlExam)) {
+        filterExam.value = urlExam;
+      } else {
+        const pSnap = await getDoc(doc(db, "users", user.uid, "profile", "preferences")).catch(() => null);
+        if (pSnap && pSnap.exists()) {
+          const resolved = resolvePersonalisedExams(pSnap.data() || {}, null);
+          if (resolved.primaryExamKeys.length === 1) {
+            filterExam.value = resolved.primaryExamKeys[0];
+          }
+        }
+      }
+      populateSubjectsAndTopics(filterExam.value);
+      loadTopQuestions();
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.add("hidden");
+        userProfileNav.classList.remove("flex");
+      }
+      topQWorkspace.classList.add("hidden");
+      signedOutState.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>

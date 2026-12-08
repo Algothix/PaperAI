@@ -206,13 +206,13 @@
         </div>
 
         <!-- 6-Hour AI Test Quota Card -->
-        <div class="w-full lg:w-[320px] bg-white border-2 border-ink p-md paper-card-shadow">
+        <div class="w-full lg:w-[340px] bg-white border-2 border-ink p-md paper-card-shadow">
           <div class="flex items-center justify-between mb-xs">
             <div>
               <p class="font-label text-[10px] text-pencil uppercase tracking-wider">AI TEST QUOTA</p>
-              <p class="font-display font-bold text-headline-md text-ink tabular-nums" id="quotaCountDisplay">0 / 10</p>
+              <p class="font-display font-bold text-headline-md text-ink tabular-nums" id="quotaCountDisplay">0 / 5</p>
             </div>
-            <span id="quotaStatusText" class="font-label text-[10px] border border-gridline bg-paper px-2 py-0.5 text-pencil uppercase">Tests Used</span>
+            <span id="quotaStatusText" class="font-label text-[10px] border border-gridline bg-paper px-2 py-0.5 text-pencil uppercase">5 of 5 Left</span>
           </div>
           <div class="w-full h-2.5 bg-paper border border-ink overflow-hidden">
             <div id="quotaProgressBar" class="h-full bg-jeeblue transition-all duration-300" style="width: 0%;"></div>
@@ -220,6 +220,13 @@
           <div class="flex items-center justify-between mt-xs font-label text-[10px] text-pencil">
             <span>6-HOUR LIMIT</span>
             <span id="resetTimerText" class="text-ink font-semibold tabular-nums">Available Now</span>
+          </div>
+          <div id="quotaExhaustedActions" class="hidden mt-sm pt-sm border-t border-gridline space-y-xs">
+            <p class="font-body text-xs text-ink leading-snug">You have used your 5 tests for now. Revise your mistakes or try Most Missed Questions while you wait.</p>
+            <div class="flex flex-wrap gap-xs">
+              <a href="notebook.html" class="px-2.5 py-1 border border-ink bg-paper text-ink hover:bg-ink hover:text-paper font-label text-[10px] uppercase">Revise Mistakes</a>
+              <a href="top-questions.html" class="px-2.5 py-1 border border-ink bg-white text-ink hover:bg-ink hover:text-paper font-label text-[10px] uppercase">Most Missed</a>
+            </div>
           </div>
         </div>
       </section>
@@ -575,6 +582,21 @@
         </article>
       </section>
 
+      <!-- 5b. Syllabus Coverage Heat Map (Part B3) -->
+      <section class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-md">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-sm border-b border-gridline pb-md">
+          <div>
+            <p class="font-label text-[10px] text-emerald uppercase tracking-widest mb-xs">SYLLABUS COVERAGE</p>
+            <h3 class="font-headline text-headline-md text-ink">Chapter Mastery Heat Map</h3>
+            <p class="font-body text-sm text-pencil mt-0.5">Click any chapter tile to jump straight to targeted practice or its concise revision sheet.</p>
+          </div>
+          <a href="notebook.html?tab=vault" class="font-label text-xs text-ink underline uppercase shrink-0">Saved Vault &rarr;</a>
+        </div>
+        <div id="coverageHeatmapMount">
+          <p class="font-label text-xs text-pencil">Loading syllabus coverage...</p>
+        </div>
+      </section>
+
       <!-- 6. Recent Tests List (Real testHistory) -->
       <section class="flex flex-col gap-sm">
         <div class="flex items-center justify-between">
@@ -775,7 +797,7 @@
        AUTH & LIVE DASHBOARD ANALYTICS SCRIPT
        ========================================================= -->
   <script type="module">
-    import { db, signInWithGoogle, signOutUser, onAuth, doc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "./js/firebase-init.js";
+    import { db, signInWithGoogle, signOutUser, onAuth, doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "./js/firebase-init.js";
     import {
       renderAppHeader,
       renderAppFooter,
@@ -807,6 +829,8 @@
     import { openStudyGoalsModal } from "./js/onboarding.js";
     import { mountStudentVoices } from "./js/testimonials.js";
     import { isStaticPreviewHost, apiPost } from "./js/api.js";
+    import { QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
+    import { renderCoverageHeatmap } from "./js/coverage.js";
 
     async function loadStudentVoices() {
       const sectionEl = document.getElementById("studentVoicesSection");
@@ -1539,12 +1563,32 @@
       const userRef = doc(db, "users", uid);
       let cachedAttemptDocs = [];
       let fetchedAttemptsFallback = false;
+      let latestCoverageDoc = {};
+      let activeCoverageExam = null;
+
+      getDoc(doc(db, "users", uid, "profile", "coverage"))
+        .then((cSnap) => {
+          latestCoverageDoc = cSnap.exists() ? cSnap.data() || {} : {};
+          const mountEl = document.getElementById("coverageHeatmapMount");
+          if (mountEl && latestUserDoc) {
+            const drawCov = (ex) => {
+              activeCoverageExam = ex;
+              renderCoverageHeatmap(mountEl, {
+                examKey: ex,
+                coverageDoc: latestCoverageDoc,
+                topicAnalytics: latestUserDoc.topicAnalytics || {},
+                onExamChange: drawCov,
+              });
+            };
+            drawCov(activeCoverageExam || "jee");
+          }
+        })
+        .catch(() => {});
 
       const renderFromSnapshot = (snap, attemptDocs = []) => {
           const now = Date.now();
-          const SIX_HOURS = 6 * 60 * 60 * 1000;
 
-          let testCount = 0;
+          let rawTestCount = 0;
           let firstTestTime = now;
           const rawData = snap.exists() ? snap.data() || {} : {};
           const reconciled = reconcileUserAnalytics(rawData, attemptDocs);
@@ -1567,17 +1611,27 @@
               dcLink.href = `${targetPage}?daily=1`;
             }
 
-            if (now - firstTestTime > SIX_HOURS) {
-              testCount = 0;
+            if (now - firstTestTime > QUOTA_WINDOW_MS) {
+              rawTestCount = 0;
             } else {
-              testCount = Number(data.testCount) || 0;
+              rawTestCount = Math.max(0, Number(data.testCount) || 0);
             }
           }
 
-          const percent = Math.min(100, (testCount / 10) * 100);
-          quotaCountDisplay.textContent = `${testCount} / 10`;
+          const displayUsed = Math.min(QUOTA_LIMIT, rawTestCount);
+          const quotaRemaining = Math.max(0, QUOTA_LIMIT - rawTestCount);
+          const percent = Math.min(100, (displayUsed / QUOTA_LIMIT) * 100);
+          quotaCountDisplay.textContent = `${displayUsed} / ${QUOTA_LIMIT}`;
           quotaProgressBar.style.width = `${percent}%`;
-          if (testCount >= 10) {
+          const quotaStatusEl = document.getElementById("quotaStatusText");
+          if (quotaStatusEl) {
+            quotaStatusEl.textContent = quotaRemaining === 0 ? "Limit Reached" : `${quotaRemaining} of ${QUOTA_LIMIT} Left`;
+          }
+          const exhaustedActionsEl = document.getElementById("quotaExhaustedActions");
+          if (exhaustedActionsEl) {
+            exhaustedActionsEl.classList.toggle("hidden", quotaRemaining > 0);
+          }
+          if (rawTestCount >= QUOTA_LIMIT) {
             quotaProgressBar.classList.replace("bg-jeeblue", "bg-examred");
           } else {
             quotaProgressBar.classList.replace("bg-examred", "bg-jeeblue");
@@ -1604,6 +1658,26 @@
           renderRecentTests(filteredHistory);
           applyPersonalisationToHome();
           checkAndTriggerOnboarding();
+
+          const covMount = document.getElementById("coverageHeatmapMount");
+          if (covMount) {
+            if (!activeCoverageExam) {
+              const resExams = latestPrefsDoc?.onboardingCompleted
+                ? resolvePersonalisedExams(latestPrefsDoc, stats)?.primaryExamKeys?.[0]
+                : null;
+              activeCoverageExam = resExams || "jee";
+            }
+            const drawCov = (ex) => {
+              activeCoverageExam = ex;
+              renderCoverageHeatmap(covMount, {
+                examKey: ex,
+                coverageDoc: latestCoverageDoc,
+                topicAnalytics,
+                onExamChange: drawCov,
+              });
+            };
+            drawCov(activeCoverageExam);
+          }
 
           // Fallback today question count from testHistory if gamification subdoc hasn't tracked today yet
           const todayStart = new Date();
@@ -1683,7 +1757,7 @@
           }
 
           // Quota Timer Countdown
-          const resetTime = firstTestTime + SIX_HOURS;
+          const resetTime = firstTestTime + QUOTA_WINDOW_MS;
           if (resetCountdownInterval) clearInterval(resetCountdownInterval);
           resetCountdownInterval = setInterval(() => {
             const currentNow = Date.now();
@@ -1691,13 +1765,17 @@
             if (diff <= 0) {
               clearInterval(resetCountdownInterval);
               resetTimerText.textContent = "Available Now";
-              quotaCountDisplay.textContent = "0 / 10";
+              quotaCountDisplay.textContent = `0 / ${QUOTA_LIMIT}`;
               quotaProgressBar.style.width = "0%";
+              quotaProgressBar.classList.replace("bg-examred", "bg-jeeblue");
+              const statusEl = document.getElementById("quotaStatusText");
+              if (statusEl) statusEl.textContent = `${QUOTA_LIMIT} of ${QUOTA_LIMIT} Left`;
+              document.getElementById("quotaExhaustedActions")?.classList.add("hidden");
             } else {
               const h = Math.floor(diff / (1000 * 60 * 60));
               const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
               const s = Math.floor((diff % (1000 * 60)) / 1000);
-              resetTimerText.textContent = `Resets in: ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+              resetTimerText.textContent = `${quotaRemaining} of ${QUOTA_LIMIT} left · ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
             }
           }, 1000);
       };

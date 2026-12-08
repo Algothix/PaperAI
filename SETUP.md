@@ -46,35 +46,49 @@ netlify dev
 ## 3. Firestore Security Rules & Indexes
 Deploy `firestore.rules` and `firestore.indexes.json` to your Firebase project (`firebase deploy --only firestore:rules,firestore:indexes`, or configure them via Firebase Console):
 - Clients cannot modify quota fields (`testCount`, `firstTestTimestamp`, `lastGeneratedAt`).
-- `questionBank`, `sessions`, `feedback`, `testimonials`, `stats/feedback`, and `users/{uid}/meta/feedbackLimit` are server-only (blocked from all direct browser reads and writes).
+- `questionBank`, `sessions`, `examSessions`, `examKeys`, `integrityAudit`, `feedback`, `testimonials`, `stats/feedback`, `users/{uid}/meta/feedbackLimit`, `users/{uid}/meta/activeExam`, and `users/{uid}/meta/accommodations` are server-only (blocked from all direct browser reads and writes).
 - `users/{uid}/profile/gamification` allows client edits only for `dailyGoal.target`, `quietMode`, `reminders`, `theme`, and `hideIdentity`.
-- `firestore.indexes.json` defines composite indexes for `questionBank` (`exam + verified + rand`), `mistakes` (`resolved + nextReviewAt`), and `testimonials` (`visible + order`).
+- `users/{uid}/profile/coverage` and `users/{uid}/topq` are owner-readable and server-written only; `users/{uid}/vault` and `users/{uid}/meta/vaultIds` allow owner writes validated by rules.
+- `firestore.indexes.json` defines composite indexes for `questionBank` (`exam + verified + rand`, plus Most Missed queries `exam + verified + missScore` and `exam + subject + verified + missScore`), `mistakes` (`resolved + nextReviewAt`), and `testimonials` (`visible + order`).
 - Admin read access in `admin.html` and `/api/admin-metrics` requires a verified admin email (`email_verified == true`) or an `admin: true` custom claim.
 
-## 4. Feature Flags
-Toggle features globally in `js/gamification-config.js`:
+## 4. Feature Flags & v3 Constants
+Toggle gamification flags globally in `js/gamification-config.js`:
 - `FEATURES.league` — Weekly cohort leaderboards
 - `FEATURES.dailyChallenge` — 5-question Daily Challenge mode
 - `FEATURES.quietMode` — Solo non-competitive mode
 - `FEATURES.notebookExport` — **Open in Gemini Notebook** button on `notebook.html` (set to `false` immediately if Google changes or withdraws the Preview API)
 
-## 5. Deploying to Netlify
+Core v3 tuning constants live in `js/config.js` (mirrored on Netlify Functions):
+- `QUOTA_LIMIT = 5` tests per `6`-hour window (`QUOTA_WINDOW_HOURS = 6`)
+- `BANK_FIRST_SHARE = 0.7` (70% verified bank + 30% fresh Gemini AI)
+- `EXAM_SYNC_INTERVAL_MS = 90000` (90s autosave/heartbeat), `EXAM_GRACE_SEC = 20`, `MAX_VIOLATIONS = 3`
+
+## 5. Free-Tier Usage Budget (Netlify + Firebase Spark)
+Estimated resource consumption with `EXAM_SYNC_INTERVAL_MS = 90000` (90s) and `BANK_FIRST_SHARE = 0.7`:
+
+| Action / Scale | Netlify Functions Calls | Firestore Writes | Notes |
+| --- | --- | --- | --- |
+| **1 Strict Exam (30 min, 30 Qs)** | `~24` (`1` `session-start` + `1–2` batch gen/verify + `1` `exam-start` + `20` `exam-sync` + `1` `exam-submit`) | `~26–45` | `exam-sync` is throttled at `90s`; bank stats & coverage updates are batched on submit |
+| **1 Strict Exam (60 min, 30 Qs)** | `~44` (`40` `exam-sync` heartbeats) | `~46–65` | Adjusting `EXAM_SYNC_INTERVAL_MS` to `180000` (3 min) halves sync calls (`~24` calls) |
+| **1,000 Students / Month (5 exams avg, 30 min)** | `~120,000 / mo` | `~8,000–15,000 / day` | Fits inside Netlify Free (`125k / mo`) and Firestore Spark (`20k writes / day`) |
+
+## 6. Deploying to Netlify
 1. Connect the repository to Netlify (build publish directory `.`, functions directory `netlify/functions`).
 2. Add the 4 environment variables in Netlify's dashboard.
 3. Deploy. Verify `/api/session-start` returns HTTP `401` when called without a Firebase ID token.
 
-## 6. Manual Pre-Deploy Test Checklist
+## 7. Manual Pre-Deploy Test Checklist
 Run `node --test tests/*.test.js` first, then walk through the live flow in `netlify dev`:
-- [ ] **Security & Quota:** Unauthenticated POST to `/api/session-start` returns `401`; 11th generation within 6 hours returns `429` with reset countdown.
-- [ ] **Bank & Dual-Pass Verify:** Generate a JEE, NEET, and MHT-CET paper; verify step progress updates cleanly, generated questions receive the green **Verified** badge, and MathJax/SMILES/SVG diagrams render cleanly.
-- [ ] **Exam Runtime & Scoring:** Check JEE `MCQ_SINGLE`, `MCQ_MULTIPLE`, and `NUMERICAL` keypad; test **PALETTE** sheet + Jump + **LAST 5 MINUTES** urgency banner; confirm pause behavior on caution modal excludes paused seconds from Time Analysis.
-- [ ] **Scorecard, Time Analysis & Progress:** Submit a test and confirm scorecard marks/percentiles, Chart.js Time Analysis chart, Insights, and Rewards panel render; check [progress.html](progress.html) Overview/Topics/History tabs and `/history.html?exam=jee` redirect.
-- [ ] **Mistake Notebook & SRS:** Open [notebook.html](notebook.html), click **AI Auto-Tag Mistakes**, edit a tag & note, complete a **Revision Queue** card session, and confirm Box promotion/reset + summary card + XP/streak update.
-- [ ] **Adaptive Weak Topics:** Launch **Practise weak topics** from Dashboard or [practice.html](practice.html) (`?weak=1`) and confirm the 70/30 weak-topic banner preselects weak chapters.
-- [ ] **Gamification, Privacy & Quiet Mode:** Check [profile.html](profile.html) badges/settings, verify **Quiet mode** hides XP/streak chips and [league.html](league.html), and verify **Hide name** masks display identity cleanly.
-- [ ] **Admin & Responsive Theme Check:** Check [admin.html](admin.html) bank verification metrics and **Prune Expired Sessions** button; inspect Dark Mode and `>=1024px` sidebar + `360px` mobile width across pages (no horizontal overflow).
+- [ ] **Security & Quota (Limit 5):** Unauthenticated POST to `/api/session-start` returns `401`; 6th fresh generation within 6 hours returns `429` with reset countdown and friendly links to **Revise** and **Most Missed**.
+- [ ] **Bank-First (70/30) & Blind Pre-Submit:** Generate a paper; confirm `/api/exam-start` strips all `correctAnswer`, `solution`, and `explanation` fields, applies watermark + per-student shuffle, and renders MathJax/SMILES/SVG cleanly.
+- [ ] **Unified Strict & Simulator Mode:** Switch between `Strict Exam` and `Exam Simulator` on [practice.html](practice.html); confirm Rules modal + checkbox, single active session lock, offline autosave queue, 3-strike violation auto-submit, and server grading via `/api/exam-submit`.
+- [ ] **Revise (Mistakes, Sheets & Vault):** On [notebook.html](notebook.html), test **Revision Queue**, **Chapter Sheets** (cached AI summary sheet), and **Vault** (`Save to Vault` star post-submit + zero-quota Vault practice set).
+- [ ] **Most Missed & Coverage Heat Map:** Visit [top-questions.html](top-questions.html) (`+10 XP` once/question, `100 XP/day` cap) and verify the **Syllabus Coverage Heat Map** updates on [index.html](index.html).
+- [ ] **Scorecard, Progress & Profile Export:** Confirm scorecard, `verification_pending` hold on flagged attempts, [progress.html](progress.html), and JSON export on [profile.html](profile.html) (includes `coverage`, `vault`, `mostMissedAttempts`).
+- [ ] **Admin Integrity Queue & Accommodations:** Check [admin.html](admin.html) **Integrity Queue** (`Approve & Unlock XP` vs `Invalidate`), set student extra-time accommodations in the User Dossier modal, and verify Dark Mode + `360px` responsiveness.
 
-## 7. Gemini Notebook Export (External Google Cloud & OAuth Setup)
+## 8. Gemini Notebook Export (External Google Cloud & OAuth Setup)
 The **Open in Gemini Notebook** feature uses `https://notebook.googleapis.com/v1` with the student's own OAuth 2.0 access token and `x-goog-user-project: paper-ai-1a2c9`. Before students outside your test-user list can use it, complete these steps in Google Cloud Console (`paper-ai-1a2c9`):
 - [ ] **Enable API:** In Google Cloud Console -> *APIs & Services -> Library*, enable the **Gemini Notebook API** (`notebook.googleapis.com`).
 - [ ] **Configure OAuth Consent Screen:** Add app name (`Paper AI`), support email (`paperaitestgenerator@gmail.com`), authorized domain (`paperaitest.netlify.app` or your live domain), and public Privacy Policy link (`/privacy.html`).

@@ -20,7 +20,7 @@ function hashUid(uid) {
 }
 
 async function deleteSubcollectionFallback(db, userRef) {
-  const knownSubs = ["attempts", "mistakes", "exports", "profile", "meta", "private"];
+  const knownSubs = ["attempts", "mistakes", "vault", "topq", "exports", "profile", "meta", "private"];
   for (const sub of knownSubs) {
     const snap = await userRef.collection(sub).limit(200).get().catch(() => null);
     if (!snap || snap.empty) continue;
@@ -187,6 +187,22 @@ export async function deleteAccountWithDeps(
       if (sessSnap && !sessSnap.empty) {
         for (const sDoc of sessSnap.docs) {
           await db.collection("sessions").doc(sDoc.id).delete();
+        }
+      }
+      const examSessSnap = await db.collection("examSessions").where("uid", "==", uid).limit(200).get().catch(() => null);
+      if (examSessSnap && !examSessSnap.empty) {
+        for (const eDoc of examSessSnap.docs) {
+          await Promise.all([
+            db.collection("examSessions").doc(eDoc.id).delete().catch(() => {}),
+            db.collection("examKeys").doc(eDoc.id).delete().catch(() => {}),
+            db.collection("integrityAudit").doc(eDoc.id).delete().catch(() => {}),
+          ]);
+        }
+      }
+      const auditSnap = await db.collection("integrityAudit").where("uid", "==", uid).limit(200).get().catch(() => null);
+      if (auditSnap && !auditSnap.empty) {
+        for (const aDoc of auditSnap.docs) {
+          await db.collection("integrityAudit").doc(aDoc.id).delete().catch(() => {});
         }
       }
       await markStepDone(step);

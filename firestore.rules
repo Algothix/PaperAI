@@ -65,9 +65,48 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      match /meta/activeExam {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
+
+      match /meta/accommodations {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
+
+      match /meta/vaultIds {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['ids', 'updatedAt'])
+          && request.resource.data.ids is list
+          && request.resource.data.ids.size() <= 300;
+        allow delete: if isOwner(uid);
+      }
+
       match /meta/{docId} {
         allow read: if (isOwner(uid) && docId != 'feedbackLimit') || isAdmin();
-        allow write: if isOwner(uid) && docId != 'feedbackLimit';
+        allow write: if isOwner(uid)
+          && !(docId in ['feedbackLimit', 'activeExam', 'accommodations', 'vaultIds']);
+      }
+
+      match /vault/{bankId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().size() <= 20
+          && (!('question' in request.resource.data) || (request.resource.data.question is string && request.resource.data.question.size() <= 8000))
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1500));
+        allow delete: if isOwner(uid);
+      }
+
+      match /topq/{bankId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
+
+      match /profile/coverage {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
       }
 
       match /exports/{exportId} {
@@ -144,6 +183,21 @@ service cloud.firestore {
       match /{sub=**} {
         allow read, write: if false;
       }
+    }
+
+    match /examSessions/{sessionId} {
+      allow read, write: if false;
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /examKeys/{sessionId} {
+      allow read, write: if false;
+    }
+
+    match /integrityAudit/{docId} {
+      allow read, write: if false;
     }
 
     match /feedback/{docId} {

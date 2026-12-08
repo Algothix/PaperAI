@@ -546,6 +546,7 @@ export function renderBottomNav(container, { activeTab = "home", dueCount = 0, h
         ${sidebarLinksHtml}
       </nav>
       <div class="border-t border-gridline pt-sm space-y-1 font-label text-[10px] text-pencil">
+        <a href="top-questions.html" class="block hover:text-ink hover:underline uppercase text-examred font-semibold">Most Missed Qs</a>
         <a href="about.html" class="block hover:text-ink hover:underline uppercase">About Paper AI</a>
         <span>JEE &middot; NEET &middot; MHT-CET</span>
       </div>

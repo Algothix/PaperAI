@@ -655,12 +655,15 @@
     if (statusEl) statusEl.textContent = "Preparing JSON...";
     try {
       const uid = currentUser.uid;
-      const [uSnap, gSnap, pSnap, attSnap, misSnap, expSnap] = await Promise.all([
+      const [uSnap, gSnap, pSnap, covSnap, attSnap, misSnap, vSnap, topqSnap, expSnap] = await Promise.all([
         getDoc(doc(db, "users", uid)).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "coverage")).catch(() => null),
         getDocs(query(collection(db, "users", uid, "attempts"), limit(200))).catch(() => null),
         getDocs(query(collection(db, "users", uid, "mistakes"), limit(300))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "vault"), limit(300))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "topq"), limit(200))).catch(() => null),
         getDocs(query(collection(db, "users", uid, "exports"), limit(100))).catch(() => null),
       ]);
 
@@ -671,9 +674,12 @@
           user: uSnap?.exists() ? uSnap.data() : null,
           gamification: gSnap?.exists() ? gSnap.data() : null,
           preferences: pSnap?.exists() ? pSnap.data() : null,
+          coverage: covSnap?.exists() ? covSnap.data() : null,
         },
         attempts: attSnap ? attSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
         mistakes: misSnap ? misSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        vault: vSnap ? vSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        mostMissedAttempts: topqSnap ? topqSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
         notebookExports: expSnap ? expSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
       };
 

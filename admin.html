@@ -91,6 +91,10 @@
     <button type="button" role="tab" aria-selected="false" data-admin-tab="testimonials" class="admin-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer hover:bg-paper">
       Testimonials
     </button>
+    <button type="button" role="tab" aria-selected="false" data-admin-tab="integrity" class="admin-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer inline-flex items-center gap-2 hover:bg-paper">
+      <span>Integrity Queue</span>
+      <span id="adminIntegrityBadge" class="hidden px-1.5 py-0.5 bg-amber-500 text-ink font-mono text-[10px]">0</span>
+    </button>
   </div>
 
   <div id="tabOverviewPanel">
@@ -463,6 +467,31 @@
     </div>
   </section>
 
+  <!-- ============ EXAM INTEGRITY QUEUE TAB PANEL ============ -->
+  <section id="tabIntegrityPanel" class="hidden space-y-6">
+    <div class="bg-white border-2 border-ink p-5 paper-card-shadow flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs text-amber-600 tracking-widest uppercase font-bold">SERVER INTEGRITY REVIEW</p>
+        <h2 class="font-display text-2xl font-bold text-ink">Held &amp; Flagged Exam Attempts</h2>
+        <p class="font-body text-sm text-pencil">Attempts held as Verification Pending can be approved (unlocking XP/ranking) or invalidated here.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="integrityFilterSelect" class="border-2 border-ink bg-paper px-3 py-1.5 font-mono text-xs text-ink">
+          <option value="pending" selected>Pending Review</option>
+          <option value="all">All Flagged</option>
+          <option value="approved">Approved</option>
+          <option value="invalidated">Invalidated</option>
+        </select>
+        <button id="refreshIntegrityBtn" type="button" class="paper-btn-secondary py-1.5 px-3 text-xs">Refresh Queue</button>
+      </div>
+    </div>
+    <div id="adminIntegrityList" class="space-y-3">
+      <div class="bg-white border-2 border-ink p-6 text-center font-mono text-xs text-pencil">
+        Open this tab after signing in to review integrity alerts.
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <!-- ============ SHARED DELETE CONFIRMATION MODAL ============ -->
@@ -756,11 +785,23 @@
         <div id="historyDetailContent"></div>
       </div>
 
-      <!-- Raw System Identifiers -->
-      <div class="bg-white border border-gridline p-4 font-mono text-xs text-pencil space-y-1">
+      <!-- Raw System Identifiers & Accommodations -->
+      <div class="bg-white border border-gridline p-4 font-mono text-xs text-pencil space-y-2">
         <p><strong>Firebase UID:</strong> <span id="modalUid" class="text-ink select-all">--</span></p>
-        <p><strong>Quota Counter (Current Window):</strong> <span id="modalQuota" class="text-ink">0 / 10</span></p>
+        <p><strong>Quota Counter (Current Window):</strong> <span id="modalQuota" class="text-ink">0 / 5</span></p>
         <p><strong>Quota Timestamp:</strong> <span id="modalQuotaTime" class="text-ink">--</span></p>
+        <div class="pt-2 mt-2 border-t border-gridline flex flex-wrap items-end gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="text-[10px] uppercase font-bold text-ink">Extra Time (%)</span>
+            <input id="modalExtraPct" type="number" min="0" max="200" value="0" class="w-24 border border-ink bg-paper px-2 py-1 text-ink text-xs" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-[10px] uppercase font-bold text-ink">Extra Minutes</span>
+            <input id="modalExtraMins" type="number" min="0" max="180" value="0" class="w-24 border border-ink bg-paper px-2 py-1 text-ink text-xs" />
+          </label>
+          <button id="modalSaveAccBtn" type="button" class="border border-ink bg-ink text-paper px-3 py-1.5 text-[11px] uppercase hover:bg-jeeblue cursor-pointer">Save Accommodation</button>
+          <span id="modalAccStatus" class="text-[11px] text-pencil"></span>
+        </div>
       </div>
 
     </div>
@@ -803,6 +844,7 @@
     buildTestimonialCardElement,
     renderStarRow,
   } from "./js/testimonials.js";
+  import { QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
 
   initTheme(document.getElementById("themeToggleBtn"));
 
@@ -907,13 +949,12 @@
 
   function getActiveQuotaCount(user) {
     const now = Date.now();
-    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
     const firstTestTime = Number(user.firstTestTimestamp) || now;
 
-    if (now - firstTestTime > SIX_HOURS_MS) {
+    if (now - firstTestTime > QUOTA_WINDOW_MS) {
       return 0;
     }
-    return Number(user.testCount) || 0;
+    return Math.min(QUOTA_LIMIT, Math.max(0, Number(user.testCount) || 0));
   }
 
   // BOUNDED ADMIN LOADER (limit 100 users + /api/admin-metrics aggregations)
@@ -1173,7 +1214,7 @@
           ${email}
           <div class="font-mono text-[10px] text-pencil font-normal">${escapeHtml(u.uid)}</div>
         </td>
-        <td class="py-3 px-4 font-mono text-xs text-ink">${activeQuota} / 10</td>
+        <td class="py-3 px-4 font-mono text-xs text-ink">${activeQuota} / ${QUOTA_LIMIT}</td>
         <td class="py-3 px-4 font-mono text-xs font-bold text-jeeblue">${totalTests} tests</td>
         <td class="py-3 px-4 font-mono text-xs text-pencil">${escapeHtml(lastGenDate)}</td>
         <td class="py-3 px-4 text-right">
@@ -1240,7 +1281,7 @@
     document.getElementById("modalUserName").textContent = displayName;
     document.getElementById("modalUserEmail").textContent = email;
     document.getElementById("modalUid").textContent = u.uid;
-    document.getElementById("modalQuota").textContent = `${activeQuota} / 10`;
+    document.getElementById("modalQuota").textContent = `${activeQuota} / ${QUOTA_LIMIT}`;
     document.getElementById("modalQuotaTime").textContent = u.firstTestTimestamp ? new Date(Number(u.firstTestTimestamp)).toLocaleString() : "N/A";
 
     // 1. Render Exam Performance Speedometer Gauges
@@ -1329,6 +1370,44 @@
     if (detailPanel) detailPanel.classList.add("hidden");
     if (listEl) listEl.classList.remove("hidden");
     renderModalHistory();
+
+    // Load & bind student exam-time accommodations
+    const extraPctEl = document.getElementById("modalExtraPct");
+    const extraMinsEl = document.getElementById("modalExtraMins");
+    const accStatusEl = document.getElementById("modalAccStatus");
+    const saveAccBtn = document.getElementById("modalSaveAccBtn");
+    if (extraPctEl) extraPctEl.value = "0";
+    if (extraMinsEl) extraMinsEl.value = "0";
+    if (accStatusEl) accStatusEl.textContent = "Loading accommodations…";
+    apiPost("/api/admin-metrics", { action: "get-accommodation", targetUid: u.uid })
+      .then((acc) => {
+        if (extraPctEl) extraPctEl.value = String(Number(acc?.extraTimePercent) || 0);
+        if (extraMinsEl) extraMinsEl.value = String(Number(acc?.extraMinutes) || 0);
+        if (accStatusEl) accStatusEl.textContent = "";
+      })
+      .catch(() => {
+        if (accStatusEl) accStatusEl.textContent = "";
+      });
+    if (saveAccBtn) {
+      saveAccBtn.onclick = async () => {
+        saveAccBtn.disabled = true;
+        if (accStatusEl) accStatusEl.textContent = "Saving…";
+        try {
+          const res = await apiPost("/api/admin-metrics", {
+            action: "set-accommodation",
+            targetUid: u.uid,
+            extraTimePercent: Number(extraPctEl?.value) || 0,
+            extraMinutes: Number(extraMinsEl?.value) || 0,
+          });
+          if (accStatusEl) accStatusEl.textContent = `Saved (+${res.extraTimePercent}% / +${res.extraMinutes}m)`;
+          showToast("Extra-time accommodation saved.", "success");
+        } catch (err) {
+          if (accStatusEl) accStatusEl.textContent = err?.message || "Save failed.";
+        } finally {
+          saveAccBtn.disabled = false;
+        }
+      };
+    }
 
     userModal.classList.remove("hidden");
   }
@@ -1552,11 +1631,13 @@
     overview: document.getElementById("tabOverviewPanel"),
     feedback: document.getElementById("tabFeedbackPanel"),
     testimonials: document.getElementById("tabTestimonialsPanel"),
+    integrity: document.getElementById("tabIntegrityPanel"),
   };
 
   let activeAdminTab = "overview";
   let feedbackLoadedOnce = false;
   let testimonialsLoadedOnce = false;
+  let integrityLoadedOnce = false;
 
   function switchAdminTab(tabName) {
     activeAdminTab = tabName;
@@ -1576,6 +1657,8 @@
       loadAdminFeedback({ reset: true });
     } else if (tabName === "testimonials" && !testimonialsLoadedOnce) {
       loadAdminTestimonials();
+    } else if (tabName === "integrity" && !integrityLoadedOnce) {
+      loadIntegrityQueue();
     }
   }
 
@@ -2206,6 +2289,81 @@
 
   document.getElementById("refreshTestimonialsBtn").addEventListener("click", loadAdminTestimonials);
   updateTestimonialPreview();
+
+  // -------- INTEGRITY QUEUE TAB --------
+  const adminIntegrityList = document.getElementById("adminIntegrityList");
+  const adminIntegrityBadge = document.getElementById("adminIntegrityBadge");
+  const integrityFilterSelect = document.getElementById("integrityFilterSelect");
+
+  async function loadIntegrityQueue() {
+    if (!adminIntegrityList) return;
+    adminIntegrityList.innerHTML = `<div class="bg-white border-2 border-ink p-6 text-center font-mono text-xs text-pencil">Loading integrity queue…</div>`;
+    try {
+      const filter = integrityFilterSelect?.value || "pending";
+      const data = await apiPost("/api/admin-metrics", { action: "list-integrity", filter, limit: 50 });
+      integrityLoadedOnce = true;
+      const items = Array.isArray(data?.items) ? data.items : [];
+      const pendingCount = Number(data?.pendingCount) || 0;
+      if (adminIntegrityBadge) {
+        adminIntegrityBadge.textContent = String(pendingCount);
+        adminIntegrityBadge.classList.toggle("hidden", pendingCount <= 0);
+      }
+
+      if (items.length === 0) {
+        adminIntegrityList.innerHTML = `<div class="bg-white border-2 border-ink p-6 text-center font-mono text-xs text-pencil">No exam sessions in this queue.</div>`;
+        return;
+      }
+
+      adminIntegrityList.innerHTML = items
+        .map((it) => {
+          const flagsHtml = (it.flags || [])
+            .map((f) => `<span class="px-2 py-0.5 border border-examred bg-examred/5 text-examred font-mono text-[10px] uppercase">${escapeHtml(f)}</span>`)
+            .join(" ");
+          const pending = (it.reviewDecision || "pending") === "pending";
+          const submittedStr = it.submittedAt ? new Date(it.submittedAt).toLocaleString() : "—";
+          return `
+            <article class="bg-white border-2 border-ink p-4 paper-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-int-session="${escapeHtml(it.sessionId)}">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                  <span class="font-bold text-ink uppercase">${escapeHtml(it.exam || "exam")} · ${escapeHtml(it.mode || "strict")}</span>
+                  <span class="px-2 py-0.5 border border-ink bg-paper text-[10px] uppercase">${escapeHtml(it.reviewDecision || "pending")}</span>
+                  ${flagsHtml}
+                </div>
+                <p class="font-mono text-[11px] text-pencil truncate">UID: ${escapeHtml(it.uid)} · Session: ${escapeHtml(it.sessionId)} · ${escapeHtml(submittedStr)}</p>
+                <p class="font-mono text-xs text-ink">Score: ${Number(it.score) || 0}/${Number(it.maxMarks) || 0} (${Number(it.accuracy) || 0}%) · Strikes: ${Number(it.violations?.total) || 0} · Heartbeats: ${Number(it.metrics?.heartbeatCount) || 0}</p>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                ${pending ? `
+                  <button type="button" data-int-decide="approved" data-sid="${escapeHtml(it.sessionId)}" class="px-3 py-1.5 border-2 border-emerald-600 bg-emerald-600 text-white font-mono text-[11px] uppercase hover:bg-ink cursor-pointer">Approve &amp; Unlock XP</button>
+                  <button type="button" data-int-decide="invalidated" data-sid="${escapeHtml(it.sessionId)}" class="px-3 py-1.5 border-2 border-examred bg-white text-examred font-mono text-[11px] uppercase hover:bg-examred hover:text-white cursor-pointer">Invalidate</button>
+                ` : `<span class="font-mono text-[11px] text-pencil uppercase">Resolved: ${escapeHtml(it.reviewDecision)}</span>`}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    } catch (err) {
+      adminIntegrityList.innerHTML = `<div class="bg-white border-2 border-examred p-6 text-center font-mono text-xs text-examred">${escapeHtml(err?.message || "Failed to load integrity queue.")}</div>`;
+    }
+  }
+
+  adminIntegrityList?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-int-decide]");
+    if (!btn) return;
+    const sessionId = btn.dataset.sid;
+    const decision = btn.dataset.intDecide;
+    btn.disabled = true;
+    try {
+      await apiPost("/api/admin-metrics", { action: "resolve-integrity", sessionId, decision });
+      showToast(`Attempt ${decision}.`, "success");
+      await loadIntegrityQueue();
+    } catch (err) {
+      btn.disabled = false;
+      showToast(err?.message || "Integrity update failed.", "error");
+    }
+  });
+  integrityFilterSelect?.addEventListener("change", loadIntegrityQueue);
+  document.getElementById("refreshIntegrityBtn")?.addEventListener("click", loadIntegrityQueue);
 </script>
 </body>
 </html>

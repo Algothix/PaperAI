@@ -1,6 +1,7 @@
-import admin from "firebase-admin";
 import { authenticateRequest, jsonResponse } from "./_lib/auth.js";
 import { awardTestRewards } from "./_lib/rewards.js";
+import { updateBankStatsBatch } from "./_lib/exam-finalize.js";
+import { computeUpdatedCoverageDoc } from "./_lib/exam-engine.js";
 
 const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
 const MAX_ITEMS = 180;
@@ -67,42 +68,25 @@ export const handler = async (event) => {
     console.warn("Could not update stats/{exam} histogram:", err?.message || err);
   }
 
-  // Best-effort batched update of questionBank/{bankId}.stats
+  // Best-effort batched update of questionBank/{bankId}.stats (including skipped & missScore) + coverage
   const items = Array.isArray(body.items) ? body.items.slice(0, MAX_ITEMS) : [];
   let updatedBankCount = 0;
 
   if (items.length > 0) {
     try {
-      const batch = db.batch();
-      const incOne = admin.firestore.FieldValue.increment(1);
-
-      for (const item of items) {
-        const bankId = String(item?.bankId || "").trim();
-        if (!bankId || !/^[a-f0-9]{40}$/i.test(bankId)) continue;
-        if (item.result === "skipped") continue;
-
-        const timeSec = Math.max(0, Math.min(3600, Math.round(Number(item.timeSec) || 0)));
-        const bankRef = db.collection("questionBank").doc(bankId);
-        batch.set(
-          bankRef,
-          {
-            stats: {
-              attempted: incOne,
-              correct: admin.firestore.FieldValue.increment(item.result === "correct" ? 1 : 0),
-              totalTimeSec: admin.firestore.FieldValue.increment(timeSec),
-            },
-          },
-          { merge: true }
-        );
-        updatedBankCount += 1;
-      }
-
-      if (updatedBankCount > 0) {
-        await batch.commit();
-      }
+      updatedBankCount = await updateBankStatsBatch(db, exam, items);
     } catch (err) {
       console.warn("Could not update questionBank stats:", err?.message || err);
       updatedBankCount = 0;
+    }
+    try {
+      const coverageRef = db.collection("users").doc(uid).collection("profile").doc("coverage");
+      const covSnap = await coverageRef.get().catch(() => null);
+      const prevCov = covSnap && covSnap.exists ? covSnap.data() || {} : {};
+      const nextCov = computeUpdatedCoverageDoc(prevCov, exam, items, Date.now());
+      await coverageRef.set(nextCov);
+    } catch (err) {
+      console.warn("Could not update coverage doc:", err?.message || err);
     }
   }
 

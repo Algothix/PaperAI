@@ -345,6 +345,19 @@ export function createQuestionTimeTracker({ totalQuestions = 0, nowFn = () => Da
       cards.forEach((el) => observer.observe(el));
     },
 
+    getPerQuestionTimeSec(seedMap = {}) {
+      const now = nowFn();
+      const extraMs = !isPaused && activeIdx !== null && activeSinceMs !== null ? Math.max(0, now - activeSinceMs) : 0;
+      const out = {};
+      entries.forEach((e, idx) => {
+        const baseSec = Math.max(0, Number(seedMap?.[String(idx)]) || 0);
+        const curMs = e.ms + (idx === activeIdx ? extraMs : 0);
+        const totalSec = baseSec + Math.round(curMs / 1000);
+        if (totalSec > 0) out[String(idx)] = totalSec;
+      });
+      return out;
+    },
+
     finalize() {
       this.pause();
       if (observer) {

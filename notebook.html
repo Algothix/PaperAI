@@ -58,7 +58,7 @@
     <div id="notebookWorkspace" class="hidden space-y-xl">
 
       <!-- Page Header + KPI Summary -->
-      <section class="flex flex-col md:flex-row md:items-end justify-between gap-lg border-b-2 border-ink pb-lg">
+      <section class="no-print flex flex-col md:flex-row md:items-end justify-between gap-lg border-b-2 border-ink pb-lg">
         <div>
           <span class="font-label text-label-md text-examred uppercase tracking-widest">MISTAKE NOTEBOOK &amp; SRS</span>
           <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink mt-1">Revise What Cost You Marks</h1>
@@ -88,23 +88,38 @@
       </section>
 
       <!-- Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-md">
-        <div class="inline-flex border-2 border-ink bg-white" role="tablist" aria-label="Notebook views">
+      <div class="no-print flex flex-wrap items-center justify-between gap-md">
+        <div class="inline-flex flex-wrap border-2 border-ink bg-white" role="tablist" aria-label="Notebook views">
           <button id="tabNotebookBtn" type="button" role="tab" aria-selected="true"
             class="px-lg py-sm font-label text-label-md uppercase font-bold bg-ink text-paper border-r-2 border-ink cursor-pointer inline-flex items-center gap-xs">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
             <span>Mistake Notebook</span>
           </button>
           <button id="tabRevisionBtn" type="button" role="tab" aria-selected="false"
-            class="px-lg py-sm font-label text-label-md uppercase font-bold bg-white text-ink hover:bg-paper cursor-pointer inline-flex items-center gap-xs">
+            class="px-lg py-sm font-label text-label-md uppercase font-bold bg-white text-ink border-r-2 border-ink hover:bg-paper cursor-pointer inline-flex items-center gap-xs">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">style</span>
             <span>Revision Queue</span>
             <span id="tabDueBadge" class="px-1.5 py-0.5 bg-examred text-paper text-[10px] font-bold tabular-nums">0</span>
+          </button>
+          <button id="tabSheetsBtn" type="button" role="tab" aria-selected="false"
+            class="px-lg py-sm font-label text-label-md uppercase font-bold bg-white text-ink border-r-2 border-ink hover:bg-paper cursor-pointer inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_fix_high</span>
+            <span>Sheets</span>
+          </button>
+          <button id="tabVaultBtn" type="button" role="tab" aria-selected="false"
+            class="px-lg py-sm font-label text-label-md uppercase font-bold bg-white text-ink hover:bg-paper cursor-pointer inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">star</span>
+            <span>Vault</span>
+            <span id="tabVaultBadge" class="px-1.5 py-0.5 border border-ink bg-paper text-ink text-[10px] font-bold tabular-nums">0</span>
           </button>
         </div>
 
         <div id="notebookActionsBar" class="flex flex-wrap items-center gap-sm">
           <span id="notebookExportMount"></span>
+          <a href="top-questions.html" class="paper-btn-secondary py-2 px-3 text-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
+            <span>Most Missed</span>
+          </a>
           <button id="aiTagBtn" type="button" class="paper-btn-secondary py-2 px-3 text-xs">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
             <span id="aiTagBtnText">AI Auto-Tag Mistakes</span>
@@ -314,6 +329,100 @@
         </div>
 
       </section>
+
+      <!-- TAB 3: CHAPTER REVISION SHEETS -->
+      <section id="sheetsPanel" class="hidden space-y-lg">
+        <div class="no-print bg-white border-2 border-ink p-md paper-card-shadow grid grid-cols-1 sm:grid-cols-4 gap-sm items-end">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Exam</span>
+            <select id="sheetExamSelect" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink">
+              <option value="jee">JEE Main &amp; Adv</option>
+              <option value="neet">NEET UG</option>
+              <option value="mhtcet">MHT-CET</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Subject</span>
+            <select id="sheetSubjectSelect" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink"></select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-[10px] text-pencil uppercase font-semibold">Chapter</span>
+            <select id="sheetChapterSelect" class="border border-ink bg-paper px-2.5 py-2 font-label text-xs text-ink"></select>
+          </label>
+          <div class="flex gap-xs">
+            <button id="loadSheetBtn" type="button" class="paper-btn-primary py-2 px-3 text-xs flex-1">
+              <span>Load Sheet</span>
+            </button>
+            <button id="printSheetBtn" type="button" class="paper-btn-secondary py-2 px-3 text-xs">
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="sheetStatusBox" class="hidden no-print border border-gridline bg-white px-md py-sm font-label text-xs text-pencil"></div>
+
+        <article id="sheetContentCard" class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-lg">
+          <div class="flex flex-wrap items-start justify-between gap-md border-b-2 border-ink pb-md">
+            <div>
+              <span id="sheetMetaBadge" class="font-label text-[10px] border border-jeeblue text-jeeblue px-2 py-0.5 uppercase font-bold">CHAPTER SHEET</span>
+              <h2 id="sheetTitleHeading" class="font-display text-headline-lg text-ink mt-1">Select a chapter to open its revision sheet</h2>
+              <p id="sheetWeightageNote" class="font-label text-xs text-pencil mt-1">Reuses shared Paper AI chapter cache (zero quota when cached; max 5 new sheets/day).</p>
+            </div>
+            <a id="sheetPracticeCta" href="practice.html" class="no-print paper-btn-secondary py-2 px-3 text-xs hidden">Practise Chapter &rarr;</a>
+          </div>
+          <div id="sheetSectionsBody" class="space-y-lg font-body text-body-md text-graphite">
+            <p class="text-pencil">Pick an exam, subject, and chapter above and click <strong>Load Sheet</strong> to view formulas, core concepts, and common exam traps.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 4: QUESTION VAULT (BOOKMARKS + ZERO-QUOTA PRACTICE SET) -->
+      <section id="vaultPanel" class="hidden space-y-lg">
+        <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-wrap items-end justify-between gap-sm">
+          <div class="flex flex-wrap items-end gap-sm">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Exam</span>
+              <select id="vaultExamFilter" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+                <option value="all">All Exams</option>
+                <option value="jee">JEE Main &amp; Adv</option>
+                <option value="neet">NEET UG</option>
+                <option value="mhtcet">MHT-CET</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Subject</span>
+              <select id="vaultSubjectFilter" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-xs text-ink">
+                <option value="all">All Subjects</option>
+              </select>
+            </label>
+            <span id="vaultCapacityLabel" class="font-label text-xs text-pencil px-sm py-1.5 border border-gridline bg-paper tabular-nums">0 / 300 saved</span>
+          </div>
+          <button id="startVaultPracticeBtn" type="button" class="paper-btn-primary py-2 px-4 text-xs">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+            <span>Practise Vault Set (0 Quota)</span>
+          </button>
+        </div>
+
+        <!-- Inline Vault Practice Runner -->
+        <div id="vaultPracticeView" class="hidden space-y-md max-w-3xl mx-auto">
+          <div class="bg-paper border-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
+            <span id="vaultPracticeMeta" class="font-label text-xs uppercase font-bold text-ink">Vault Practice · 0 / 0</span>
+            <button id="exitVaultPracticeBtn" type="button" class="font-label text-xs text-examred uppercase hover:underline cursor-pointer">Close Practice</button>
+          </div>
+          <div id="vaultPracticeCards" class="space-y-lg"></div>
+        </div>
+
+        <div id="vaultEmptyBox" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+          <div id="emptyVaultMascot" class="flex justify-center"></div>
+          <h2 class="font-display text-headline-md text-ink">Your Question Vault is empty</h2>
+          <p class="font-body text-body-md text-graphite max-w-md mx-auto">
+            After submitting any mock test or Most Missed question, click the star button (<strong>☆ Vault</strong>) on cards you want to save for zero-quota drills.
+          </p>
+          <a href="practice.html" class="paper-btn-primary">Start a Test</a>
+        </div>
+
+        <div id="vaultList" class="space-y-lg"></div>
+      </section>
     </div>
   </main>
 
@@ -341,6 +450,9 @@
   import { detectBrowserTimeZone } from "./js/gamification-config.js";
   import { resolvePersonalisedExams } from "./js/preferences.js";
   import { initNotebookExportUI } from "./js/notebook-export/ui.js";
+  import { SYLLABUS, getChapterWeightageLevel } from "./js/syllabus.js";
+  import { VAULT_MAX_SAVED, VAULT_PRACTICE_DEFAULT_SIZE } from "./js/config.js";
+  import { toggleVaultQuestion } from "./js/vault.js";
   import {
     MISTAKE_TAGS,
     computeNextSrsState,
@@ -381,8 +493,13 @@
 
   const tabNotebookBtn = document.getElementById("tabNotebookBtn");
   const tabRevisionBtn = document.getElementById("tabRevisionBtn");
+  const tabSheetsBtn = document.getElementById("tabSheetsBtn");
+  const tabVaultBtn = document.getElementById("tabVaultBtn");
   const tabDueBadge = document.getElementById("tabDueBadge");
+  const tabVaultBadge = document.getElementById("tabVaultBadge");
   const notebookActionsBar = document.getElementById("notebookActionsBar");
+  const sheetsPanel = document.getElementById("sheetsPanel");
+  const vaultPanel = document.getElementById("vaultPanel");
 
   const notebookPanel = document.getElementById("notebookPanel");
   const revisionPanel = document.getElementById("revisionPanel");
@@ -413,7 +530,8 @@
   let allMistakes = [];
   let userHistoryData = { testHistory: [], topicAnalytics: {} };
   let recentAttempts = [];
-  let activeTab = new URLSearchParams(window.location.search).get("tab") === "revision" ? "revision" : "notebook";
+  const initialUrlTab = new URLSearchParams(window.location.search).get("tab");
+  let activeTab = initialUrlTab === "revision" ? "revision" : initialUrlTab === "sheets" ? "sheets" : initialUrlTab === "vault" ? "vault" : "notebook";
 
   const notebookExportUI = initNotebookExportUI({
     mountContainer: document.getElementById("notebookExportMount"),
@@ -506,25 +624,386 @@
   function setTab(tabName, { resetRevision = true } = {}) {
     activeTab = tabName;
     const isNotebook = tabName === "notebook";
+    const isRevision = tabName === "revision";
+    const isSheets = tabName === "sheets";
+    const isVault = tabName === "vault";
 
     tabNotebookBtn.setAttribute("aria-selected", String(isNotebook));
-    tabRevisionBtn.setAttribute("aria-selected", String(!isNotebook));
+    tabRevisionBtn.setAttribute("aria-selected", String(isRevision));
+    tabSheetsBtn?.setAttribute("aria-selected", String(isSheets));
+    tabVaultBtn?.setAttribute("aria-selected", String(isVault));
+
     tabNotebookBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold border-r-2 border-ink cursor-pointer inline-flex items-center gap-xs ${isNotebook ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
-    tabRevisionBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold cursor-pointer inline-flex items-center gap-xs ${!isNotebook ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
+    tabRevisionBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold border-r-2 border-ink cursor-pointer inline-flex items-center gap-xs ${isRevision ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
+    if (tabSheetsBtn) {
+      tabSheetsBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold border-r-2 border-ink cursor-pointer inline-flex items-center gap-xs ${isSheets ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
+    }
+    if (tabVaultBtn) {
+      tabVaultBtn.className = `px-lg py-sm font-label text-label-md uppercase font-bold cursor-pointer inline-flex items-center gap-xs ${isVault ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"}`;
+    }
 
     notebookActionsBar.classList.toggle("hidden", !isNotebook);
     notebookPanel.classList.toggle("hidden", !isNotebook);
-    revisionPanel.classList.toggle("hidden", isNotebook);
+    revisionPanel.classList.toggle("hidden", !isRevision);
+    if (sheetsPanel) sheetsPanel.classList.toggle("hidden", !isSheets);
+    if (vaultPanel) vaultPanel.classList.toggle("hidden", !isVault);
 
     if (isNotebook) {
       renderMistakesList();
-    } else if (resetRevision) {
+    } else if (isRevision && resetRevision) {
       startRevisionSession({ includeUpcoming: false });
+    } else if (isSheets) {
+      initSheetPickersFromParams();
+    } else if (isVault) {
+      loadVaultItems();
     }
   }
 
   tabNotebookBtn.addEventListener("click", () => setTab("notebook"));
   tabRevisionBtn.addEventListener("click", () => setTab("revision"));
+  if (tabSheetsBtn) tabSheetsBtn.addEventListener("click", () => setTab("sheets"));
+  if (tabVaultBtn) tabVaultBtn.addEventListener("click", () => setTab("vault"));
+
+  // ── Vault Management & Zero-Quota Practice Set (Part B4) ──
+  let vaultItems = [];
+  let vaultLoadedForUid = null;
+  const vaultExamFilter = document.getElementById("vaultExamFilter");
+  const vaultSubjectFilter = document.getElementById("vaultSubjectFilter");
+  const vaultListEl = document.getElementById("vaultList");
+  const vaultEmptyBox = document.getElementById("vaultEmptyBox");
+  const vaultCapacityLabel = document.getElementById("vaultCapacityLabel");
+  const vaultPracticeView = document.getElementById("vaultPracticeView");
+  const vaultPracticeCards = document.getElementById("vaultPracticeCards");
+  const emptyVaultMascot = document.getElementById("emptyVaultMascot");
+  if (emptyVaultMascot) renderMascot(emptyVaultMascot, "idle", { width: 88, height: 88 });
+
+  async function loadVaultItems({ force = false } = {}) {
+    if (!currentUser) return;
+    if (!force && vaultLoadedForUid === currentUser.uid) {
+      renderVaultList();
+      return;
+    }
+    try {
+      const snap = await getDocs(query(collection(db, "users", currentUser.uid, "vault"), orderBy("savedAt", "desc"), limit(VAULT_MAX_SAVED)));
+      vaultItems = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      vaultLoadedForUid = currentUser.uid;
+    } catch {
+      vaultItems = [];
+    }
+    if (tabVaultBadge) tabVaultBadge.textContent = String(vaultItems.length);
+    if (vaultCapacityLabel) vaultCapacityLabel.textContent = `${vaultItems.length} / ${VAULT_MAX_SAVED} saved`;
+    const subjs = [...new Set(vaultItems.map((v) => v.subject).filter(Boolean))].sort();
+    if (vaultSubjectFilter) {
+      const prev = vaultSubjectFilter.value;
+      vaultSubjectFilter.innerHTML = `<option value="all">All Subjects</option>` + subjs.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      if (subjs.includes(prev)) vaultSubjectFilter.value = prev;
+    }
+    renderVaultList();
+  }
+
+  function getFilteredVaultItems() {
+    const ex = vaultExamFilter?.value || "all";
+    const sb = vaultSubjectFilter?.value || "all";
+    return vaultItems.filter((v) => {
+      if (ex !== "all" && String(v.exam || "").toLowerCase() !== ex) return false;
+      if (sb !== "all" && String(v.subject || "") !== sb) return false;
+      return true;
+    });
+  }
+
+  async function renderVaultList() {
+    if (!vaultListEl) return;
+    const items = getFilteredVaultItems();
+    if (vaultEmptyBox) vaultEmptyBox.classList.toggle("hidden", items.length > 0);
+    if (tabVaultBadge) tabVaultBadge.textContent = String(vaultItems.length);
+    if (vaultCapacityLabel) vaultCapacityLabel.textContent = `${vaultItems.length} / ${VAULT_MAX_SAVED} saved`;
+    if (items.length === 0) {
+      vaultListEl.innerHTML = "";
+      return;
+    }
+
+    const letters = ["A", "B", "C", "D"];
+    vaultListEl.innerHTML = items
+      .map((v) => {
+        const badge = examBadgeInfo(v.exam);
+        const options = Array.isArray(v.options) ? v.options : [];
+        const optHtml = options.length > 0
+          ? `<div class="grid sm:grid-cols-2 gap-xs mt-sm">
+              ${options.map((o, i) => `<div class="border border-gridline bg-paper px-sm py-xs text-xs"><span class="font-bold mr-1">${letters[i] || i + 1}.</span>${formatMathText(o)}</div>`).join("")}
+            </div>`
+          : "";
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm" data-vault-card="${escapeHtml(v.id)}">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-xs">
+              <div class="flex flex-wrap items-center gap-xs">
+                <span class="font-label text-[10px] border px-2 py-0.5 uppercase font-bold ${badge.cls}">${badge.label}</span>
+                <span class="font-label text-xs font-semibold text-ink">${escapeHtml(v.subject || "General")}</span>
+                <span class="font-label text-xs text-pencil">&middot; ${escapeHtml(v.topic || "Topic")}</span>
+              </div>
+              <button type="button" data-vault-remove="${escapeHtml(v.id)}" class="px-2 py-1 border border-examred text-examred font-label text-[10px] uppercase hover:bg-examred hover:text-paper cursor-pointer">Remove ★</button>
+            </div>
+            <div class="font-body text-body-md text-ink leading-relaxed">${formatMathText(v.question || "")}</div>
+            ${optHtml}
+            <div class="bg-emerald-tint border border-emerald px-sm py-xs text-xs font-label text-ink font-semibold">
+              Answer: ${escapeHtml(v.correctAnswer || "—")}
+            </div>
+            <div class="bg-paper border-l-2 border-jeeblue px-sm py-xs text-xs text-graphite">
+              ${formatMathText(v.explanation || "No explanation saved.")}
+            </div>
+            <div class="flex items-center gap-xs pt-xs">
+              <input type="text" value="${escapeHtml(v.note || "")}" data-vault-note="${escapeHtml(v.id)}" placeholder="Add personal recall note…" class="flex-1 border border-gridline bg-paper px-sm py-1 text-xs text-ink" />
+              <button type="button" data-vault-save-note="${escapeHtml(v.id)}" class="px-2.5 py-1 border border-ink bg-white text-ink font-label text-[10px] uppercase hover:bg-ink hover:text-paper cursor-pointer">Save Note</button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+    await renderScienceContentInContainer(vaultListEl);
+  }
+
+  vaultExamFilter?.addEventListener("change", renderVaultList);
+  vaultSubjectFilter?.addEventListener("change", renderVaultList);
+
+  vaultListEl?.addEventListener("click", async (e) => {
+    const rmBtn = e.target.closest("[data-vault-remove]");
+    if (rmBtn && currentUser) {
+      const id = rmBtn.dataset.vaultRemove;
+      rmBtn.disabled = true;
+      try {
+        await toggleVaultQuestion(currentUser.uid, { bankId: id }, { existingIds: vaultItems.map((x) => x.id) });
+        vaultItems = vaultItems.filter((x) => x.id !== id);
+        renderVaultList();
+        showToast("Removed from Vault.", "info");
+      } catch (err) {
+        rmBtn.disabled = false;
+        showToast(err?.message || "Could not remove.", "error");
+      }
+      return;
+    }
+
+    const noteBtn = e.target.closest("[data-vault-save-note]");
+    if (noteBtn && currentUser) {
+      const id = noteBtn.dataset.vaultSaveNote;
+      const input = vaultListEl.querySelector(`[data-vault-note="${id}"]`);
+      const note = String(input?.value || "").trim().slice(0, 1500);
+      await setDoc(doc(db, "users", currentUser.uid, "vault", id), { note }, { merge: true });
+      const found = vaultItems.find((x) => x.id === id);
+      if (found) found.note = note;
+      showToast("Vault note saved.", "success");
+    }
+  });
+
+  document.getElementById("startVaultPracticeBtn")?.addEventListener("click", async () => {
+    const pool = [...getFilteredVaultItems()];
+    if (pool.length === 0) {
+      showToast("Save at least 1 question to Vault first.", "error");
+      return;
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const set = pool.slice(0, VAULT_PRACTICE_DEFAULT_SIZE);
+    const letters = ["A", "B", "C", "D"];
+    document.getElementById("vaultPracticeMeta").textContent = `Vault Practice · ${set.length} Questions · 0 Quota Used`;
+    vaultPracticeCards.innerHTML = set
+      .map((q, idx) => {
+        const opts = Array.isArray(q.options) ? q.options : [];
+        const optsHtml = opts.length > 0
+          ? `<div class="grid sm:grid-cols-2 gap-xs mt-sm">
+              ${opts.map((o, oi) => `<button type="button" data-vp-opt="${idx}" data-letter="${letters[oi] || oi + 1}" class="opt-row flex items-start gap-2 text-left text-xs border border-gridline bg-paper px-3 py-2 hover:border-ink cursor-pointer"><span class="opt-mark">${letters[oi] || oi + 1}</span><span>${formatMathText(o)}</span></button>`).join("")}
+            </div>`
+          : `<input type="text" placeholder="Enter value" class="mt-sm w-32 border-2 border-ink bg-paper px-2.5 py-1 font-mono text-xs" />`;
+
+        return `
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm" data-vp-card="${idx}">
+            <div class="font-label text-xs text-pencil uppercase">Q${idx + 1} &middot; ${escapeHtml(q.subject)} &middot; ${escapeHtml(q.topic)}</div>
+            <div class="font-body text-body-md text-ink">${formatMathText(q.question || "")}</div>
+            ${optsHtml}
+            <div class="pt-xs">
+              <button type="button" data-vp-reveal="${idx}" class="paper-btn-secondary py-1.5 px-3 text-xs">Show Answer &amp; Solution</button>
+            </div>
+            <div class="hidden border-t border-gridline pt-sm space-y-xs" data-vp-sol="${idx}">
+              <div class="font-label text-xs text-emerald font-bold">Correct Answer: ${escapeHtml(q.correctAnswer || "—")}</div>
+              <div class="bg-paper border-l-2 border-jeeblue px-sm py-xs text-xs text-graphite">${formatMathText(q.explanation || "")}</div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+    vaultPracticeView.classList.remove("hidden");
+    vaultListEl.classList.add("hidden");
+    await renderScienceContentInContainer(vaultPracticeCards);
+  });
+
+  vaultPracticeCards?.addEventListener("click", (e) => {
+    const opt = e.target.closest("[data-vp-opt]");
+    if (opt) {
+      const idx = opt.dataset.vpOpt;
+      const card = vaultPracticeCards.querySelector(`[data-vp-card="${idx}"]`);
+      card?.querySelectorAll("[data-vp-opt]").forEach((b) => b.classList.remove("selected"));
+      opt.classList.add("selected");
+      return;
+    }
+    const rev = e.target.closest("[data-vp-reveal]");
+    if (rev) {
+      const idx = rev.dataset.vpReveal;
+      vaultPracticeCards.querySelector(`[data-vp-sol="${idx}"]`)?.classList.remove("hidden");
+      rev.classList.add("hidden");
+    }
+  });
+
+  document.getElementById("exitVaultPracticeBtn")?.addEventListener("click", () => {
+    vaultPracticeView.classList.add("hidden");
+    vaultListEl.classList.remove("hidden");
+  });
+
+  // ── Chapter Revision Sheets (Part B1) ──
+  const sheetExamSelect = document.getElementById("sheetExamSelect");
+  const sheetSubjectSelect = document.getElementById("sheetSubjectSelect");
+  const sheetChapterSelect = document.getElementById("sheetChapterSelect");
+  const loadSheetBtn = document.getElementById("loadSheetBtn");
+  const printSheetBtn = document.getElementById("printSheetBtn");
+  let sheetInitialized = false;
+
+  function populateSheetSubjects(examKey, preferredSubject = "") {
+    if (!sheetSubjectSelect) return;
+    const examTree = SYLLABUS[examKey] || {};
+    const subjSet = new Set();
+    Object.values(examTree).forEach((clsObj) => {
+      Object.keys(clsObj || {}).forEach((s) => subjSet.add(s));
+    });
+    const list = [...subjSet];
+    sheetSubjectSelect.innerHTML = list.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (preferredSubject && list.includes(preferredSubject)) {
+      sheetSubjectSelect.value = preferredSubject;
+    }
+    populateSheetChapters(examKey, sheetSubjectSelect.value);
+  }
+
+  function populateSheetChapters(examKey, subj, preferredTopic = "") {
+    if (!sheetChapterSelect) return;
+    const examTree = SYLLABUS[examKey] || {};
+    const topics = [];
+    const seen = new Set();
+    Object.values(examTree).forEach((clsObj) => {
+      (clsObj?.[subj] || []).forEach((t) => {
+        if (!seen.has(t)) {
+          seen.add(t);
+          topics.push(t);
+        }
+      });
+    });
+    sheetChapterSelect.innerHTML = topics
+      .map((t) => {
+        const w = getChapterWeightageLevel(examKey, subj, t);
+        return `<option value="${escapeHtml(t)}">${escapeHtml(t)} (${w} weight)</option>`;
+      })
+      .join("");
+    if (preferredTopic && topics.includes(preferredTopic)) {
+      sheetChapterSelect.value = preferredTopic;
+    }
+  }
+
+  function initSheetPickersFromParams() {
+    if (sheetInitialized) return;
+    sheetInitialized = true;
+    const sp = new URLSearchParams(window.location.search);
+    const ex = (sp.get("exam") || "").toLowerCase();
+    const subj = sp.get("subject") || "";
+    const ch = sp.get("chapter") || sp.get("topic") || "";
+    if (["jee", "neet", "mhtcet"].includes(ex) && sheetExamSelect) {
+      sheetExamSelect.value = ex;
+    }
+    populateSheetSubjects(sheetExamSelect?.value || "jee", subj);
+    if (ch) {
+      populateSheetChapters(sheetExamSelect?.value || "jee", sheetSubjectSelect?.value || "", ch);
+      loadSelectedChapterSheet();
+    }
+  }
+
+  sheetExamSelect?.addEventListener("change", () => {
+    populateSheetSubjects(sheetExamSelect.value);
+  });
+  sheetSubjectSelect?.addEventListener("change", () => {
+    populateSheetChapters(sheetExamSelect.value, sheetSubjectSelect.value);
+  });
+  printSheetBtn?.addEventListener("click", () => window.print());
+
+  async function loadSelectedChapterSheet() {
+    if (!currentUser || !sheetExamSelect || !sheetSubjectSelect || !sheetChapterSelect) return;
+    const exam = sheetExamSelect.value;
+    const subject = sheetSubjectSelect.value;
+    const chapter = sheetChapterSelect.value;
+    const statusBox = document.getElementById("sheetStatusBox");
+    const bodyEl = document.getElementById("sheetSectionsBody");
+    const titleEl = document.getElementById("sheetTitleHeading");
+    const badgeEl = document.getElementById("sheetMetaBadge");
+    const weightNoteEl = document.getElementById("sheetWeightageNote");
+    const ctaEl = document.getElementById("sheetPracticeCta");
+
+    if (!subject || !chapter) return;
+    const tier = getChapterWeightageLevel(exam, subject, chapter);
+    loadSheetBtn.disabled = true;
+    loadSheetBtn.textContent = "Loading…";
+    if (statusBox) {
+      statusBox.classList.remove("hidden");
+      statusBox.textContent = `Fetching revision sheet for ${subject} · ${chapter}...`;
+    }
+
+    try {
+      const res = await apiPost("/api/chapter-summary", { exam, subject, chapter, sheet: true });
+      const sheet = res?.sheet || {};
+      const concepts = Array.isArray(sheet.coreConcepts) && sheet.coreConcepts.length > 0 ? sheet.coreConcepts : res?.bullets || [];
+      const formulas = Array.isArray(sheet.keyFormulas) ? sheet.keyFormulas : [];
+      const pitfalls = Array.isArray(sheet.commonPitfalls) ? sheet.commonPitfalls : [];
+
+      if (badgeEl) badgeEl.textContent = `${exam.toUpperCase()} · ${subject.toUpperCase()}`;
+      if (titleEl) titleEl.textContent = chapter;
+      if (weightNoteEl) {
+        weightNoteEl.textContent = `Exam Weightage: ${tier} · ${res?.cached ? "Loaded from shared cache (0 quota used)" : "Freshly generated sheet"}`;
+      }
+      if (ctaEl) {
+        ctaEl.href = `${examGeneratorUrl(exam)}?topic=${encodeURIComponent(chapter)}&weak=1`;
+        ctaEl.classList.remove("hidden");
+      }
+
+      if (concepts.length === 0 && formulas.length === 0 && pitfalls.length === 0) {
+        bodyEl.innerHTML = `<div class="border border-examred bg-examred/5 p-md text-xs font-label text-examred">${
+          res?.skippedReason === "daily_limit"
+            ? "Daily limit of 5 new chapter sheets reached. Previously cached chapters still load instantaneously."
+            : "Chapter sheet temporarily unavailable. Please try again in a moment."
+        }</div>`;
+      } else {
+        const renderListSection = (heading, items, accentCls) =>
+          items.length > 0
+            ? `<div class="border-2 border-ink bg-paper p-md space-y-sm">
+                <h3 class="font-display text-title-md text-ink uppercase tracking-wide border-b border-gridline pb-xs ${accentCls}">${heading}</h3>
+                <ul class="space-y-2 list-disc pl-5">
+                  ${items.map((it) => `<li class="leading-relaxed">${formatMathText(it)}</li>`).join("")}
+                </ul>
+              </div>`
+            : "";
+
+        bodyEl.innerHTML =
+          renderListSection("Core Concepts & Principles", concepts, "text-jeeblue") +
+          renderListSection("Key Formulas & Relations", formulas, "text-ink") +
+          renderListSection("Common Exam Traps & Pitfalls", pitfalls, "text-examred");
+        await renderScienceContentInContainer(bodyEl);
+      }
+
+      if (statusBox) statusBox.classList.add("hidden");
+    } catch (err) {
+      if (statusBox) {
+        statusBox.classList.remove("hidden");
+        statusBox.textContent = err?.message || "Failed to load chapter sheet.";
+      }
+    } finally {
+      loadSheetBtn.disabled = false;
+      loadSheetBtn.innerHTML = "<span>Load Sheet</span>";
+    }
+  }
+  loadSheetBtn?.addEventListener("click", loadSelectedChapterSheet);
   startRevisionQuickBtn.addEventListener("click", () => setTab("revision"));
   document.getElementById("backToNotebookFromEmptyBtn").addEventListener("click", () => setTab("notebook"));
   document.getElementById("exitRevisionBtn").addEventListener("click", () => setTab("notebook"));
@@ -1099,6 +1578,12 @@
     populateSubjectFilter();
     await notebookExportUI.syncRecentExports();
     notebookExportUI.refresh();
+    getDoc(doc(db, "users", uid, "meta", "vaultIds"))
+      .then((vMeta) => {
+        const cnt = vMeta.exists() && Array.isArray(vMeta.data()?.ids) ? vMeta.data().ids.length : 0;
+        if (tabVaultBadge) tabVaultBadge.textContent = String(cnt);
+      })
+      .catch(() => {});
     setTab(activeTab, { resetRevision: true });
   }
 

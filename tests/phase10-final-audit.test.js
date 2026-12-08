@@ -21,6 +21,7 @@ const ALL_HTML_PAGES = [
   "privacy.html",
   "terms.html",
   "history.html",
+  "top-questions.html",
 ];
 
 test("Phase 10 CSS covers dark mode variables, SMILES contrast, focus rings, reduced motion, and 1024px sidebar", () => {

@@ -7,9 +7,9 @@ import {
   markBankQuestionsServed,
 } from "./_lib/bank.js";
 import { EXAM_CONFIG, SYLLABUS } from "../../js/exam-config.js";
+import { QUOTA_LIMIT, QUOTA_WINDOW_MS, BANK_FIRST_SHARE } from "../../js/config.js";
+import { stripSecretsFromValue } from "./_lib/exam-engine.js";
 
-const QUOTA_LIMIT = 10;
-const QUOTA_WINDOW_MS = 6 * 60 * 60 * 1000;
 const INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
 
 export function sanitizeTopicLabel(raw) {
@@ -92,6 +92,37 @@ export function computeSubjectTotals(config) {
   return subjectTotals;
 }
 
+export function computeBankSubjectCaps(numQuestions, subjectTotals = {}, share = BANK_FIRST_SHARE) {
+  const total = Math.max(0, Number(numQuestions) || 0);
+  const clampedShare = Math.max(0, Math.min(1, Number(share) || 0));
+  const cap = Math.max(0, Math.min(total, Math.floor(total * clampedShare)));
+  if (cap === 0 || total === 0) return { cap: 0, subjectCaps: {} };
+
+  const entries = Object.entries(subjectTotals || {}).filter(([, n]) => Number(n) > 0);
+  if (entries.length === 0) return { cap, subjectCaps: {} };
+
+  const subjectCaps = {};
+  let allocated = 0;
+  for (const [subj, rawTarget] of entries) {
+    const target = Number(rawTarget) || 0;
+    const portion = Math.min(target, Math.floor((target / total) * cap));
+    subjectCaps[subj] = portion;
+    allocated += portion;
+  }
+
+  let rem = cap - allocated;
+  let guard = 0;
+  while (rem > 0 && guard < entries.length * 4) {
+    const [subj, rawTarget] = entries[guard % entries.length];
+    if (subjectCaps[subj] < (Number(rawTarget) || 0)) {
+      subjectCaps[subj] += 1;
+      rem -= 1;
+    }
+    guard += 1;
+  }
+  return { cap, subjectCaps };
+}
+
 export function buildBatchPlan(config, bankQuestions = []) {
   const numQuestions = Number(config.numQuestions) || 0;
   const subjectTotals = computeSubjectTotals(config);
@@ -139,12 +170,14 @@ export async function enforceOrReadQuota(db, uid, email = "", { chargeQuota = tr
     const data = snap.exists ? snap.data() || {} : {};
     const prevFirst = Number(data.firstTestTimestamp);
     const inWindow = Number.isFinite(prevFirst) && prevFirst > 0 && now - prevFirst <= QUOTA_WINDOW_MS;
-    const used = inWindow ? Number(data.testCount) || 0 : 0;
+    const rawUsed = inWindow ? Math.max(0, Number(data.testCount) || 0) : 0;
+    const used = Math.min(QUOTA_LIMIT, rawUsed);
     const firstTestTimestamp = inWindow ? prevFirst : now;
     return {
       used,
+      rawUsed,
       limit: QUOTA_LIMIT,
-      remaining: Math.max(0, QUOTA_LIMIT - used),
+      remaining: Math.max(0, QUOTA_LIMIT - rawUsed),
       resetAt: firstTestTimestamp + QUOTA_WINDOW_MS,
       charged: false,
     };
@@ -161,7 +194,7 @@ export async function enforceOrReadQuota(db, uid, email = "", { chargeQuota = tr
       const prevFirst = Number(data.firstTestTimestamp);
       if (Number.isFinite(prevFirst) && prevFirst > 0 && now - prevFirst <= QUOTA_WINDOW_MS) {
         firstTestTimestamp = prevFirst;
-        testCount = Number(data.testCount) || 0;
+        testCount = Math.max(0, Number(data.testCount) || 0);
       } else {
         testCount = 0;
         firstTestTimestamp = now;
@@ -174,9 +207,9 @@ export async function enforceOrReadQuota(db, uid, email = "", { chargeQuota = tr
       const hours = Math.floor(remainingMs / (1000 * 60 * 60));
       const mins = Math.ceil((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
       throw new QuotaExceededError(
-        `Generation Limit Reached: You have generated ${QUOTA_LIMIT}/${QUOTA_LIMIT} tests in this 6-hour window. Quota resets in ${hours}h ${mins}m.`,
+        `You have used your ${QUOTA_LIMIT} tests for now (resets in ${hours}h ${mins}m). Revise your mistakes or try Most Missed Questions while you wait.`,
         resetAt,
-        testCount
+        Math.min(QUOTA_LIMIT, testCount)
       );
     }
 
@@ -193,7 +226,8 @@ export async function enforceOrReadQuota(db, uid, email = "", { chargeQuota = tr
     );
 
     return {
-      used: nextCount,
+      used: Math.min(QUOTA_LIMIT, nextCount),
+      rawUsed: nextCount,
       limit: QUOTA_LIMIT,
       remaining: Math.max(0, QUOTA_LIMIT - nextCount),
       resetAt: firstTestTimestamp + QUOTA_WINDOW_MS,
@@ -382,16 +416,26 @@ export async function runSessionStart(
     }
 
     const seenIds = await readSeenIdsFn(db, uid);
-    bankQuestions = await queryBankQuestionsFn(db, {
-      exam,
-      classStd: config.classStd,
-      subjects: selectedSubjects,
-      topics: selectedTopics,
-      difficulty: config.difficulty,
-      limit: numQuestions,
-      excludeIds: seenIds,
+    const { cap: bankCap, subjectCaps: bankSubjectCaps } = computeBankSubjectCaps(
+      numQuestions,
       subjectTotals,
-    });
+      BANK_FIRST_SHARE
+    );
+    bankQuestions =
+      bankCap > 0
+        ? (
+            await queryBankQuestionsFn(db, {
+              exam,
+              classStd: config.classStd,
+              subjects: selectedSubjects,
+              topics: selectedTopics,
+              difficulty: config.difficulty,
+              limit: bankCap,
+              excludeIds: seenIds,
+              subjectTotals: bankSubjectCaps,
+            })
+          ).slice(0, bankCap)
+        : [];
     plan = buildBatchPlan(config, bankQuestions);
   }
 
@@ -403,14 +447,21 @@ export async function runSessionStart(
     ]);
   }
 
+  const blindMode = Boolean(
+    body.blindMode === true ||
+      String(body.examMode || "").toLowerCase() === "strict" ||
+      String(body.examMode || "").toLowerCase() === "simulator"
+  );
   const sessionId = crypto.randomUUID();
   try {
     await db.collection("sessions").doc(sessionId).set({
       uid,
       createdAt: now,
       status: "active",
+      blindMode,
       config,
       plan,
+      bankQuestions,
       bankIds: servedRealBankIds,
     });
   } catch (err) {
@@ -423,7 +474,7 @@ export async function runSessionStart(
     body: {
       sessionId,
       quota: quotaSummary,
-      bankQuestions,
+      bankQuestions: blindMode ? stripSecretsFromValue(bankQuestions) : bankQuestions,
       plan,
     },
   };
