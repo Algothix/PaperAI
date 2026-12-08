@@ -27,6 +27,7 @@ import {
   listAllChaptersForExam,
 } from "../js/syllabus.js";
 import {
+  EXAM_CONFIG,
   SYLLABUS as REEXPORTED_SYLLABUS,
   CHAPTER_WEIGHTAGE as REEXPORTED_WEIGHTAGE,
 } from "../js/exam-config.js";
@@ -329,4 +330,43 @@ test("Firestore rules & composite indexes define Phase 1 locks and Most Missed i
   assert.ok(
     qBankIndexes.some((idx) => idx.fields.some((f) => f.fieldPath === "missScore" && f.order === "DESCENDING"))
   );
+});
+
+test("MHT-CET PCM & PCB topics are accepted by sanitizeSubjectsForExam and runSessionStart", async () => {
+  const { sanitizeSubjectsForExam, runSessionStart } = await import("../netlify/functions/session-start.js");
+  assert.ok(Array.isArray(EXAM_CONFIG.mhtcet.subjects));
+  const pcm = sanitizeSubjectsForExam(
+    "mhtcet",
+    { Physics: ["Rotational Dynamics"], Chemistry: ["Solutions"], Maths: ["Matrices"] },
+    "PCM"
+  );
+  assert.equal(pcm.totalSelectedTopics, 3);
+  assert.deepEqual(Object.keys(pcm.subjects).sort(), ["Chemistry", "Maths", "Physics"]);
+
+  const pcb = sanitizeSubjectsForExam("mhtcet", { Biology: ["Respiration and Circulation"] }, "PCB");
+  assert.equal(pcb.totalSelectedTopics, 1);
+
+  const db = createTransactionalMockDb({ "users/u_mht": { testCount: 0, firstTestTimestamp: Date.now() } });
+  const res = await runSessionStart(
+    {
+      db,
+      uid: "u_mht",
+      body: {
+        exam: "mhtcet",
+        group: "PCM",
+        classStd: "Class 12th",
+        numQuestions: 20,
+        difficulty: "Standard MHT-CET Level",
+        subjects: { Physics: ["Rotational Dynamics"], Chemistry: ["Solutions"], Maths: ["Matrices"] },
+      },
+    },
+    {
+      readSeenIdsFn: async () => new Set(),
+      appendSeenIdsFn: async () => {},
+      queryBankQuestionsFn: async () => [],
+      markBankQuestionsServedFn: async () => {},
+    }
+  );
+  assert.equal(res.status, 200);
+  assert.ok(res.body.sessionId);
 });

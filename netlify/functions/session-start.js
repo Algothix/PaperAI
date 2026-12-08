@@ -24,8 +24,20 @@ export function sanitizeTopicLabel(raw) {
   return clean;
 }
 
-export function sanitizeSubjectsForExam(exam, rawSubjects = {}) {
-  const allowedSubjects = new Set(EXAM_CONFIG[exam]?.subjects || []);
+export function sanitizeSubjectsForExam(exam, rawSubjects = {}, group = "") {
+  const examMeta = EXAM_CONFIG[exam] || {};
+  const groupKey = String(group || "").toUpperCase();
+  const groupSubjects = examMeta.subjectsByGroup?.[groupKey];
+  const fallbackGroupUnion = examMeta.subjectsByGroup
+    ? Object.values(examMeta.subjectsByGroup).flat()
+    : [];
+  const allowedSubjects = new Set(
+    Array.isArray(groupSubjects) && groupSubjects.length > 0
+      ? groupSubjects
+      : Array.isArray(examMeta.subjects) && examMeta.subjects.length > 0
+      ? examMeta.subjects
+      : fallbackGroupUnion
+  );
   const syllabusForExam = SYLLABUS[exam] || {};
   const canonicalTopicsBySubj = new Map();
   for (const clsObj of Object.values(syllabusForExam)) {
@@ -40,7 +52,8 @@ export function sanitizeSubjectsForExam(exam, rawSubjects = {}) {
 
   const out = {};
   let totalCount = 0;
-  for (const [subj, list] of Object.entries(rawSubjects || {})) {
+  for (const [rawSubj, list] of Object.entries(rawSubjects || {})) {
+    const subj = rawSubj === "Mathematics" ? "Maths" : rawSubj;
     if (!allowedSubjects.has(subj) || !Array.isArray(list)) continue;
     const subjCanon = canonicalTopicsBySubj.get(subj);
     const cleaned = [];
@@ -55,7 +68,9 @@ export function sanitizeSubjectsForExam(exam, rawSubjects = {}) {
       }
       if (totalCount >= 60) break;
     }
-    if (cleaned.length > 0) out[subj] = cleaned;
+    if (cleaned.length > 0) {
+      out[subj] = [...new Set([...(out[subj] || []), ...cleaned])];
+    }
   }
   return { subjects: out, totalSelectedTopics: totalCount };
 }
@@ -291,7 +306,7 @@ export async function runSessionStart(
   }
 
   const rawSubjects = body.subjects && typeof body.subjects === "object" ? body.subjects : {};
-  const { subjects, totalSelectedTopics } = sanitizeSubjectsForExam(exam, rawSubjects);
+  const { subjects, totalSelectedTopics } = sanitizeSubjectsForExam(exam, rawSubjects, body.group);
   if (totalSelectedTopics === 0) {
     return { status: 400, body: { error: "Select at least one valid syllabus topic before generating a test." } };
   }

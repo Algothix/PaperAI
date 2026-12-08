@@ -89,6 +89,7 @@ export const EXAM_CONFIG = {
     label: "MHT-CET",
     shortLabel: "MHT-CET",
     colorToken: "emerald",
+    subjects: ["Physics", "Chemistry", "Maths", "Biology"],
     subjectsByGroup: {
       PCM: ["Physics", "Chemistry", "Maths"],
       PCB: ["Physics", "Chemistry", "Biology"],

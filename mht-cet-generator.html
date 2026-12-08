@@ -632,7 +632,8 @@
       if (!pSnap.exists()) return;
       const prefs = pSnap.data() || {};
       const resolved = resolvePersonalisedExams(prefs, null);
-      if (!urlParams.get("class")) {
+      const hasSelectedTopics = Object.values(state.subjects).some((s) => s && s.size > 0);
+      if (!urlParams.get("class") && !wantsWeakPreset && !adaptivePlan && !isApplyingAdaptive && !isDailyChallenge && !hasSelectedTopics) {
         const clsMap = { "11": "Class 11th", "12": "Class 12th", both: "Both (11th & 12th)" };
         const targetVal = clsMap[resolved.primaryClassForGenerator];
         const clsBtn = [...classButtons].find((b) => b.dataset.value === targetVal);
