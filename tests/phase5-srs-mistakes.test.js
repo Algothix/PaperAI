@@ -11,21 +11,19 @@ import {
   summarizeMistakeQueue,
   resolveMistakeDocId,
 } from "../js/srs.js";
-import { hashQuestion } from "../netlify/functions/_lib/bank.js";
-import {
-  handler as classifyHandler,
+import { hashQuestion } from "../api/_lib/bank.js";
+import classifyHandler, {
   classifyItemsWithDeps,
   buildClassifyPrompt,
-} from "../netlify/functions/classify-mistakes.js";
-import {
-  handler as submitRevisionHandler,
+} from "../api/classify-mistakes.js";
+import submitRevisionHandler, {
   processRevisionWithDeps,
-} from "../netlify/functions/submit-revision.js";
+} from "../api/submit-revision.js";
 import {
   getIstDateKey,
   getPreviousIstDateKey,
   awardRevisionRewards,
-} from "../netlify/functions/_lib/rewards.js";
+} from "../api/_lib/rewards.js";
 
 function createMockFirestore(initial = {}) {
   const store = new Map();
@@ -163,21 +161,37 @@ test("inferAutoMistakeTag, isMistakeDue, summarizeMistakeQueue & resolveMistakeD
 });
 
 test("classify-mistakes enforces auth/CORS and updates AI tags in batch", async () => {
+  const makeRes = () => ({
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    send(b) { this.body = b; return this; },
+  });
   const prevAllowed = process.env.ALLOWED_ORIGIN;
   process.env.ALLOWED_ORIGIN = "https://paperai.example";
   try {
-    const res401 = await classifyHandler({
-      httpMethod: "POST",
-      headers: { origin: "https://paperai.example" },
-      body: JSON.stringify({ items: [{ id: "abcd1234", question: "Q1" }] }),
-    });
+    const res401 = makeRes();
+    await classifyHandler(
+      {
+        method: "POST",
+        headers: { origin: "https://paperai.example" },
+        body: { items: [{ id: "abcd1234", question: "Q1" }] },
+      },
+      res401
+    );
     assert.equal(res401.statusCode, 401);
 
-    const res403 = await classifyHandler({
-      httpMethod: "POST",
-      headers: { origin: "https://evil.example" },
-      body: JSON.stringify({ items: [{ id: "abcd1234", question: "Q1" }] }),
-    });
+    const res403 = makeRes();
+    await classifyHandler(
+      {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+        body: { items: [{ id: "abcd1234", question: "Q1" }] },
+      },
+      res403
+    );
     assert.equal(res403.statusCode, 403);
   } finally {
     if (prevAllowed === undefined) delete process.env.ALLOWED_ORIGIN;
@@ -224,11 +238,22 @@ test("classify-mistakes enforces auth/CORS and updates AI tags in batch", async 
 });
 
 test("submit-revision & rewards enforce auth, update SRS boxes, XP and streak", async () => {
-  const res401 = await submitRevisionHandler({
-    httpMethod: "POST",
+  const res401 = {
+    statusCode: 200,
     headers: {},
-    body: JSON.stringify({ reviews: [{ id: "card_1234", knewIt: true }] }),
-  });
+    body: "",
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    send(b) { this.body = b; return this; },
+  };
+  await submitRevisionHandler(
+    {
+      method: "POST",
+      headers: {},
+      body: { reviews: [{ id: "card_1234", knewIt: true }] },
+    },
+    res401
+  );
   assert.equal(res401.statusCode, 401);
 
   const nowMs = Date.parse("2026-12-05T10:00:00+05:30"); // Saturday IST

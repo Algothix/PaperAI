@@ -36,7 +36,7 @@ import {
   enforceOrReadQuota,
   computeBankSubjectCaps,
   runSessionStart,
-} from "../netlify/functions/session-start.js";
+} from "../api/session-start.js";
 
 function createTransactionalMockDb(initial = {}) {
   const store = new Map();
@@ -293,7 +293,7 @@ test("No leftover hardcoded quota 10 remains in active UI, server, docs, or Stit
     "privacy.html",
     "terms.html",
     "SETUP.md",
-    "netlify/functions/session-start.js",
+    "api/session-start.js",
     "js/config.js",
     path.join("stitch_paper_ai_test_UI Palette\uf028", "practice", "code.html"),
   ];
@@ -333,7 +333,7 @@ test("Firestore rules & composite indexes define Phase 1 locks and Most Missed i
 });
 
 test("MHT-CET PCM & PCB topics are accepted by sanitizeSubjectsForExam and runSessionStart", async () => {
-  const { sanitizeSubjectsForExam, runSessionStart } = await import("../netlify/functions/session-start.js");
+  const { sanitizeSubjectsForExam, runSessionStart } = await import("../api/session-start.js");
   assert.ok(Array.isArray(EXAM_CONFIG.mhtcet.subjects));
   const pcm = sanitizeSubjectsForExam(
     "mhtcet",

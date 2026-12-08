@@ -1,5 +1,5 @@
 /**
- * Shared v3 Configuration Constants for Paper AI (Browser ES Modules + Netlify Functions).
+ * Shared v3 Configuration Constants for Paper AI (Browser ES Modules + Vercel Functions).
  * Single source of truth for quota limits, bank-first ratio, unified Strict/Simulator exam rules,
  * Most Missed ranking weights, Vault limits, and Syllabus Coverage thresholds.
  */
@@ -96,3 +96,12 @@ export const COVERAGE_THRESHOLDS = Object.freeze({
   masteredMinAttempted: 15,
   masteredMinAccuracyPct: 75,
 });
+
+// ── Prompt 2: Student BYOK Gemini Key & Model + Safety Caps ─────────────────────────────────
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const BYOK_MODEL_RE = /^gemini-[a-z0-9.\-]+$/;
+export const BYOK_KEY_RE = /^[A-Za-z0-9_\-]{16,128}$/;
+export const BYOK_WRITES_TO_BANK = false;
+export const HOURLY_BYOK_SESSION_CAP = 20;
+export const HOURLY_SESSION_WINDOW_MS = 60 * 60 * 1000;
+export const DAILY_TEST_XP_CAP = 200;

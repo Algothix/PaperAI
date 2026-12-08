@@ -164,6 +164,19 @@ service cloud.firestore {
         allow create, update: if isOwner(uid) && validPreferencesData();
         allow delete: if false;
       }
+
+      match /profile/aiSettings {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['useOwnKey', 'model', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['useOwnKey', 'model', 'updatedAt'])
+          && request.resource.data.useOwnKey is bool
+          && request.resource.data.model is string
+          && request.resource.data.model.size() <= 80
+          && request.resource.data.model.matches('^gemini-[a-z0-9.\\-]+$')
+          && request.resource.data.updatedAt is int;
+        allow delete: if false;
+      }
     }
 
     match /questionBank/{hash} {

@@ -56,7 +56,7 @@ export function computeFallbackMistakeId(questionText, exam = "jee") {
 
 /**
  * Resolve deterministic Firestore document ID for users/{uid}/mistakes/{bankId}.
- * Prefers question.bankId; otherwise computes SHA-1 matching netlify/functions/_lib/bank.js.
+ * Prefers question.bankId; otherwise computes SHA-1 matching api/_lib/bank.js.
  */
 export async function resolveMistakeDocId(question, exam = "jee") {
   if (question && question.bankId && /^[a-zA-Z0-9_-]{8,80}$/.test(String(question.bankId))) {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { formatPublicDisplayName } from "../netlify/functions/_lib/rewards.js";
+import { formatPublicDisplayName } from "../api/_lib/rewards.js";
 import { inferAutoMistakeTag } from "../js/srs.js";
 
 test("formatPublicDisplayName enforces under-18 privacy (First L. or Anonymous)", () => {

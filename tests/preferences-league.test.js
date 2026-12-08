@@ -7,8 +7,8 @@ import {
   resolvePersonalisedExams,
   classifyOnboardingNeed,
 } from "../js/preferences.js";
-import { getIsoWeekKey, getCohortDocName, awardTestRewards } from "../netlify/functions/_lib/rewards.js";
-import { savePreferencesWithDeps } from "../netlify/functions/save-preferences.js";
+import { getIsoWeekKey, getCohortDocName, awardTestRewards } from "../api/_lib/rewards.js";
+import { savePreferencesWithDeps } from "../api/save-preferences.js";
 
 function createMockDb(initial = {}) {
   const store = new Map();

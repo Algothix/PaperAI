@@ -63,7 +63,7 @@ export async function saveStudentPreferences(payload = {}) {
     ]);
   } catch (err) {
     if (err?.code === "permission-denied") {
-      throw new Error("Missing Firestore permissions for profile/preferences. Deploy updated firestore.rules (or run netlify dev).");
+      throw new Error("Missing Firestore permissions for profile/preferences. Deploy updated firestore.rules (or run vercel dev).");
     }
     throw err;
   }

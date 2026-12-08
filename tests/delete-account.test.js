@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { deleteAccountWithDeps } from "../netlify/functions/delete-account.js";
+import { deleteAccountWithDeps } from "../api/delete-account.js";
 
 function createFullDeletionMockDb(initial = {}) {
   const store = new Map();

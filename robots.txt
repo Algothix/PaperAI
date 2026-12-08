@@ -4,4 +4,4 @@ Allow: /
 Disallow: /admin.html
 Disallow: /history.html
 
-Sitemap: https://paperaitestgenerator.netlify.app/sitemap.xml
+Sitemap: https://paper-ai.vercel.app/sitemap.xml

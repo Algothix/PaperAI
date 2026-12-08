@@ -1,7 +1,7 @@
 /**
  * Gamification configuration, feature flags, weekend streak rules, league settings,
  * level tiers, badges & XP rules.
- * Pure ES module shared identically across browser UI and Netlify Functions.
+ * Pure ES module shared identically across browser UI and Vercel API Functions.
  */
 
 export const FEATURES = {

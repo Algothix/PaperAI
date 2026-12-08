@@ -10,11 +10,11 @@ import {
   calculateAverageRating,
   buildFeedbackCsv,
 } from "../js/feedback-validation.js";
-import { isAdminIdentity } from "../netlify/functions/_lib/auth.js";
-import { submitFeedbackWithDeps } from "../netlify/functions/submit-feedback.js";
-import { getPublicTestimonialsWithDeps } from "../netlify/functions/public-testimonials.js";
-import { handleAdminFeedbackWithDeps } from "../netlify/functions/admin-feedback.js";
-import { handleAdminTestimonialsWithDeps } from "../netlify/functions/admin-testimonials.js";
+import { isAdminIdentity } from "../api/_lib/auth.js";
+import { submitFeedbackWithDeps } from "../api/submit-feedback.js";
+import { getPublicTestimonialsWithDeps } from "../api/public-testimonials.js";
+import { handleAdminFeedbackWithDeps } from "../api/admin-feedback.js";
+import { handleAdminTestimonialsWithDeps } from "../api/admin-testimonials.js";
 
 function createMockDb(initialEntries = []) {
   const store = new Map(initialEntries.map(([k, v]) => [k, structuredClone(v)]));
@@ -452,7 +452,7 @@ test("firestore.rules denies all client access to feedback, testimonials, stats/
   assert.match(rules, /match \/meta\/feedbackLimit[\s\S]*?allow read, write: if false;/);
 });
 
-test("Netlify handlers reject non-admin calls and validate testimonial fields", () => {
+test("API handlers reject non-admin calls and validate testimonial fields", () => {
   assert.equal(
     validateTestimonialInput({
       name: "Rohan Das",

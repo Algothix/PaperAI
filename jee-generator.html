@@ -595,6 +595,7 @@
     getDoc
   } from "./js/firebase-init.js";
   import { generateAndVerifySession } from "./js/api.js";
+  import { renderGenerationError } from "./js/byok.js";
   import { saveStudentPreferences } from "./js/onboarding.js";
   import { detectBrowserTimeZone } from "./js/gamification-config.js";
   import { resolvePersonalisedExams } from "./js/preferences.js";
@@ -1040,8 +1041,7 @@
         meta: { class: state.class, paper: state.paper, difficulty: state.difficulty },
       });
     } catch (e) {
-      formError.textContent = e.message || "Something went wrong generating the paper.";
-      formError.classList.remove("hidden");
+      renderGenerationError(formError, e);
       updateGenStep(1, "", e.message || "Generation paused. Please try again.");
     } finally {
       setLoading(false);

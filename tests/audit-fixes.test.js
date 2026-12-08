@@ -10,13 +10,13 @@ import {
 import {
   sanitizeTopicLabel,
   sanitizeSubjectsForExam,
-} from "../netlify/functions/session-start.js";
-import { processRevisionWithDeps } from "../netlify/functions/submit-revision.js";
-import { awardRevisionRewards, getIstDateKey } from "../netlify/functions/_lib/rewards.js";
+} from "../api/session-start.js";
+import { processRevisionWithDeps } from "../api/submit-revision.js";
+import { awardRevisionRewards, getIstDateKey } from "../api/_lib/rewards.js";
 import {
   consumeUserDailyFeatureQuota,
   consumeGlobalGeminiBudget,
-} from "../netlify/functions/_lib/quotas.js";
+} from "../api/_lib/quotas.js";
 
 test("SEC-01: sanitizeSvgMarkup and formatMathText block XSS payloads while keeping math and clean SVGs", () => {
   const maliciousSvg =

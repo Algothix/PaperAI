@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,content_paste,dark_mode,delete,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,key,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,visibility,visibility_off,warning,workspace_premium&display=block" rel="stylesheet" />
   <link rel="stylesheet" href="./css/paper.css" />
 </head>
 <body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
@@ -97,6 +97,83 @@
         </div>
 
         <div id="pendingLeagueNotice" class="hidden border-2 border-jeeblue bg-paper p-sm font-label text-xs text-ink"></div>
+      </section>
+
+      <!-- AI Settings (Bring Your Own Gemini Key) -->
+      <section id="ai-settings" class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-start justify-between gap-sm border-b border-gridline pb-sm">
+          <div class="flex items-center gap-sm">
+            <div id="byokMascot" class="shrink-0"></div>
+            <div>
+              <span class="font-label text-[10px] text-jeeblue uppercase tracking-widest block">AI SETTINGS</span>
+              <h2 class="font-display text-headline-md text-ink">Your Gemini API Key (BYOK)</h2>
+            </div>
+          </div>
+          <span id="byokStatusChip" role="status" aria-live="polite" class="px-sm py-xs border-2 border-ink bg-paper font-label text-xs font-semibold uppercase text-ink">
+            Using Paper AI key
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-sm border border-gridline bg-paper p-md">
+          <div>
+            <span class="font-body text-body-md text-ink font-semibold block">Use my own Gemini key</span>
+            <span class="font-body text-xs text-graphite">Bypass the 5-test shared quota using your personal Google AI Studio key.</span>
+          </div>
+          <button type="button" id="byokUseOwnToggle" role="switch" aria-checked="false" aria-label="Use my own Gemini key" class="min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer shrink-0">
+            OFF
+          </button>
+        </div>
+
+        <div class="space-y-sm">
+          <label for="byokKeyInput" class="font-label text-label-md text-ink uppercase font-semibold block">
+            Gemini API Key
+          </label>
+          <div class="flex flex-wrap items-center gap-xs">
+            <div class="relative flex-1 min-w-[200px]">
+              <input id="byokKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key" class="w-full border-2 border-ink bg-paper pl-3 pr-20 py-2 font-mono text-sm text-ink" />
+              <div class="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                <button type="button" id="byokToggleVisBtn" aria-label="Show API key" title="Show or hide key" class="p-1 text-pencil hover:text-ink cursor-pointer">
+                  <span id="byokVisIcon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+                <button type="button" id="byokPasteBtn" aria-label="Paste API key from clipboard" title="Paste from clipboard" class="p-1 text-pencil hover:text-ink cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_paste</span>
+                </button>
+              </div>
+            </div>
+            <button type="button" id="byokTestSaveBtn" class="paper-btn-primary py-2 px-md text-xs shrink-0">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">key</span>
+              <span>Test &amp; Save</span>
+            </button>
+            <button type="button" id="byokRemoveBtn" class="paper-btn-secondary py-2 px-sm text-xs border-examred text-examred hover:bg-examred hover:text-white shrink-0">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">delete</span>
+              <span>Remove my key</span>
+            </button>
+          </div>
+          <p id="byokFeedbackMsg" role="status" aria-live="polite" class="hidden font-mono text-xs border-l-2 border-jeeblue bg-paper px-sm py-xs"></p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-md items-start">
+          <label class="block space-y-xs">
+            <span class="font-label text-label-md text-ink uppercase font-semibold block">Gemini Model</span>
+            <select id="byokModelSelect" disabled class="w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-xs text-ink disabled:opacity-50">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended)</option>
+            </select>
+            <span class="font-body text-[11px] text-pencil block">Lite models are fastest &amp; free-friendly, though less accurate on very hard multi-step problems.</span>
+          </label>
+
+          <label class="flex items-start gap-sm border border-gridline bg-paper p-sm cursor-pointer mt-sm sm:mt-5">
+            <input type="checkbox" id="byokRememberCheck" class="mt-0.5 w-4 h-4 accent-jeeblue" />
+            <span class="font-body text-xs text-ink">
+              <strong>Remember on this device</strong><br/>
+              <span class="text-pencil">Off by default (stores in tab session only; closes when tab closes). Cleared automatically on sign-out or deletion.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="border border-gridline bg-paper p-md space-y-1 text-xs font-body text-graphite">
+          <p><strong>How to get a free key:</strong> Visit <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-jeeblue underline">Google AI Studio</a>, create a key dedicated solely to Paper AI, never share it with anyone, and delete it there if it ever leaks.</p>
+          <p><strong>Honest limits &amp; privacy:</strong> Paper AI sets no test-generation limit while you use your own key (a 20 sessions/hour anti-abuse guard protects free hosting). Google's own limits and billing for your key apply. Your key stays in your browser and is passed over HTTPS headers only during active server-side generation/verification calls — it is never logged or saved in Firestore (<a href="docs/BYOK.md" target="_blank" class="text-jeeblue underline">details</a>).</p>
+        </div>
       </section>
 
       <!-- Stamp Badges Shelf -->
@@ -306,6 +383,15 @@
   } from "./js/preferences.js";
   import { openStudyGoalsModal } from "./js/onboarding.js";
   import { apiPost, isStaticPreviewHost } from "./js/api.js";
+  import { DEFAULT_GEMINI_MODEL, QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
+  import {
+    getByokKey,
+    getByokStatus,
+    saveByokLocal,
+    setByokEnabledFlag,
+    clearByokKey,
+    formatKeySourceChipText,
+  } from "./js/byok.js";
   import { computeOverviewStats } from "./js/analytics.js";
   import {
     setupAvatar,
@@ -325,6 +411,8 @@
   initTheme(document.getElementById("themeToggleBtn"));
 
   document.getElementById("signedOutMascot").innerHTML = renderMascot("idle", { size: 76 });
+  const byokMascotEl = document.getElementById("byokMascot");
+  if (byokMascotEl) byokMascotEl.innerHTML = renderMascot("idle", { size: 52 });
 
   const loginHeaderBtn = document.getElementById("loginHeaderBtn");
   const signInMainBtn = document.getElementById("signInMainBtn");
@@ -349,6 +437,7 @@
   let gamDoc = {};
   let userDoc = {};
   let prefsDoc = null;
+  let aiSettingsDoc = null;
 
   async function doSignIn() {
     try { await signInWithGoogle(); } catch (e) { console.error(e); }
@@ -655,11 +744,12 @@
     if (statusEl) statusEl.textContent = "Preparing JSON...";
     try {
       const uid = currentUser.uid;
-      const [uSnap, gSnap, pSnap, covSnap, attSnap, misSnap, vSnap, topqSnap, expSnap] = await Promise.all([
+      const [uSnap, gSnap, pSnap, covSnap, aiSnap, attSnap, misSnap, vSnap, topqSnap, expSnap] = await Promise.all([
         getDoc(doc(db, "users", uid)).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "coverage")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "aiSettings")).catch(() => null),
         getDocs(query(collection(db, "users", uid, "attempts"), limit(200))).catch(() => null),
         getDocs(query(collection(db, "users", uid, "mistakes"), limit(300))).catch(() => null),
         getDocs(query(collection(db, "users", uid, "vault"), limit(300))).catch(() => null),
@@ -675,6 +765,7 @@
           gamification: gSnap?.exists() ? gSnap.data() : null,
           preferences: pSnap?.exists() ? pSnap.data() : null,
           coverage: covSnap?.exists() ? covSnap.data() : null,
+          aiSettings: aiSnap?.exists() ? aiSnap.data() : null,
         },
         attempts: attSnap ? attSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
         mistakes: misSnap ? misSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
@@ -722,7 +813,8 @@
         done = Boolean(res?.done);
       }
 
-      // Preserve only device theme preference; clear user-specific browser storage
+      // Preserve only device theme preference; clear user-specific browser storage & BYOK key
+      clearByokKey();
       const savedTheme = localStorage.getItem("paper_theme");
       localStorage.clear();
       if (savedTheme) localStorage.setItem("paper_theme", savedTheme);
@@ -754,16 +846,18 @@
       if (!isStaticPreviewHost()) {
         await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
       }
-      const [uSnap, gSnap, pSnap, resSnap] = await Promise.all([
+      const [uSnap, gSnap, pSnap, aiSnap, resSnap] = await Promise.all([
         getDoc(doc(db, "users", user.uid)),
         getDoc(doc(db, "users", user.uid, "profile", "gamification")).catch(() => null),
         getDoc(doc(db, "users", user.uid, "profile", "preferences")).catch(() => null),
+        getDoc(doc(db, "users", user.uid, "profile", "aiSettings")).catch(() => null),
         getDocs(query(collection(db, "users", user.uid, "mistakes"), where("resolved", "==", true), limit(15))).catch(() => null),
       ]);
 
       userDoc = uSnap.exists() ? uSnap.data() || {} : {};
       gamDoc = gSnap && gSnap.exists() ? gSnap.data() || {} : {};
       prefsDoc = pSnap && pSnap.exists() ? pSnap.data() || {} : null;
+      aiSettingsDoc = aiSnap && aiSnap.exists() ? aiSnap.data() || {} : null;
       const resolvedMistakes = resSnap ? resSnap.size : 0;
 
       updateHeaderGamification({
@@ -774,10 +868,221 @@
       });
 
       renderProfileUI(resolvedMistakes);
+      renderByokSettingsUI();
     } catch (err) {
       console.error("Failed loading profile:", err);
     }
   }
+
+  // -------- AI SETTINGS (BYOK) CONTROLLER --------
+  const byokUseOwnToggle = document.getElementById("byokUseOwnToggle");
+  const byokKeyInput = document.getElementById("byokKeyInput");
+  const byokToggleVisBtn = document.getElementById("byokToggleVisBtn");
+  const byokVisIcon = document.getElementById("byokVisIcon");
+  const byokPasteBtn = document.getElementById("byokPasteBtn");
+  const byokTestSaveBtn = document.getElementById("byokTestSaveBtn");
+  const byokRemoveBtn = document.getElementById("byokRemoveBtn");
+  const byokModelSelect = document.getElementById("byokModelSelect");
+  const byokRememberCheck = document.getElementById("byokRememberCheck");
+  const byokStatusChip = document.getElementById("byokStatusChip");
+  const byokFeedbackMsg = document.getElementById("byokFeedbackMsg");
+
+  function setByokFeedback(msg = "", tone = "info") {
+    if (!byokFeedbackMsg) return;
+    if (!msg) {
+      byokFeedbackMsg.classList.add("hidden");
+      byokFeedbackMsg.textContent = "";
+      return;
+    }
+    byokFeedbackMsg.classList.remove("hidden", "border-jeeblue", "border-examred", "border-emerald", "text-examred", "text-emerald", "text-ink");
+    if (tone === "error") byokFeedbackMsg.classList.add("border-examred", "text-examred");
+    else if (tone === "success") byokFeedbackMsg.classList.add("border-emerald", "text-emerald");
+    else byokFeedbackMsg.classList.add("border-jeeblue", "text-ink");
+    byokFeedbackMsg.textContent = msg;
+  }
+
+  function populateByokModelOptions(models = [], selectedModel = DEFAULT_GEMINI_MODEL, recommended = DEFAULT_GEMINI_MODEL) {
+    if (!byokModelSelect) return;
+    const list = Array.isArray(models) && models.length > 0
+      ? models
+      : [{ id: selectedModel || DEFAULT_GEMINI_MODEL, displayName: selectedModel || DEFAULT_GEMINI_MODEL }];
+
+    byokModelSelect.innerHTML = "";
+    list.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      const isRec = m.id === recommended;
+      opt.textContent = isRec ? `${m.id} (Recommended)` : m.id;
+      byokModelSelect.appendChild(opt);
+    });
+    if ([...byokModelSelect.options].some((o) => o.value === selectedModel)) {
+      byokModelSelect.value = selectedModel;
+    }
+  }
+
+  async function saveAiSettingsMeta(useOwnKey, model) {
+    if (!currentUser) return;
+    try {
+      const payload = {
+        useOwnKey: Boolean(useOwnKey),
+        model: String(model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
+        updatedAt: Date.now(),
+      };
+      await setDoc(doc(db, "users", currentUser.uid, "profile", "aiSettings"), payload, { merge: true });
+      aiSettingsDoc = payload;
+    } catch (err) {
+      console.warn("Could not save aiSettings metadata:", err?.message || err);
+    }
+  }
+
+  function computeSharedQuotaLeft() {
+    const firstTs = Number(userDoc?.firstTestTimestamp) || 0;
+    const inWin = firstTs > 0 && Date.now() - firstTs <= QUOTA_WINDOW_MS;
+    const used = inWin ? Math.max(0, Number(userDoc?.testCount) || 0) : 0;
+    return Math.max(0, QUOTA_LIMIT - used);
+  }
+
+  function renderByokSettingsUI() {
+    const status = getByokStatus();
+    const activeUseOwn = status.active;
+    const toggleOn = Boolean(status.enabled && status.hasKey);
+    syncSwitchButton(byokUseOwnToggle, toggleOn);
+
+    if (byokRememberCheck) byokRememberCheck.checked = Boolean(status.remember);
+    if (byokKeyInput && status.hasKey && !byokKeyInput.value) {
+      byokKeyInput.value = getByokKey();
+    }
+    const chosenModel = status.model || aiSettingsDoc?.model || DEFAULT_GEMINI_MODEL;
+    populateByokModelOptions(status.models, chosenModel, status.models[0]?.id || DEFAULT_GEMINI_MODEL);
+    if (byokModelSelect) byokModelSelect.disabled = !(status.validated && status.hasKey);
+
+    if (byokStatusChip) {
+      byokStatusChip.textContent = formatKeySourceChipText({
+        remainingSharedTests: computeSharedQuotaLeft(),
+      });
+      byokStatusChip.classList.toggle("border-emerald", activeUseOwn);
+      byokStatusChip.classList.toggle("text-emerald", activeUseOwn);
+    }
+  }
+
+  byokToggleVisBtn?.addEventListener("click", () => {
+    if (!byokKeyInput) return;
+    const hidden = byokKeyInput.type === "password";
+    byokKeyInput.type = hidden ? "text" : "password";
+    if (byokVisIcon) byokVisIcon.textContent = hidden ? "visibility_off" : "visibility";
+    byokToggleVisBtn.setAttribute("aria-label", hidden ? "Hide API key" : "Show API key");
+  });
+
+  byokPasteBtn?.addEventListener("click", async () => {
+    if (!navigator.clipboard?.readText || !byokKeyInput) {
+      setByokFeedback("Paste directly into the input box (Ctrl+V / Cmd+V).", "info");
+      return;
+    }
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt) {
+        byokKeyInput.value = txt.trim();
+        setByokFeedback("Pasted key — click Test & Save to verify it.", "info");
+      }
+    } catch {
+      setByokFeedback("Clipboard permission blocked — paste manually into the input box.", "info");
+    }
+  });
+
+  byokUseOwnToggle?.addEventListener("click", async () => {
+    const cur = byokUseOwnToggle.getAttribute("aria-checked") === "true";
+    const next = !cur;
+    if (next && !getByokKey()) {
+      setByokFeedback("Paste your Gemini API key below and click Test & Save first.", "error");
+      return;
+    }
+    const status = setByokEnabledFlag(next, { model: byokModelSelect?.value || DEFAULT_GEMINI_MODEL });
+    await saveAiSettingsMeta(status.active, status.model);
+    renderByokSettingsUI();
+    showToast(status.active ? "Switched to your Gemini key." : "Switched back to Paper AI shared key.", "info", 2400);
+  });
+
+  byokModelSelect?.addEventListener("change", async () => {
+    const model = byokModelSelect.value || DEFAULT_GEMINI_MODEL;
+    const status = setByokEnabledFlag(byokUseOwnToggle?.getAttribute("aria-checked") === "true", { model });
+    await saveAiSettingsMeta(status.active, model);
+    renderByokSettingsUI();
+    showToast(`Model set to ${model}.`, "success", 2000);
+  });
+
+  byokRememberCheck?.addEventListener("change", () => {
+    const curKey = getByokKey() || byokKeyInput?.value?.trim() || "";
+    const status = getByokStatus();
+    if (curKey && status.validated) {
+      saveByokLocal({
+        key: curKey,
+        model: status.model,
+        remember: Boolean(byokRememberCheck.checked),
+        enabled: status.enabled,
+        validated: true,
+        models: status.models,
+      });
+      renderByokSettingsUI();
+      setByokFeedback(
+        byokRememberCheck.checked
+          ? "Saved in localStorage on this device (cleared on sign-out)."
+          : "Moved to tab-only sessionStorage (cleared when this tab closes).",
+        "info"
+      );
+    }
+  });
+
+  byokTestSaveBtn?.addEventListener("click", async () => {
+    const rawKey = (byokKeyInput?.value || "").trim();
+    if (!rawKey) {
+      setByokFeedback("Enter your Gemini API key first.", "error");
+      return;
+    }
+    if (!currentUser) {
+      setByokFeedback("Sign in with Google first to validate and use your key.", "error");
+      return;
+    }
+
+    byokTestSaveBtn.disabled = true;
+    setByokFeedback("Testing key with Google AI Studio…", "info");
+    try {
+      const res = await apiPost("/api/byok-validate", {}, { extraHeaders: { "X-User-Gemini-Key": rawKey } });
+      const models = Array.isArray(res?.models) ? res.models : [];
+      const chosenModel = res?.recommended || models[0]?.id || DEFAULT_GEMINI_MODEL;
+      const remember = Boolean(byokRememberCheck?.checked);
+
+      saveByokLocal({
+        key: rawKey,
+        model: chosenModel,
+        remember,
+        enabled: true,
+        validated: true,
+        models,
+      });
+      await saveAiSettingsMeta(true, chosenModel);
+      renderByokSettingsUI();
+      setByokFeedback(
+        `Verified! ${models.length} Gemini model${models.length === 1 ? "" : "s"} available. Recommended: ${chosenModel}.`,
+        "success"
+      );
+      showToast("Your Gemini key is active — unlimited tests enabled!", "success");
+    } catch (err) {
+      setByokFeedback(err?.message || "Could not validate that key.", "error");
+    } finally {
+      byokTestSaveBtn.disabled = false;
+    }
+  });
+
+  byokRemoveBtn?.addEventListener("click", async () => {
+    clearByokKey({ resetToggle: true });
+    if (byokKeyInput) byokKeyInput.value = "";
+    await saveAiSettingsMeta(false, DEFAULT_GEMINI_MODEL);
+    renderByokSettingsUI();
+    setByokFeedback("Your Gemini key has been removed from this browser.", "info");
+    showToast("Removed your key. Back on Paper AI shared quota.", "info");
+  });
+
+  renderByokSettingsUI();
 
   onAuth((user) => {
     currentUser = user || null;

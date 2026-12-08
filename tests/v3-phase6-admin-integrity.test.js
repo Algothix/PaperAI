@@ -7,7 +7,7 @@ import {
   listIntegrityQueue,
   resolveIntegrityDecision,
   setStudentAccommodation,
-} from "../netlify/functions/admin-metrics.js";
+} from "../api/admin-metrics.js";
 
 function createMockDb(seed = {}) {
   const store = new Map(Object.entries(seed));

@@ -1,6 +1,6 @@
 /**
  * Pure ES validation, privacy formatting, stats aggregation math, and CSV builders
- * shared across feedback.html, Netlify functions, admin.html, and unit tests.
+ * shared across feedback.html, Vercel API functions, admin.html, and unit tests.
  */
 
 export const VALID_FEEDBACK_CATEGORIES = ["bug", "question_quality", "suggestion", "design", "other"];

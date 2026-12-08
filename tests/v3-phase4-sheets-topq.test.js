@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { getOrGenerateChapterSummaryWithDeps } from "../netlify/functions/chapter-summary.js";
-import { runTopQuestionsQuery } from "../netlify/functions/top-questions.js";
-import { runTopQuestionSubmit } from "../netlify/functions/top-question-submit.js";
+import { getOrGenerateChapterSummaryWithDeps } from "../api/chapter-summary.js";
+import { runTopQuestionsQuery } from "../api/top-questions.js";
+import { runTopQuestionSubmit } from "../api/top-question-submit.js";
 
 function createPhase4MockDb(initial = {}) {
   const store = new Map();

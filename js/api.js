@@ -1,4 +1,5 @@
 import { getCurrentIdToken } from "./firebase-init.js";
+import { shouldSendByokForPath, getByokRequestHeaders, clearByokKey } from "./byok.js";
 
 export class ApiError extends Error {
   constructor(message, status, data = null) {
@@ -19,23 +20,25 @@ export function isStaticPreviewHost() {
 }
 
 /**
- * Authenticated JSON fetch wrapper for /api/* Netlify Functions.
+ * Authenticated JSON fetch wrapper for /api/* Vercel Functions.
  * Automatically attaches the Firebase ID token and maps errors cleanly.
  */
 export async function apiRequest(path, { method = "POST", body = null, signal = null, extraHeaders = null } = {}) {
   if (typeof path === "string" && path.startsWith("/api/") && isStaticPreviewHost()) {
     throw new ApiError(
-      "API backend requires `netlify dev` (http://localhost:8888) or Netlify deployment — static Live Server does not run /api/* functions.",
+      "API backend requires `vercel dev` (http://localhost:3000) or Vercel deployment — static Live Server does not run /api/* functions.",
       503
     );
   }
 
   let token = await getCurrentIdToken(false);
+  const byokHeaders = shouldSendByokForPath(path) ? getByokRequestHeaders() : {};
 
   const send = async (idToken) => {
     const res = await fetch(path, {
       method,
       headers: {
+        ...byokHeaders,
         ...(extraHeaders && typeof extraHeaders === "object" ? extraHeaders : {}),
         "Content-Type": "application/json",
         "Authorization": `Bearer ${idToken}`,
@@ -110,6 +113,9 @@ export async function apiRequest(path, { method = "POST", body = null, signal = 
   }
 
   if (!res.ok) {
+    if (data?.invalidKey && shouldSendByokForPath(path)) {
+      clearByokKey();
+    }
     const fallbackMsg =
       res.status === 401
         ? "Your session expired. Please sign in again."
@@ -142,7 +148,7 @@ export function apiDelete(path, body = null, opts = {}) {
 
 /**
  * Shared client orchestrator for Phase 3 bank-first hybrid generation + automated verification.
- * Splits generation and verification across separate requests so Netlify timeouts stay safe.
+ * Splits generation and verification across separate batches to stay well within Vercel function & Gemini RPM limits.
  */
 export async function generateAndVerifySession(payload, { normalizeFn = null, onProgress = null } = {}) {
   const report = (stepIndex, btnLabel, statusText) => {

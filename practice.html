@@ -150,14 +150,18 @@
       </button>
 
       <div class="flex flex-col gap-xs bg-white border-2 border-ink px-md py-sm">
-        <div class="flex items-center justify-between gap-sm">
-          <span id="quotaTextLabel" class="font-label text-label-md text-pencil">Sign in to check your 5-test window</span>
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs">
+            <span id="quotaTextLabel" class="font-label text-label-md text-pencil">Sign in to check your 5-test window</span>
+            <span id="practiceKeySourceChip" class="font-label text-[10px] border border-ink bg-paper px-2 py-0.5 uppercase text-ink">Using Paper AI key</span>
+          </div>
           <div id="quotaBoxes" class="flex items-center gap-xs shrink-0" aria-label="Test generation quota"></div>
         </div>
         <span id="quotaResetLabel" class="font-label text-[11px] text-ink tabular-nums">5 tests per 6-hour window</span>
         <div id="practiceQuotaExhaustedBox" class="hidden mt-xs pt-xs border-t border-gridline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-xs">
           <span class="font-body text-xs text-ink">You have used your 5 tests for now. Revise your mistakes or try Most Missed Questions while you wait.</span>
           <div class="flex flex-wrap gap-xs shrink-0">
+            <a href="profile.html#ai-settings" class="px-2.5 py-1 border border-jeeblue bg-jeeblue text-white hover:bg-ink font-label text-[10px] uppercase">Use my own key for unlimited tests</a>
             <a href="notebook.html" class="px-2.5 py-1 border border-ink bg-paper text-ink hover:bg-ink hover:text-paper font-label text-[10px] uppercase">Revise Mistakes</a>
             <a href="top-questions.html" class="px-2.5 py-1 border border-ink bg-white text-ink hover:bg-ink hover:text-paper font-label text-[10px] uppercase">Most Missed</a>
           </div>
@@ -174,6 +178,7 @@
     import { db, signInWithGoogle, signOutUser, onAuth, doc, getDoc, onSnapshot } from "./js/firebase-init.js";
     import { EXAM_CONFIG, SYLLABUS, getExamDurationSec } from "./js/exam-config.js";
     import { QUOTA_LIMIT, QUOTA_WINDOW_MS, EXAM_MODES, EXAM_MODE_DEFAULT, EXAM_MODE_META } from "./js/config.js";
+    import { isByokActive, getByokModel } from "./js/byok.js";
     import { scoreWeakTopics } from "./js/analytics.js";
     import { resolvePersonalisedExams } from "./js/preferences.js";
     import {
@@ -597,30 +602,48 @@
         unsubUser = onSnapshot(doc(db, "users", user.uid), (snap) => {
           const data = snap.exists() ? snap.data() : {};
           latestUserStats = data.stats || null;
-          const now = Date.now();
-          const firstTs = Number(data.firstTestTimestamp) || now;
-          const rawUsed = now - firstTs > QUOTA_WINDOW_MS ? 0 : Math.max(0, Number(data.testCount) || 0);
-          const used = Math.min(QUOTA_LIMIT, rawUsed);
-          renderQuotaBoxes(used);
+          const byokOn = isByokActive();
+          const sourceChip = document.getElementById("practiceKeySourceChip");
+          if (sourceChip) {
+            sourceChip.textContent = byokOn ? `Your key · ${getByokModel()}` : "Paper AI key";
+            sourceChip.classList.toggle("border-emerald", byokOn);
+            sourceChip.classList.toggle("text-emerald", byokOn);
+          }
 
-          const left = Math.max(0, QUOTA_LIMIT - rawUsed);
-          document.getElementById("quotaTextLabel").textContent = `Uses 1 of your ${QUOTA_LIMIT} tests (${used}/${QUOTA_LIMIT} used)`;
+          const quotaWrap = document.getElementById("quotaBoxes");
           const exhaustedBox = document.getElementById("practiceQuotaExhaustedBox");
-          if (exhaustedBox) exhaustedBox.classList.toggle("hidden", left > 0);
+          if (byokOn) {
+            if (quotaWrap) quotaWrap.classList.add("hidden");
+            if (exhaustedBox) exhaustedBox.classList.add("hidden");
+            if (resetTimer) clearInterval(resetTimer);
+            document.getElementById("quotaTextLabel").textContent = "Unlimited with your key";
+            document.getElementById("quotaResetLabel").textContent = "No Paper AI quota used (Google key limits apply)";
+          } else {
+            if (quotaWrap) quotaWrap.classList.remove("hidden");
+            const now = Date.now();
+            const firstTs = Number(data.firstTestTimestamp) || now;
+            const rawUsed = now - firstTs > QUOTA_WINDOW_MS ? 0 : Math.max(0, Number(data.testCount) || 0);
+            const used = Math.min(QUOTA_LIMIT, rawUsed);
+            renderQuotaBoxes(used);
 
-          const updateCountdown = () => {
-            const diff = firstTs + QUOTA_WINDOW_MS - Date.now();
-            if (used === 0 || diff <= 0) {
-              document.getElementById("quotaResetLabel").textContent = `${left} of ${QUOTA_LIMIT} left · Full quota ready`;
-            } else {
-              const h = Math.floor(diff / 3600000);
-              const m = Math.floor((diff % 3600000) / 60000);
-              document.getElementById("quotaResetLabel").textContent = `${left} of ${QUOTA_LIMIT} left, resets in ${h}h ${m}m`;
-            }
-          };
-          updateCountdown();
-          if (resetTimer) clearInterval(resetTimer);
-          resetTimer = setInterval(updateCountdown, 30000);
+            const left = Math.max(0, QUOTA_LIMIT - rawUsed);
+            document.getElementById("quotaTextLabel").textContent = `Uses 1 of your ${QUOTA_LIMIT} tests (${used}/${QUOTA_LIMIT} used)`;
+            if (exhaustedBox) exhaustedBox.classList.toggle("hidden", left > 0);
+
+            const updateCountdown = () => {
+              const diff = firstTs + QUOTA_WINDOW_MS - Date.now();
+              if (used === 0 || diff <= 0) {
+                document.getElementById("quotaResetLabel").textContent = `${left} of ${QUOTA_LIMIT} left · Full quota ready`;
+              } else {
+                const h = Math.floor(diff / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                document.getElementById("quotaResetLabel").textContent = `${left} of ${QUOTA_LIMIT} left, resets in ${h}h ${m}m`;
+              }
+            };
+            updateCountdown();
+            if (resetTimer) clearInterval(resetTimer);
+            resetTimer = setInterval(updateCountdown, 30000);
+          }
 
           state.topicAnalytics = data.topicAnalytics || {};
           applyPracticePersonalisation();

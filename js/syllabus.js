@@ -1,7 +1,7 @@
 /**
  * Canonical JEE, NEET, and MHT-CET Syllabus & Chapter Weightage Table.
  * Shared across browser UI modules (practice, dashboard heat map, notebook, top-questions)
- * and Netlify Functions (session-start, syllabus-coverage, top-questions).
+ * and Vercel API Functions (session-start, syllabus-coverage, top-questions).
  *
  * Weightage tiers ("High" | "Medium" | "Low") follow recent 5-year NTA / State CET Cell trends.
  * TODO verify: Review and calibrate exact chapter tiers against latest official PYQ weightage breakdowns.

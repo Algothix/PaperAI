@@ -17,7 +17,7 @@ import {
   awardTestRewards,
   awardRevisionRewards,
   syncUserGamificationWithDeps,
-} from "../netlify/functions/_lib/rewards.js";
+} from "../api/_lib/rewards.js";
 
 function createMockDb(initial = {}) {
   const store = new Map();

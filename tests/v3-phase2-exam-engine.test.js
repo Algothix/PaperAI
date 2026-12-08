@@ -8,12 +8,12 @@ import {
   buildWatermarkMeta,
   evaluateIntegrityFlags,
   computeUpdatedCoverageDoc,
-} from "../netlify/functions/_lib/exam-engine.js";
-import { runSessionStart } from "../netlify/functions/session-start.js";
-import { runExamStart } from "../netlify/functions/exam-start.js";
-import { runExamSync } from "../netlify/functions/exam-sync.js";
-import { runExamSubmit } from "../netlify/functions/exam-submit.js";
-import { deleteAccountWithDeps } from "../netlify/functions/delete-account.js";
+} from "../api/_lib/exam-engine.js";
+import { runSessionStart } from "../api/session-start.js";
+import { runExamStart } from "../api/exam-start.js";
+import { runExamSync } from "../api/exam-sync.js";
+import { runExamSubmit } from "../api/exam-submit.js";
+import { deleteAccountWithDeps } from "../api/delete-account.js";
 import { EXAM_GRACE_SEC, SESSION_TAKEOVER_SILENCE_MS } from "../js/config.js";
 
 function createExamMockDb(initial = {}) {
@@ -368,7 +368,7 @@ test("Full Strict Exam lifecycle: session-start blindMode -> exam-start -> exam-
     },
     {
       finalizeFn: (args) =>
-        import("../netlify/functions/_lib/exam-finalize.js").then((m) =>
+        import("../api/_lib/exam-finalize.js").then((m) =>
           m.finalizeExamSession({
             ...args,
             awardRewardsFn: async () => ({ xpAwarded: 45, streak: 1, xpTotal: 45 }),
@@ -461,7 +461,7 @@ test("Session takeover after 3 minutes marks old tab moved; post-deadline submit
     },
     {
       finalizeFn: (args) =>
-        import("../netlify/functions/_lib/exam-finalize.js").then((m) =>
+        import("../api/_lib/exam-finalize.js").then((m) =>
           m.finalizeExamSession({ ...args, awardRewardsFn: async () => ({ xpAwarded: 10 }) })
         ),
     }
@@ -514,7 +514,7 @@ test("3 violations auto-submits via exam-sync & fast answers trigger verificatio
     },
     {
       finalizeFn: (args) =>
-        import("../netlify/functions/_lib/exam-finalize.js").then((m) =>
+        import("../api/_lib/exam-finalize.js").then((m) =>
           m.finalizeExamSession({ ...args, awardRewardsFn: async () => ({ xpAwarded: 99 }) })
         ),
     }

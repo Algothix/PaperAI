@@ -13,7 +13,7 @@ import {
 } from "../js/notebook-export/markdown.js";
 import { createNotebookClient } from "../js/notebook-export/client.js";
 import { exportToGeminiNotebook, isRecentExportRecord } from "../js/notebook-export/exporter.js";
-import { getOrGenerateChapterSummaryWithDeps } from "../netlify/functions/chapter-summary.js";
+import { getOrGenerateChapterSummaryWithDeps } from "../api/chapter-summary.js";
 
 test("model.js normalizes v1-only, v2-only, empty, multi-exam, and 40-question cap cleanly", () => {
   const fixedNow = Date.parse("2026-12-04T10:00:00Z");
@@ -407,6 +407,6 @@ test("Feature placement & token isolation acceptance checks", () => {
   // Verify auth.js & exporter.js & proxy never persist or log tokens
   const authSrc = fs.readFileSync("js/notebook-export/auth.js", "utf8");
   assert.equal(/localStorage|sessionStorage|console\.(log|info|warn|error)\([^)]*token/i.test(authSrc), false);
-  const proxySrc = fs.readFileSync("netlify/functions/notebook-proxy.js", "utf8");
+  const proxySrc = fs.readFileSync("api/notebook-proxy.js", "utf8");
   assert.equal(/console\.(log|info|warn|error)/.test(proxySrc), false);
 });

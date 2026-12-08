@@ -16,8 +16,8 @@ import {
   awardRevisionRewards,
   getIstDateKey,
   getIsoWeekKey,
-} from "../netlify/functions/_lib/rewards.js";
-import { runSessionStart } from "../netlify/functions/session-start.js";
+} from "../api/_lib/rewards.js";
+import { runSessionStart } from "../api/session-start.js";
 
 function createMockDb(initial = {}) {
   const store = new Map();
@@ -209,7 +209,8 @@ test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP 
   assert.equal(firstDaily.xpAwarded, 50 + 8 + 30 + 10 + 50);
   assert.equal(firstDaily.dailyChallengeDate, todayKey);
 
-  // Second daily attempt on same IST day does NOT award second +50 daily bonus or second weekend streak bonus
+  // Second daily attempt on same IST day does NOT award second +50 daily or weekend streak bonus,
+  // and is clamped at DAILY_TEST_XP_CAP = 200 (200 - 148 = 52 XP)
   const secondDaily = await awardTestRewards(db, "u1", {
     displayName: "Riya Verma",
     examKey: "jee",
@@ -221,7 +222,9 @@ test("Daily Challenge awards +50 XP once per IST day and Revision awards +20 XP 
     nowMs: fixedDay + 3600000,
   });
   assert.equal(secondDaily.dailyChallengeAwarded, false);
-  assert.equal(secondDaily.xpAwarded, 50 + 8 + 30);
+  assert.equal(secondDaily.rawXpAwarded, 50 + 8 + 30);
+  assert.equal(secondDaily.xpAwarded, 52);
+  assert.equal(secondDaily.dailyTestXpCapReached, true);
 
   // Next IST day grants Daily Challenge +50 XP again
   const nextDaily = await awardTestRewards(db, "u1", {

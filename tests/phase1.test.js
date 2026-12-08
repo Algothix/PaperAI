@@ -1,64 +1,82 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { authenticateRequest } from "../netlify/functions/_lib/auth.js";
-import { handler as sessionStartHandler } from "../netlify/functions/session-start.js";
-import generateBatchHandler from "../netlify/functions/generate-batch.js";
-import { createNdjsonStreamResponse } from "../netlify/functions/_lib/stream.js";
-import { handleBatchViaEdge } from "../netlify/edge-functions/_lib/edge-proxy.js";
+import { authenticateRequest } from "../api/_lib/auth.js";
+import sessionStartHandler from "../api/session-start.js";
+import generateBatchHandler from "../api/generate-batch.js";
 import {
   getSystemPrompt,
   getResponseSchema,
   buildGenerationPrompt,
   normalizeQuestions,
-} from "../netlify/functions/_lib/prompts.js";
-import { hashQuestion, normalizeQuestionText } from "../netlify/functions/_lib/bank.js";
-import { callGemini, GeminiError } from "../netlify/functions/_lib/gemini.js";
+} from "../api/_lib/prompts.js";
+import { hashQuestion, normalizeQuestionText } from "../api/_lib/bank.js";
+import { callGemini, GeminiError } from "../api/_lib/gemini.js";
+
+function createMockRes() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(k, v) {
+      this.headers[k] = v;
+    },
+    status(c) {
+      this.statusCode = c;
+      return this;
+    },
+    send(b) {
+      this.body = b;
+      return this;
+    },
+  };
+}
 
 test("authenticateRequest rejects missing Bearer token with 401 and sets strict CORS", async () => {
-  process.env.ALLOWED_ORIGIN = "https://paperaitestgenerator.netlify.app";
-  const res = await authenticateRequest({
-    httpMethod: "POST",
-    headers: { origin: "https://paperaitestgenerator.netlify.app" },
-  });
-  assert.equal(res.ok, false);
-  assert.equal(res.response.statusCode, 401);
-  assert.equal(
-    res.response.headers["Access-Control-Allow-Origin"],
-    "https://paperaitestgenerator.netlify.app"
+  process.env.ALLOWED_ORIGIN = "https://paperai.example";
+  const res = createMockRes();
+  const auth = await authenticateRequest(
+    { method: "POST", headers: { origin: "https://paperai.example" }, body: {} },
+    res
   );
-  assert.notEqual(res.response.headers["Access-Control-Allow-Origin"], "*");
+  assert.equal(auth.ok, false);
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.headers["Access-Control-Allow-Origin"], "https://paperai.example");
+  assert.notEqual(res.headers["Access-Control-Allow-Origin"], "*");
+  assert.equal(res.headers["Cache-Control"], "no-store");
 });
 
 test("authenticateRequest rejects disallowed Origin with 403", async () => {
-  process.env.ALLOWED_ORIGIN = "https://paperaitestgenerator.netlify.app";
-  const res = await authenticateRequest({
-    httpMethod: "POST",
-    headers: { origin: "https://evil.example.com" },
-  });
-  assert.equal(res.ok, false);
-  assert.equal(res.response.statusCode, 403);
+  process.env.ALLOWED_ORIGIN = "https://paperai.example";
+  const res = createMockRes();
+  const auth = await authenticateRequest(
+    { method: "POST", headers: { origin: "https://evil.example.com" }, body: {} },
+    res
+  );
+  assert.equal(auth.ok, false);
+  assert.equal(res.statusCode, 403);
 });
 
 test("authenticateRequest handles OPTIONS preflight with 204", async () => {
-  process.env.ALLOWED_ORIGIN = "http://localhost:8888";
-  const res = await authenticateRequest({
-    httpMethod: "OPTIONS",
-    headers: { origin: "http://localhost:8888" },
-  });
-  assert.equal(res.ok, false);
-  assert.equal(res.response.statusCode, 204);
-  assert.equal(res.response.headers["Access-Control-Allow-Origin"], "http://localhost:8888");
+  process.env.ALLOWED_ORIGIN = "http://localhost:3000";
+  const res = createMockRes();
+  const auth = await authenticateRequest(
+    { method: "OPTIONS", headers: { origin: "http://localhost:3000" } },
+    res
+  );
+  assert.equal(auth.ok, false);
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.headers["Access-Control-Allow-Origin"], "http://localhost:3000");
 });
 
 test("session-start and generate-batch reject unauthenticated requests with 401", async () => {
-  process.env.ALLOWED_ORIGIN = "http://localhost:8888";
-  const r1 = await sessionStartHandler({ httpMethod: "POST", headers: {}, body: "{}" });
-  const r2 = await generateBatchHandler(
-    new Request("http://localhost:8888/api/generate-batch", { method: "POST", body: "{}" })
-  );
+  process.env.ALLOWED_ORIGIN = "http://localhost:3000";
+  const r1 = createMockRes();
+  const r2 = createMockRes();
+  await sessionStartHandler({ method: "POST", headers: {}, body: {} }, r1);
+  await generateBatchHandler({ method: "POST", headers: {}, body: {} }, r2);
   assert.equal(r1.statusCode, 401);
-  assert.equal(r2.status, 401);
+  assert.equal(r2.statusCode, 401);
 });
 
 test("prompts builders and normalizers work for jee, neet, mhtcet", () => {
@@ -174,44 +192,6 @@ test("callGemini stops before exceeding deadlineMs on timeout", async () => {
   }
 });
 
-test("createNdjsonStreamResponse emits started, ping keepalives, and final result or error", async () => {
-  const res = createNdjsonStreamResponse({
-    corsHeaders: { "Access-Control-Allow-Origin": "https://paperaitestgenerator.netlify.app" },
-    heartbeatMs: 30,
-    run: async () => {
-      await new Promise((r) => setTimeout(r, 80));
-      return { statusCode: 200, data: { batchIndex: 0, count: 1, questions: [{ q: 1 }] } };
-    },
-  });
-  assert.equal(res.status, 200);
-  assert.match(res.headers.get("content-type") || "", /application\/x-ndjson/);
-  const lines = (await res.text())
-    .trim()
-    .split("\n")
-    .map((l) => JSON.parse(l));
-  assert.equal(lines[0].type, "started");
-  assert.ok(lines.some((l) => l.type === "ping"));
-  const last = lines[lines.length - 1];
-  assert.equal(last.type, "result");
-  assert.deepEqual(last.data, { batchIndex: 0, count: 1, questions: [{ q: 1 }] });
-
-  const errRes = createNdjsonStreamResponse({
-    heartbeatMs: 50,
-    run: async () => {
-      throw new GeminiError("Rate limited", 429, { retryAfterSec: 22 });
-    },
-  });
-  const errLines = (await errRes.text())
-    .trim()
-    .split("\n")
-    .map((l) => JSON.parse(l));
-  const errLast = errLines[errLines.length - 1];
-  assert.equal(errLast.type, "error");
-  assert.equal(errLast.status, 429);
-  assert.equal(errLast.error, "Rate limited");
-  assert.equal(errLast.retryAfterSec, 22);
-});
-
 test("callGemini extracts retryAfterSec from RetryInfo and flags limit:0 hardQuota", async () => {
   const prevKey = process.env.GEMINI_API_KEY;
   process.env.GEMINI_API_KEY = "test-key";
@@ -257,73 +237,6 @@ test("callGemini extracts retryAfterSec from RetryInfo and flags limit:0 hardQuo
   }
 });
 
-test("handleBatchViaEdge orchestrates prepare -> Gemini -> save over NDJSON stream", async () => {
-  const prevKey = process.env.GEMINI_API_KEY;
-  process.env.GEMINI_API_KEY = "test-key";
-  const origFetch = globalThis.fetch;
-  const seenActions = [];
-
-  globalThis.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes("/.netlify/functions/generate-batch")) {
-      const body = JSON.parse(init.body);
-      seenActions.push(body.action);
-      if (body.action === "prepare") {
-        return new Response(
-          JSON.stringify({
-            cached: false,
-            prompt: "Generate 15 questions",
-            schema: null,
-            systemInstruction: "Be accurate",
-            temperature: 0.7,
-          }),
-          {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-              "Access-Control-Allow-Origin": "https://paperaitestgenerator.netlify.app",
-            },
-          }
-        );
-      }
-      return new Response(
-        JSON.stringify({ batchIndex: 0, count: 15, questions: body.parsed.questions }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      );
-    }
-
-    return new Response(
-      JSON.stringify({
-        candidates: [{ content: { parts: [{ text: JSON.stringify({ questions: [{ question: "Q1" }] }) }] } }],
-      }),
-      { status: 200 }
-    );
-  };
-
-  try {
-    const req = new Request("https://paperaitestgenerator.netlify.app/api/generate-batch", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer tok",
-        Origin: "https://paperaitestgenerator.netlify.app",
-      },
-      body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
-    });
-    const res = await handleBatchViaEdge(req, "/.netlify/functions/generate-batch", "Failed");
-    assert.equal(res.status, 200);
-    assert.equal(res.headers.get("access-control-allow-origin"), "https://paperaitestgenerator.netlify.app");
-    const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
-    const final = lines[lines.length - 1];
-    assert.equal(final.type, "result");
-    assert.equal(final.data.count, 15);
-    assert.deepEqual(seenActions, ["prepare", "save"]);
-  } finally {
-    globalThis.fetch = origFetch;
-    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = prevKey;
-  }
-});
-
 test("callGemini aborts slow body reads (res.text) inside deadlineMs", async () => {
   const prevKey = process.env.GEMINI_API_KEY;
   process.env.GEMINI_API_KEY = "test-key";
@@ -356,4 +269,51 @@ test("callGemini aborts slow body reads (res.text) inside deadlineMs", async () 
     if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = prevKey;
   }
+});
+
+test("Vercel http.js enforces body limit (413), JSON validity (400), and production ALLOWED_ORIGIN fail-closed", async () => {
+  const { readJsonBody, checkMethodAndCors } = await import("../api/_lib/http.js");
+  const over = await readJsonBody({ method: "POST", body: "x".repeat(300) }, { maxBodyBytes: 128 });
+  assert.equal(over.ok, false);
+  assert.equal(over.status, 413);
+
+  const badJson = await readJsonBody({ method: "POST", body: "{not-json" });
+  assert.equal(badJson.ok, false);
+  assert.equal(badJson.status, 400);
+
+  const prevEnv = process.env.VERCEL_ENV;
+  const prevOrigin = process.env.ALLOWED_ORIGIN;
+  process.env.VERCEL_ENV = "production";
+  delete process.env.ALLOWED_ORIGIN;
+  try {
+    const res = createMockRes();
+    const out = checkMethodAndCors({ method: "POST", headers: {} }, res);
+    assert.equal(out.ok, false);
+    assert.equal(res.statusCode, 500);
+  } finally {
+    if (prevEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = prevEnv;
+    if (prevOrigin === undefined) delete process.env.ALLOWED_ORIGIN;
+    else process.env.ALLOWED_ORIGIN = prevOrigin;
+  }
+});
+
+test("public-testimonials sets CDN Cache-Control and vercel.json configures bom1, cleanUrls, redirects & headers", async () => {
+  const fs = await import("node:fs");
+  const { default: publicTestimonialsHandler } = await import("../api/public-testimonials.js");
+  const prevOrigin = process.env.ALLOWED_ORIGIN;
+  delete process.env.ALLOWED_ORIGIN;
+  const res = createMockRes();
+  await publicTestimonialsHandler({ method: "GET", headers: {} }, res);
+  if (prevOrigin !== undefined) process.env.ALLOWED_ORIGIN = prevOrigin;
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers["Cache-Control"], "public, s-maxage=600, stale-while-revalidate=60");
+  assert.notEqual(res.headers["Access-Control-Allow-Origin"], "*");
+
+  const vercelCfg = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+  assert.equal(vercelCfg.cleanUrls, true);
+  assert.deepEqual(vercelCfg.regions, ["bom1"]);
+  assert.ok(vercelCfg.redirects.some((r) => r.source === "/history.html" && r.destination === "/progress.html?tab=history"));
+  assert.equal(vercelCfg.functions["api/generate-batch.js"].maxDuration, 60);
 });

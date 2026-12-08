@@ -8,7 +8,7 @@ import {
   buildAdaptiveDistribution,
   reconcileUserAnalytics,
 } from "../js/analytics.js";
-import { buildGenerationPrompt } from "../netlify/functions/_lib/prompts.js";
+import { buildGenerationPrompt } from "../api/_lib/prompts.js";
 
 test("scoreWeakTopics ranks weakest chapters highest and resolves syllabus chapters", () => {
   const analytics = {

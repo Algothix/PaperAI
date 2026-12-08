@@ -8,10 +8,9 @@ import {
   createQuestionTimeTracker,
 } from "../js/timetrack.js";
 import { getExamBenchmarkSecPerQ } from "../js/exam-config.js";
-import {
+import submitAttemptHandler, {
   getScoreBucketIndex,
-  handler as submitAttemptHandler,
-} from "../netlify/functions/submit-attempt.js";
+} from "../api/submit-attempt.js";
 
 test("classifyQuestionTiming handles all 5 classes and custom benchmarks", () => {
   assert.equal(Object.keys(TIMING_CLASSES).length, 5);
@@ -139,27 +138,48 @@ test("submit-attempt getScoreBucketIndex bounds and auth/origin enforcement", as
   assert.equal(getScoreBucketIndex(100), 19);
   assert.equal(getScoreBucketIndex(150), 19);
 
+  const makeRes = () => ({
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    send(b) { this.body = b; return this; },
+  });
+
   const prevAllowed = process.env.ALLOWED_ORIGIN;
   process.env.ALLOWED_ORIGIN = "https://paperai.example";
   try {
-    const res403 = await submitAttemptHandler({
-      httpMethod: "POST",
-      headers: { origin: "https://evil.example" },
-      body: JSON.stringify({ exam: "jee", scorePct: 50 }),
-    });
+    const res403 = makeRes();
+    await submitAttemptHandler(
+      {
+        method: "POST",
+        headers: { origin: "https://evil.example" },
+        body: { exam: "jee", scorePct: 50 },
+      },
+      res403
+    );
     assert.equal(res403.statusCode, 403);
 
-    const res405 = await submitAttemptHandler({
-      httpMethod: "GET",
-      headers: { origin: "https://paperai.example" },
-    });
+    const res405 = makeRes();
+    await submitAttemptHandler(
+      {
+        method: "GET",
+        headers: { origin: "https://paperai.example" },
+      },
+      res405
+    );
     assert.equal(res405.statusCode, 405);
 
-    const res401 = await submitAttemptHandler({
-      httpMethod: "POST",
-      headers: { origin: "https://paperai.example" },
-      body: JSON.stringify({ exam: "jee", scorePct: 50 }),
-    });
+    const res401 = makeRes();
+    await submitAttemptHandler(
+      {
+        method: "POST",
+        headers: { origin: "https://paperai.example" },
+        body: { exam: "jee", scorePct: 50 },
+      },
+      res401
+    );
     assert.equal(res401.statusCode, 401);
   } finally {
     if (prevAllowed === undefined) delete process.env.ALLOWED_ORIGIN;

@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import verifyBatchHandler from "../netlify/functions/verify-batch.js";
-import { buildBatchPlan, computeSubjectTotals } from "../netlify/functions/session-start.js";
+import verifyBatchHandler from "../api/verify-batch.js";
+import { buildBatchPlan, computeSubjectTotals } from "../api/session-start.js";
 import {
   VERIFY_RESPONSE_SCHEMA,
   getVerifySystemPrompt,
   buildVerificationPrompt,
   answersMatch,
-} from "../netlify/functions/_lib/prompts.js";
+} from "../api/_lib/prompts.js";
 import {
   hashQuestion,
   queryBankQuestions,
@@ -16,7 +16,7 @@ import {
   readSeenIds,
   appendSeenIds,
   markBankQuestionsServed,
-} from "../netlify/functions/_lib/bank.js";
+} from "../api/_lib/bank.js";
 import { renderVerifiedBadge } from "../js/ui.js";
 
 function createMockDb(initial = {}) {
@@ -115,24 +115,42 @@ function createMockDb(initial = {}) {
 }
 
 test("verify-batch rejects unauthenticated calls with 401 and bad origin with 403", async () => {
-  process.env.ALLOWED_ORIGIN = "https://paperaitestgenerator.netlify.app";
-  const r401 = await verifyBatchHandler(
-    new Request("https://paperaitestgenerator.netlify.app/api/verify-batch", {
+  process.env.ALLOWED_ORIGIN = "https://paperai.example";
+  const r401 = {
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    send(b) { this.body = b; return this; },
+  };
+  await verifyBatchHandler(
+    {
       method: "POST",
-      headers: { origin: "https://paperaitestgenerator.netlify.app" },
-      body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
-    })
+      headers: { origin: "https://paperai.example" },
+      body: { sessionId: "s1", batchIndex: 0 },
+    },
+    r401
   );
-  assert.equal(r401.status, 401);
+  assert.equal(r401.statusCode, 401);
 
-  const r403 = await verifyBatchHandler(
-    new Request("https://paperaitestgenerator.netlify.app/api/verify-batch", {
+  const r403 = {
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    send(b) { this.body = b; return this; },
+  };
+  await verifyBatchHandler(
+    {
       method: "POST",
       headers: { origin: "https://attacker.example.com" },
-      body: JSON.stringify({ sessionId: "s1", batchIndex: 0 }),
-    })
+      body: { sessionId: "s1", batchIndex: 0 },
+    },
+    r403
   );
-  assert.equal(r403.status, 403);
+  assert.equal(r403.statusCode, 403);
 });
 
 test("answersMatch handles MCQ_SINGLE, MCQ_MULTIPLE (reordered), and NUMERICAL tolerance", () => {

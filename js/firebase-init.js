@@ -1,4 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { clearByokKey } from "./byok.js";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -53,6 +54,7 @@ export async function signInWithGoogle() {
 }
 
 export async function signOutUser() {
+  clearByokKey();
   return signOut(auth);
 }
 

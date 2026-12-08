@@ -8,10 +8,10 @@
 
 <br/>
 
-[![Live Demo](https://img.shields.io/badge/LIVE%20DEMO-paperaitestgenerator.netlify.app-0B1D33?style=for-the-badge&labelColor=0B1D33)](https://paperaitestgenerator.netlify.app/)
+[![Live Demo](https://img.shields.io/badge/LIVE%20DEMO-paper--ai.vercel.app-0B1D33?style=for-the-badge&labelColor=0B1D33)](https://paper-ai.vercel.app/)
 [![Powered by Gemini](https://img.shields.io/badge/POWERED%20BY-Google%20Gemini-1E4C8A?style=for-the-badge)](https://ai.google.dev/)
 [![Firebase](https://img.shields.io/badge/BACKEND-Firebase-B23327?style=for-the-badge)](https://firebase.google.com/)
-[![Hosted on Netlify](https://img.shields.io/badge/HOSTED%20ON-Netlify-059669?style=for-the-badge)](https://www.netlify.com/)
+[![Hosted on Vercel](https://img.shields.io/badge/HOSTED%20ON-Vercel-059669?style=for-the-badge)](https://vercel.com/)
 
 `GENERATE.` &nbsp; `PRACTISE.` &nbsp; `EVALUATE.` &nbsp; `IMPROVE.`
 
@@ -118,7 +118,7 @@ Paper AI looks like a printed exam sheet on graph paper: square cards, thick ink
 | Auth and data | Firebase Authentication (Google sign-in), Cloud Firestore |
 | Maths and science rendering | MathJax, SMILES Drawer, inline SVG |
 | Charts | Chart.js (admin) |
-| Hosting | Netlify |
+| Hosting | Vercel (Hobby plan — non-commercial use) |
 
 ## Project structure
 
@@ -171,9 +171,9 @@ npx serve .
 
 Open the printed local address in your browser.
 
-**6. Deploy**
+**6. Deploy to Vercel**
 
-Drag the folder into [Netlify](https://app.netlify.com/drop), or connect the repository for automatic deploys.
+Import the repository into [Vercel](https://vercel.com/new) (Framework Preset: `Other`, Root Directory `.`, Output Directory `.`), set the environment variables listed in [SETUP.md](SETUP.md), and deploy. Check [RUNBOOK.md](RUNBOOK.md) for rollbacks and key rotation.
 
 ## Usage
 

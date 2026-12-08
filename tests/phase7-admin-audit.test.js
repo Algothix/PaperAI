@@ -2,11 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import {
-  handler as adminMetricsHandler,
+import adminMetricsHandler, {
   isAdminIdentity,
   collectAdminMetrics,
-} from "../netlify/functions/admin-metrics.js";
+} from "../api/admin-metrics.js";
 
 function createAdminMockDb({ bankDocs = [], statsDocs = {}, sessionDocs = [] } = {}) {
   const sessions = new Map(sessionDocs.map((s) => [`sessions/${s.id}`, structuredClone(s.data)]));
@@ -97,11 +96,22 @@ function createAdminMockDb({ bankDocs = [], statsDocs = {}, sessionDocs = [] } =
 }
 
 test("admin-metrics enforces auth, strict origin, and admin allowlist", async () => {
-  const res401 = await adminMetricsHandler({
-    httpMethod: "POST",
+  const res401 = {
+    statusCode: 200,
     headers: {},
-    body: "{}",
-  });
+    body: "",
+    setHeader(k, v) { this.headers[k] = v; },
+    status(c) { this.statusCode = c; return this; },
+    send(b) { this.body = b; return this; },
+  };
+  await adminMetricsHandler(
+    {
+      method: "POST",
+      headers: {},
+      body: {},
+    },
+    res401
+  );
   assert.equal(res401.statusCode, 401);
 
   assert.equal(isAdminIdentity({ ok: true, email: "student@example.com", token: { email_verified: true } }), false);
