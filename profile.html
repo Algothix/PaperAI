@@ -1033,7 +1033,7 @@
   });
 
   byokTestSaveBtn?.addEventListener("click", async () => {
-    const rawKey = (byokKeyInput?.value || "").trim();
+    const rawKey = (byokKeyInput?.value || "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
     if (!rawKey) {
       setByokFeedback("Enter your Gemini API key first.", "error");
       return;

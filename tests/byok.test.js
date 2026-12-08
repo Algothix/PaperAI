@@ -109,7 +109,13 @@ function createMemoryStorage() {
   };
 }
 
-test("BYOK model validation rejects path traversal and non-gemini models", () => {
+test("BYOK model & key validation supports AIza and AQ. keys and rejects path traversal", async () => {
+  const { isValidByokKey } = await import("../api/_lib/byok.js");
+  assert.equal(isValidByokKey("AIzaSyValidStudentKey1234567890"), true);
+  assert.equal(isValidByokKey("AQ.Ab8RN6Lxyz1234567890_abcdef-GHI"), true);
+  assert.equal(isValidByokKey("AQ.short"), false);
+  assert.equal(isValidByokKey("bad key with spaces 1234567890"), false);
+
   assert.equal(isValidByokModel("gemini-3.5-flash-lite"), true);
   assert.equal(isValidByokModel("gemini-2.5-pro"), true);
   assert.equal(isValidByokModel("gemini-2.5-flash/../../evil"), false);

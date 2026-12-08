@@ -100,7 +100,7 @@ export const COVERAGE_THRESHOLDS = Object.freeze({
 // ── Prompt 2: Student BYOK Gemini Key & Model + Safety Caps ─────────────────────────────────
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const BYOK_MODEL_RE = /^gemini-[a-z0-9.\-]+$/;
-export const BYOK_KEY_RE = /^[A-Za-z0-9_\-]{16,128}$/;
+export const BYOK_KEY_RE = /^[A-Za-z0-9._\-]{16,256}$/;
 export const BYOK_WRITES_TO_BANK = false;
 export const HOURLY_BYOK_SESSION_CAP = 20;
 export const HOURLY_SESSION_WINDOW_MS = 60 * 60 * 1000;

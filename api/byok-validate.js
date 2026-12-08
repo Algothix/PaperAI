@@ -29,10 +29,20 @@ function classifyGoogleValidateError(status, message = "") {
 
 export async function validateByokWithGoogle(req, { fetchFn = globalThis.fetch } = {}) {
   const byok = extractByokHeaders(req);
-  if (!byok.hasKeyHeader || !byok.keyValid) {
+  if (!byok.hasKeyHeader) {
     return {
       status: 400,
-      body: { ok: false, code: "INVALID_KEY_FORMAT", error: "Enter a valid Gemini API key via the request header." },
+      body: { ok: false, code: "MISSING_KEY_HEADER", error: "Enter a Gemini API key first." },
+    };
+  }
+  if (!byok.keyValid) {
+    return {
+      status: 400,
+      body: {
+        ok: false,
+        code: "INVALID_KEY_FORMAT",
+        error: "That key format looks incomplete or invalid. Paste the full key from Google AI Studio without spaces or quotes.",
+      },
     };
   }
 
