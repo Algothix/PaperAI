@@ -1,12 +1,12 @@
 import crypto from "node:crypto";
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
 import {
   readSeenIds,
   appendSeenIds,
   queryBankQuestions,
   markBankQuestionsServed,
-} from "./_lib/bank.js";
-import { EXAM_CONFIG, SYLLABUS } from "../js/exam-config.js";
+} from "../_lib/bank.js";
+import { EXAM_CONFIG, SYLLABUS } from "../../js/exam-config.js";
 import {
   DEFAULT_GEMINI_MODEL,
   BYOK_MODEL_RE,
@@ -14,9 +14,9 @@ import {
   QUOTA_LIMIT,
   QUOTA_WINDOW_MS,
   BANK_FIRST_SHARE,
-} from "../js/config.js";
-import { stripSecretsFromValue } from "./_lib/exam-engine.js";
-import { extractByokHeaders, enforceHourlySessionCap } from "./_lib/byok.js";
+} from "../../js/config.js";
+import { stripSecretsFromValue } from "../_lib/exam-engine.js";
+import { extractByokHeaders, enforceHourlySessionCap } from "../_lib/byok.js";
 
 const INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
 

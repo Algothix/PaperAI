@@ -407,6 +407,6 @@ test("Feature placement & token isolation acceptance checks", () => {
   // Verify auth.js & exporter.js & proxy never persist or log tokens
   const authSrc = fs.readFileSync("js/notebook-export/auth.js", "utf8");
   assert.equal(/localStorage|sessionStorage|console\.(log|info|warn|error)\([^)]*token/i.test(authSrc), false);
-  const proxySrc = fs.readFileSync("api/notebook-proxy.js", "utf8");
+  const proxySrc = fs.readFileSync("api/_handlers/notebook-proxy.js", "utf8");
   assert.equal(/console\.(log|info|warn|error)/.test(proxySrc), false);
 });

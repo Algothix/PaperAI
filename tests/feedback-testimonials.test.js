@@ -11,10 +11,10 @@ import {
   buildFeedbackCsv,
 } from "../js/feedback-validation.js";
 import { isAdminIdentity } from "../api/_lib/auth.js";
-import { submitFeedbackWithDeps } from "../api/submit-feedback.js";
+import { submitFeedbackWithDeps } from "../api/_handlers/submit-feedback.js";
 import { getPublicTestimonialsWithDeps } from "../api/public-testimonials.js";
-import { handleAdminFeedbackWithDeps } from "../api/admin-feedback.js";
-import { handleAdminTestimonialsWithDeps } from "../api/admin-testimonials.js";
+import { handleAdminFeedbackWithDeps } from "../api/_handlers/admin-feedback.js";
+import { handleAdminTestimonialsWithDeps } from "../api/_handlers/admin-testimonials.js";
 
 function createMockDb(initialEntries = []) {
   const store = new Map(initialEntries.map(([k, v]) => [k, structuredClone(v)]));

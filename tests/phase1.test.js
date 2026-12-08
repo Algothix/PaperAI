@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { authenticateRequest } from "../api/_lib/auth.js";
-import sessionStartHandler from "../api/session-start.js";
+import sessionStartHandler from "../api/_handlers/session-start.js";
 import generateBatchHandler from "../api/generate-batch.js";
 import {
   getSystemPrompt,
@@ -316,4 +316,19 @@ test("public-testimonials sets CDN Cache-Control and vercel.json configures bom1
   assert.deepEqual(vercelCfg.regions, ["bom1"]);
   assert.ok(vercelCfg.redirects.some((r) => r.source === "/history.html" && r.destination === "/progress.html?tab=history"));
   assert.equal(vercelCfg.functions["api/generate-batch.js"].maxDuration, 60);
+});
+
+test("Vercel Hobby function count <= 12 and api/[route].js dispatches cleanly or returns 404", async () => {
+  const fs = await import("node:fs");
+  const topLevel = fs.readdirSync("api").filter((f) => !f.startsWith("_") && f.endsWith(".js"));
+  assert.ok(topLevel.length <= 12, `Expected <= 12 Vercel Hobby functions, found ${topLevel.length}: ${topLevel.join(", ")}`);
+
+  const { default: routeHandler } = await import("../api/[route].js");
+  const r404 = createMockRes();
+  await routeHandler({ method: "POST", url: "/api/does-not-exist", headers: {} }, r404);
+  assert.equal(r404.statusCode, 404);
+
+  const r401 = createMockRes();
+  await routeHandler({ method: "POST", query: { route: "session-start" }, headers: {}, body: {} }, r401);
+  assert.equal(r401.statusCode, 401);
 });

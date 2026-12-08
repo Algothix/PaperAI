@@ -1,10 +1,10 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { getIstDateKey } from "./_lib/rewards.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { getIstDateKey } from "../_lib/rewards.js";
 import {
   validateFeedbackSubmission,
   formatStudentDisplayName,
   applyRatingStatsDelta,
-} from "../js/feedback-validation.js";
+} from "../../js/feedback-validation.js";
 
 const COOLDOWN_MS = 10 * 60 * 1000;
 const MAX_DAILY_FEEDBACK = 3;

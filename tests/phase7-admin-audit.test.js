@@ -5,7 +5,7 @@ import fs from "node:fs";
 import adminMetricsHandler, {
   isAdminIdentity,
   collectAdminMetrics,
-} from "../api/admin-metrics.js";
+} from "../api/_handlers/admin-metrics.js";
 
 function createAdminMockDb({ bankDocs = [], statsDocs = {}, sessionDocs = [] } = {}) {
   const sessions = new Map(sessionDocs.map((s) => [`sessions/${s.id}`, structuredClone(s.data)]));

@@ -5,8 +5,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { getOrGenerateChapterSummaryWithDeps } from "../api/chapter-summary.js";
-import { runTopQuestionsQuery } from "../api/top-questions.js";
-import { runTopQuestionSubmit } from "../api/top-question-submit.js";
+import { runTopQuestionsQuery } from "../api/_handlers/top-questions.js";
+import { runTopQuestionSubmit } from "../api/_handlers/top-question-submit.js";
 
 function createPhase4MockDb(initial = {}) {
   const store = new Map();

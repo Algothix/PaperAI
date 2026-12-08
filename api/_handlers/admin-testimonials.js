@@ -1,5 +1,5 @@
-import { authenticateRequest, isAdminIdentity, sendJson } from "./_lib/auth.js";
-import { validateTestimonialInput } from "../js/feedback-validation.js";
+import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { validateTestimonialInput } from "../../js/feedback-validation.js";
 
 function projectAdminTestimonial(docId, data = {}) {
   return {

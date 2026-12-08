@@ -1,5 +1,5 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { syncUserGamificationWithDeps } from "./_lib/rewards.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { syncUserGamificationWithDeps } from "../_lib/rewards.js";
 
 export default async function handler(req, res) {
   const auth = await authenticateRequest(req, res, { allowedMethod: "POST", maxBodyBytes: 8192 });

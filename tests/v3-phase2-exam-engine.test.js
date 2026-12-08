@@ -9,9 +9,9 @@ import {
   evaluateIntegrityFlags,
   computeUpdatedCoverageDoc,
 } from "../api/_lib/exam-engine.js";
-import { runSessionStart } from "../api/session-start.js";
-import { runExamStart } from "../api/exam-start.js";
-import { runExamSync } from "../api/exam-sync.js";
+import { runSessionStart } from "../api/_handlers/session-start.js";
+import { runExamStart } from "../api/_handlers/exam-start.js";
+import { runExamSync } from "../api/_handlers/exam-sync.js";
 import { runExamSubmit } from "../api/exam-submit.js";
 import { deleteAccountWithDeps } from "../api/delete-account.js";
 import { EXAM_GRACE_SEC, SESSION_TAKEOVER_SILENCE_MS } from "../js/config.js";

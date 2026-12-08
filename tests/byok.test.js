@@ -20,7 +20,7 @@ import {
 import { isValidByokModel, enforceHourlySessionCap } from "../api/_lib/byok.js";
 import { callGemini, GeminiError } from "../api/_lib/gemini.js";
 import { validateByokWithGoogle } from "../api/byok-validate.js";
-import { runSessionStart } from "../api/session-start.js";
+import { runSessionStart } from "../api/_handlers/session-start.js";
 import { runGenerateBatch } from "../api/generate-batch.js";
 import { runVerifyBatch } from "../api/verify-batch.js";
 import { getOrGenerateChapterSummaryWithDeps } from "../api/chapter-summary.js";

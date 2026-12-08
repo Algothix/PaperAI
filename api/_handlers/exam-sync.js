@@ -1,12 +1,12 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { EXAM_GRACE_SEC, VIOLATION_MAX_STRIKES } from "../js/config.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { EXAM_GRACE_SEC, VIOLATION_MAX_STRIKES } from "../../js/config.js";
 import {
   sanitizeAnswersMap,
   sanitizeMarkedMap,
   mergePerQuestionTimeSec,
   mergeViolations,
-} from "./_lib/exam-engine.js";
-import { finalizeExamSession } from "./_lib/exam-finalize.js";
+} from "../_lib/exam-engine.js";
+import { finalizeExamSession } from "../_lib/exam-finalize.js";
 
 export async function runExamSync(
   { db, uid, displayName = "", tz = null, body = {}, now = Date.now() },

@@ -10,7 +10,7 @@ import {
 import { getExamBenchmarkSecPerQ } from "../js/exam-config.js";
 import submitAttemptHandler, {
   getScoreBucketIndex,
-} from "../api/submit-attempt.js";
+} from "../api/_handlers/submit-attempt.js";
 
 test("classifyQuestionTiming handles all 5 classes and custom benchmarks", () => {
   assert.equal(Object.keys(TIMING_CLASSES).length, 5);

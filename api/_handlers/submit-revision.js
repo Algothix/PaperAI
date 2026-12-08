@@ -1,6 +1,6 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { awardRevisionRewards } from "./_lib/rewards.js";
-import { computeNextSrsState, DAY_MS } from "../js/srs.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { awardRevisionRewards } from "../_lib/rewards.js";
+import { computeNextSrsState, DAY_MS } from "../../js/srs.js";
 
 const MAX_REVIEWS_PER_SESSION = 50;
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;

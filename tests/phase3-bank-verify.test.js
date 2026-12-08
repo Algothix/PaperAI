@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import verifyBatchHandler from "../api/verify-batch.js";
-import { buildBatchPlan, computeSubjectTotals } from "../api/session-start.js";
+import { buildBatchPlan, computeSubjectTotals } from "../api/_handlers/session-start.js";
 import {
   VERIFY_RESPONSE_SCHEMA,
   getVerifySystemPrompt,

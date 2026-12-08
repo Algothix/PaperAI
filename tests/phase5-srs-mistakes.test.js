@@ -18,7 +18,7 @@ import classifyHandler, {
 } from "../api/classify-mistakes.js";
 import submitRevisionHandler, {
   processRevisionWithDeps,
-} from "../api/submit-revision.js";
+} from "../api/_handlers/submit-revision.js";
 import {
   getIstDateKey,
   getPreviousIstDateKey,

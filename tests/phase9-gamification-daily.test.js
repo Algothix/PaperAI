@@ -17,7 +17,7 @@ import {
   getIstDateKey,
   getIsoWeekKey,
 } from "../api/_lib/rewards.js";
-import { runSessionStart } from "../api/session-start.js";
+import { runSessionStart } from "../api/_handlers/session-start.js";
 
 function createMockDb(initial = {}) {
   const store = new Map();

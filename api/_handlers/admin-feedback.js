@@ -1,9 +1,9 @@
-import { authenticateRequest, isAdminIdentity, sendJson } from "./_lib/auth.js";
+import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
 import {
   VALID_FEEDBACK_STATUSES,
   applyRatingStatsDelta,
   calculateAverageRating,
-} from "../js/feedback-validation.js";
+} from "../../js/feedback-validation.js";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 20;

@@ -1,18 +1,18 @@
 import crypto from "node:crypto";
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { getExamDurationSec } from "../js/exam-config.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { getExamDurationSec } from "../../js/exam-config.js";
 import {
   EXAM_MODES,
   EXAM_MODE_DEFAULT,
   EXAM_GRACE_SEC,
   SESSION_TAKEOVER_SILENCE_MS,
-} from "../js/config.js";
+} from "../../js/config.js";
 import {
   stripSecretsFromValue,
   shufflePaperForStudent,
   buildWatermarkMeta,
-} from "./_lib/exam-engine.js";
-import { finalizeExamSession } from "./_lib/exam-finalize.js";
+} from "../_lib/exam-engine.js";
+import { finalizeExamSession } from "../_lib/exam-finalize.js";
 
 const ALLOWED_MODES = new Set([EXAM_MODES.STRICT, EXAM_MODES.SIMULATOR]);
 

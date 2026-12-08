@@ -8,7 +8,7 @@ import {
   classifyOnboardingNeed,
 } from "../js/preferences.js";
 import { getIsoWeekKey, getCohortDocName, awardTestRewards } from "../api/_lib/rewards.js";
-import { savePreferencesWithDeps } from "../api/save-preferences.js";
+import { savePreferencesWithDeps } from "../api/_handlers/save-preferences.js";
 
 function createMockDb(initial = {}) {
   const store = new Map();

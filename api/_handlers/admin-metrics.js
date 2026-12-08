@@ -1,6 +1,6 @@
-import { authenticateRequest, isAdminIdentity, sendJson } from "./_lib/auth.js";
-import { awardTestRewards } from "./_lib/rewards.js";
-import { getExamBenchmarkSecPerQ } from "../js/exam-config.js";
+import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { awardTestRewards } from "../_lib/rewards.js";
+import { getExamBenchmarkSecPerQ } from "../../js/exam-config.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 

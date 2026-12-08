@@ -1,5 +1,5 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { getHeader, sendRaw } from "./_lib/http.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { getHeader, sendRaw } from "../_lib/http.js";
 
 const NOTEBOOK_API_BASE = "https://notebook.googleapis.com/v1";
 const ALLOWED_PATH_RE = /^notebooks(?:\/[A-Za-z0-9._-]+\/sources)?$/;

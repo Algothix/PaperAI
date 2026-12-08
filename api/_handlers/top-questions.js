@@ -1,13 +1,13 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { stripSecretsFromValue } from "./_lib/exam-engine.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { stripSecretsFromValue } from "../_lib/exam-engine.js";
 import {
   TOP_Q_MIN_ATTEMPTS,
   TOP_Q_SET_SIZE,
   TOP_Q_XP_PER_CORRECT,
   TOP_Q_DAILY_XP_CAP,
-} from "../js/config.js";
-import { getChapterWeightageLevel } from "../js/syllabus.js";
-import { DEFAULT_TIMEZONE, normalizeTimeZone, getLocalDateParts } from "../js/gamification-config.js";
+} from "../../js/config.js";
+import { getChapterWeightageLevel } from "../../js/syllabus.js";
+import { DEFAULT_TIMEZONE, normalizeTimeZone, getLocalDateParts } from "../../js/gamification-config.js";
 
 const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
 

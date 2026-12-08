@@ -7,7 +7,7 @@ import {
   listIntegrityQueue,
   resolveIntegrityDecision,
   setStudentAccommodation,
-} from "../api/admin-metrics.js";
+} from "../api/_handlers/admin-metrics.js";
 
 function createMockDb(seed = {}) {
   const store = new Map(Object.entries(seed));

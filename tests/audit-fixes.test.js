@@ -10,8 +10,8 @@ import {
 import {
   sanitizeTopicLabel,
   sanitizeSubjectsForExam,
-} from "../api/session-start.js";
-import { processRevisionWithDeps } from "../api/submit-revision.js";
+} from "../api/_handlers/session-start.js";
+import { processRevisionWithDeps } from "../api/_handlers/submit-revision.js";
 import { awardRevisionRewards, getIstDateKey } from "../api/_lib/rewards.js";
 import {
   consumeUserDailyFeatureQuota,

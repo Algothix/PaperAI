@@ -1,17 +1,17 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
 import {
   DEFAULT_TIMEZONE,
   GAMIFICATION_CONFIG,
   normalizeTimeZone,
   getLocalWeekKey,
   getNextLocalWeekKey,
-} from "../js/gamification-config.js";
+} from "../../js/gamification-config.js";
 import {
   validatePreferencesPayload,
   LEAGUE_GROUP_LABELS,
   VALID_GOAL_IDS,
   VALID_CLASSES,
-} from "../js/preferences.js";
+} from "../../js/preferences.js";
 
 function computePreferencesStatsDelta(prevPrefs = null, nextPrefs = {}) {
   const wasOnboarded = Boolean(prevPrefs?.onboardingCompleted);

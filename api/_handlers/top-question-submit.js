@@ -1,15 +1,15 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { scoreQuestion } from "../js/scoring.js";
-import { TOP_Q_XP_PER_CORRECT, TOP_Q_DAILY_XP_CAP } from "../js/config.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { scoreQuestion } from "../../js/scoring.js";
+import { TOP_Q_XP_PER_CORRECT, TOP_Q_DAILY_XP_CAP } from "../../js/config.js";
 import {
   DEFAULT_TIMEZONE,
   normalizeTimeZone,
   getLocalDateParts,
   getLocalWeekKey,
   getLevelInfo,
-} from "../js/gamification-config.js";
-import { updateBankStatsBatch } from "./_lib/exam-finalize.js";
-import { inferAutoMistakeTag } from "../js/srs.js";
+} from "../../js/gamification-config.js";
+import { updateBankStatsBatch } from "../_lib/exam-finalize.js";
+import { inferAutoMistakeTag } from "../../js/srs.js";
 
 const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
 

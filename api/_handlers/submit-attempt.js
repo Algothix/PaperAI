@@ -1,7 +1,7 @@
-import { authenticateRequest, sendJson } from "./_lib/auth.js";
-import { awardTestRewards } from "./_lib/rewards.js";
-import { updateBankStatsBatch } from "./_lib/exam-finalize.js";
-import { computeUpdatedCoverageDoc } from "./_lib/exam-engine.js";
+import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { awardTestRewards } from "../_lib/rewards.js";
+import { updateBankStatsBatch } from "../_lib/exam-finalize.js";
+import { computeUpdatedCoverageDoc } from "../_lib/exam-engine.js";
 
 const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
 const MAX_ITEMS = 180;
