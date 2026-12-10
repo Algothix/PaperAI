@@ -596,10 +596,10 @@ export function renderAppFooter(container, { maxWidthClass = "max-w-6xl" } = {})
             <span>&middot;</span>
             <a href="terms.html" class="hover:text-ink hover:underline transition-colors">Terms</a>
           </div>
-          <div class="flex gap-2 font-label text-[10px] uppercase">
-            <span class="border border-jeeblue bg-white px-2 py-0.5 text-jeeblue">JEE</span>
-            <span class="border border-examred bg-white px-2 py-0.5 text-examred">NEET</span>
-            <span class="border border-emerald bg-emerald-tint px-2 py-0.5 text-ink">MHT-CET</span>
+          <div class="flex flex-wrap justify-center gap-2 font-label text-[10px] uppercase">
+            <span class="border border-jeeblue bg-white px-2 py-0.5 text-jeeblue whitespace-nowrap shrink-0">JEE</span>
+            <span class="border border-examred bg-white px-2 py-0.5 text-examred whitespace-nowrap shrink-0">NEET</span>
+            <span class="border border-emerald bg-emerald-tint px-2 py-0.5 text-ink whitespace-nowrap shrink-0">MHT-CET</span>
           </div>
         </div>
       </div>

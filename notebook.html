@@ -453,6 +453,7 @@
   import { SYLLABUS, getChapterWeightageLevel } from "./js/syllabus.js";
   import { VAULT_MAX_SAVED, VAULT_PRACTICE_DEFAULT_SIZE } from "./js/config.js";
   import { toggleVaultQuestion } from "./js/vault.js";
+  import { scoreQuestion } from "./js/scoring.js";
   import {
     MISTAKE_TAGS,
     computeNextSrsState,
@@ -460,6 +461,8 @@
     formatNextDueLabel,
     summarizeMistakeQueue,
     SRS_INTERVALS_DAYS,
+    resolveMistakeDocId,
+    inferAutoMistakeTag,
   } from "./js/srs.js";
   import {
     setupAvatar,
@@ -1529,6 +1532,109 @@
     document.getElementById("sumFooterStats").textContent = `${moved1} card${moved1 === 1 ? "" : "s"} moved to Box 1 · ${promoted} card${promoted === 1 ? "" : "s"} promoted`;
   }
 
+  function normalizeMistakeCard(id, data = {}) {
+    return {
+      ...data,
+      id,
+      box: Number(data.box ?? data.srsBox) || 0,
+      lastGiven: data.lastGiven ?? data.lastWrongAnswer ?? "",
+      lastWrongAt: Number(data.lastWrongAt || data.updatedAt) || 0,
+    };
+  }
+
+  async function backfillMistakesFromHistory(uid, uData = {}, existingList = []) {
+    const history = Array.isArray(uData.testHistory) ? uData.testHistory : [];
+    if (history.length === 0) return [];
+
+    const syncRef = doc(db, "users", uid, "meta", "mistakeSync");
+    const syncSnap = await getDoc(syncRef).catch(() => null);
+    const prevSynced = syncSnap && syncSnap.exists && Array.isArray(syncSnap.data()?.syncedAttemptIds)
+      ? syncSnap.data().syncedAttemptIds
+      : [];
+    const syncedSet = new Set(prevSynced.map((s) => String(s)));
+    const existingIds = new Set(existingList.map((m) => String(m.id)));
+    const added = [];
+    const pendingEntries = [];
+    const newlySyncedAttemptIds = [];
+
+    for (const h of history) {
+      const attemptId = String(h?.attemptId || h?.id || "").trim();
+      if (!attemptId || syncedSet.has(attemptId)) continue;
+      newlySyncedAttemptIds.push(attemptId);
+
+      const examKey = String(h?.exam || "jee").toLowerCase();
+      const qs = Array.isArray(h?.questions) ? h.questions : [];
+      const ts = Number(h?.timestamp) || (h?.date ? Date.parse(h.date) : 0) || Date.now();
+      const bench = Math.max(15, Number(h?.benchmarkSecPerQ) || 60);
+
+      for (const q of qs) {
+        if (!q || !q.question) continue;
+        const given = q.studentAnswer ?? q.given ?? "";
+        const graded = q.result
+          ? { result: q.result }
+          : scoreQuestion(examKey, q, given, { paper: h?.paperType });
+        if (graded.result !== "wrong") continue;
+
+        const docId = await resolveMistakeDocId({ bankId: q.bankId, question: q.question }, examKey);
+        if (!docId || existingIds.has(docId)) continue;
+        existingIds.add(docId);
+
+        pendingEntries.push({
+          docId,
+          payload: {
+            bankId: q.bankId || docId,
+            exam: examKey,
+            paper: h?.paperType || null,
+            group: null,
+            subject: q.subject || "",
+            topic: q.topic || "",
+            type: q.type || "MCQ_SINGLE",
+            difficulty: q.difficulty || "",
+            question: String(q.question || "").slice(0, 8000),
+            options: Array.isArray(q.options) ? q.options : [],
+            correctAnswer: q.correctAnswer ?? "",
+            explanation: q.explanation || "",
+            lastGiven: String(given || ""),
+            tag: inferAutoMistakeTag({
+              timeSec: Number(q.timeSec) || 0,
+              benchmarkSecPerQ: bench,
+              type: q.type || "MCQ_SINGLE",
+              given,
+              correctAnswer: q.correctAnswer ?? "",
+            }),
+            tagSource: "auto",
+            wrongCount: 1,
+            lastWrongAt: ts,
+            updatedAt: ts,
+            lastAttemptId: attemptId,
+            resolved: false,
+            box: 0,
+            nextReviewAt: ts,
+          },
+        });
+      }
+    }
+
+    if (pendingEntries.length > 0) {
+      for (let i = 0; i < pendingEntries.length; i += 200) {
+        const chunk = pendingEntries.slice(i, i + 200);
+        const batch = writeBatch(db);
+        for (const item of chunk) {
+          batch.set(doc(db, "users", uid, "mistakes", item.docId), item.payload, { merge: true });
+          added.push(normalizeMistakeCard(item.docId, item.payload));
+        }
+        await batch.commit();
+      }
+    }
+
+    if (newlySyncedAttemptIds.length > 0) {
+      const mergedSynced = [...new Set([...prevSynced, ...newlySyncedAttemptIds])].slice(-100);
+      await setDoc(syncRef, { syncedAttemptIds: mergedSynced, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+    }
+
+    return added;
+  }
+
   async function loadMistakes(uid) {
     loadingBox.classList.remove("hidden");
     notebookPanel.classList.add("hidden");
@@ -1537,8 +1643,7 @@
     try {
       const mistakesQ = query(
         collection(db, "users", uid, "mistakes"),
-        orderBy("lastWrongAt", "desc"),
-        limit(100)
+        limit(150)
       );
       const attemptsQ = query(
         collection(db, "users", uid, "attempts"),
@@ -1551,13 +1656,29 @@
         getDocs(attemptsQ).catch(() => null),
         getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
       ]);
-      allMistakes = mSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      allMistakes = mSnap.docs.map((d) => normalizeMistakeCard(d.id, d.data()));
       const uData = uSnap && uSnap.exists() ? uSnap.data() || {} : {};
+
+      try {
+        const recovered = await backfillMistakesFromHistory(uid, uData, allMistakes);
+        if (recovered.length > 0) {
+          allMistakes = [...allMistakes, ...recovered];
+        }
+      } catch (syncErr) {
+        console.warn("Mistake history backfill skipped:", syncErr?.message || syncErr);
+      }
+
+      allMistakes.sort((a, b) => (Number(b.lastWrongAt) || 0) - (Number(a.lastWrongAt) || 0));
+
       const pData = pSnap && pSnap.exists() ? pSnap.data() || {} : null;
       if (!new URLSearchParams(window.location.search).get("exam") && pData?.onboardingCompleted && Array.isArray(pData.goals) && pData.goals.length > 0) {
         const resolved = resolvePersonalisedExams(pData, uData.stats || null);
-        if (resolved.primaryExamKeys.length === 1) {
-          filterExam.value = resolved.primaryExamKeys[0];
+        const primary = resolved.primaryExamKeys[0];
+        if (
+          resolved.primaryExamKeys.length === 1 &&
+          (allMistakes.length === 0 || allMistakes.some((m) => String(m.exam || "").toLowerCase() === primary))
+        ) {
+          filterExam.value = primary;
         }
       }
       userHistoryData = {

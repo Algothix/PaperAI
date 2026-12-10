@@ -72,6 +72,9 @@ function createExamMockDb(initial = {}) {
     let lim = Infinity;
     const colObj = {
       doc(id) {
+        if (typeof id !== "string" || !id || id.includes("[object ")) {
+          throw new Error(`Invalid Firestore document id: ${String(id)}`);
+        }
         return makeDocRef(`${prefix}/${id}`);
       },
       where(field, op, val) {
@@ -388,6 +391,19 @@ test("Full Strict Exam lifecycle: session-start blindMode -> exam-start -> exam-
   // Coverage updated server-side
   const covDoc = db.store.get("users/u1/profile/coverage");
   assert.ok(covDoc.jee);
+
+  // Mistakes persisted with resolved string ID & canonical notebook.html schema
+  const mistakeKeys = [...db.store.keys()].filter((k) => k.startsWith("users/u1/mistakes/"));
+  assert.equal(mistakeKeys.length, 1);
+  assert.equal(mistakeKeys[0].includes("[object "), false);
+  const savedMistake = db.store.get(mistakeKeys[0]);
+  assert.equal(savedMistake.lastGiven, studentAnswers["2"]);
+  assert.equal(savedMistake.box, 0);
+  assert.equal(savedMistake.resolved, false);
+  assert.equal(savedMistake.tagSource, "auto");
+  assert.equal(savedMistake.wrongCount, 1);
+  assert.ok(savedMistake.lastWrongAt > 0);
+  assert.ok(savedMistake.nextReviewAt > 0);
 
   // Repeat submit is idempotent and restarting submitted paper is rejected (one attempt per paper)
   const repeatSub = await runExamSubmit({ db, uid: "u1", now: t0 + 91_000, body: { sessionId } });

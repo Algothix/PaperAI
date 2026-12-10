@@ -577,6 +577,38 @@ export async function finalizeExamSession({
     rewards,
   };
 
+  // Upsert wrong answers into Mistake Notebook (resolve async IDs & preserve custom tags/counts)
+  const wrongEntries = [];
+  const seenMistakeIds = new Set();
+  for (let idx = 0; idx < attemptQuestions.length; idx++) {
+    const aq = attemptQuestions[idx];
+    if (aq.result !== "wrong") continue;
+    const orig = questionsWithKeys[idx] || {};
+    const mId = await resolveMistakeDocId(
+      { bankId: aq.bankId || orig.bankId, question: orig.question || "" },
+      examKey
+    );
+    if (!mId || typeof mId !== "string" || seenMistakeIds.has(mId)) continue;
+    seenMistakeIds.add(mId);
+    wrongEntries.push({ mId, aq, orig });
+  }
+
+  const existingMistakeById = new Map();
+  if (wrongEntries.length > 0) {
+    const mRefs = wrongEntries.map((e) => userRef.collection("mistakes").doc(e.mId));
+    try {
+      const snaps =
+        typeof db.getAll === "function"
+          ? await db.getAll(...mRefs)
+          : await Promise.all(mRefs.map((r) => r.get()));
+      for (const snap of snaps || []) {
+        if (snap && snap.exists) existingMistakeById.set(snap.id, snap.data() || {});
+      }
+    } catch {
+      // Non-fatal: proceed with default initial counts/tags
+    }
+  }
+
   // Persist user writes + session + activeExam release + mistakes + integrity audit
   const writePromises = [
     attemptRef.set(attemptPayload),
@@ -625,40 +657,44 @@ export async function finalizeExamSession({
     ),
   ];
 
-  // Upsert wrong answers into Mistake Notebook (0 extra reads)
   const mistakeBatch = typeof db.batch === "function" ? db.batch() : null;
   let mistakeCount = 0;
-  for (let idx = 0; idx < attemptQuestions.length; idx++) {
-    const aq = attemptQuestions[idx];
-    if (aq.result !== "wrong") continue;
-    const orig = questionsWithKeys[idx] || {};
-    const mId = resolveMistakeDocId(orig);
-    if (!mId) continue;
+  for (const { mId, aq, orig } of wrongEntries) {
     const ref = userRef.collection("mistakes").doc(mId);
+    const prev = existingMistakeById.get(mId) || {};
+    const keepUserTag = prev.tagSource === "user" && prev.tag;
+    const autoTag = inferAutoMistakeTag({
+      timeSec: aq.timeSec,
+      benchmarkSecPerQ,
+      type: aq.type,
+      given: aq.given,
+      correctAnswer: orig.correctAnswer ?? "",
+    });
     const mPayload = {
       bankId: aq.bankId || mId,
       exam: examKey,
+      paper: paper || null,
+      group: group || null,
       subject: aq.subject,
       topic: aq.topic,
       type: aq.type,
       difficulty: aq.difficulty,
-      question: orig.question || "",
+      question: String(orig.question || "").slice(0, 8000),
       options: Array.isArray(orig.options) ? orig.options : [],
       correctAnswer: orig.correctAnswer ?? "",
       explanation: orig.explanation || "",
+      lastGiven: aq.given || "",
       lastWrongAnswer: aq.given || "",
+      lastAttemptId: sessionId,
       attemptId: sessionId,
+      wrongCount: (Number(prev.wrongCount) || 0) + 1,
       resolved: false,
-      srsBox: 0,
+      box: 0,
       nextReviewAt: nowMs,
       lastWrongAt: nowMs,
       updatedAt: nowMs,
-      tag: inferAutoMistakeTag({
-        question: orig,
-        given: aq.given,
-        timeSec: aq.timeSec,
-        benchmarkSecPerQ,
-      }),
+      tag: keepUserTag ? prev.tag : autoTag,
+      tagSource: keepUserTag ? "user" : "auto",
     };
     if (mistakeBatch) {
       mistakeBatch.set(ref, mPayload, { merge: true });

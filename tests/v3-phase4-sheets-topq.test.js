@@ -264,7 +264,13 @@ test("Most Missed Questions query filters cleanly without answer leaks, and subm
   assert.equal(subWrong.status, 200);
   assert.equal(subWrong.body.result, "wrong");
   assert.equal(subWrong.body.xpAwarded, 0);
-  assert.ok(db.store.get(`users/u_top/mistakes/${idMed}`));
+  const savedMistake = db.store.get(`users/u_top/mistakes/${idMed}`);
+  assert.ok(savedMistake);
+  assert.equal(savedMistake.lastGiven, "B");
+  assert.equal(savedMistake.box, 0);
+  assert.equal(savedMistake.tagSource, "auto");
+  assert.equal(savedMistake.wrongCount, 1);
+  assert.equal(savedMistake.resolved, false);
 
   // Daily XP cap 100: simulate already at 100 XP today -> next new solve grants 0 XP
   const gamKey = "users/u_top/profile/gamification";

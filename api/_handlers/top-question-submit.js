@@ -170,38 +170,50 @@ export async function runTopQuestionSubmit({ db, uid, body = {}, nowMs = Date.no
   ];
 
   if (outcome.result === "wrong") {
+    const mistakeRef = userRef.collection("mistakes").doc(bankId);
     sideWrites.push(
-      userRef
-        .collection("mistakes")
-        .doc(bankId)
-        .set(
-          {
-            bankId,
-            exam: resolvedExam,
-            subject: qDoc.subject || "",
-            topic: qDoc.topic || "",
+      mistakeRef
+        .get()
+        .catch(() => null)
+        .then((mSnap) => {
+          const prevM = mSnap && mSnap.exists ? mSnap.data() || {} : {};
+          const keepUserTag = prevM.tagSource === "user" && prevM.tag;
+          const autoTag = inferAutoMistakeTag({
             type: qDoc.type || "MCQ_SINGLE",
-            difficulty: qDoc.difficulty || "Moderate",
-            question: qDoc.question || "",
-            options: Array.isArray(qDoc.options) ? qDoc.options : [],
+            given,
             correctAnswer: qDoc.correctAnswer ?? "",
-            explanation: qDoc.explanation || "",
-            lastWrongAnswer: given,
-            resolved: false,
-            srsBox: 0,
-            nextReviewAt: nowMs,
-            lastWrongAt: nowMs,
-            updatedAt: nowMs,
-            tag: inferAutoMistakeTag({
-              question: qDoc,
-              given,
-              timeSec,
-              benchmarkSecPerQ: 60,
-            }),
-          },
-          { merge: true }
-        )
-        .catch(() => {})
+            timeSec,
+            benchmarkSecPerQ: 60,
+          });
+          return mistakeRef.set(
+            {
+              bankId,
+              exam: resolvedExam,
+              subject: qDoc.subject || "",
+              topic: qDoc.topic || "",
+              type: qDoc.type || "MCQ_SINGLE",
+              difficulty: qDoc.difficulty || "Moderate",
+              question: String(qDoc.question || "").slice(0, 8000),
+              options: Array.isArray(qDoc.options) ? qDoc.options : [],
+              correctAnswer: qDoc.correctAnswer ?? "",
+              explanation: qDoc.explanation || "",
+              lastGiven: given,
+              lastWrongAnswer: given,
+              wrongCount: (Number(prevM.wrongCount) || 0) + 1,
+              resolved: false,
+              box: 0,
+              nextReviewAt: nowMs,
+              lastWrongAt: nowMs,
+              updatedAt: nowMs,
+              tag: keepUserTag ? prevM.tag : autoTag,
+              tagSource: keepUserTag ? "user" : "auto",
+            },
+            { merge: true }
+          );
+        })
+        .catch((err) => {
+          console.warn("top-question mistake log failed:", err?.message || err);
+        })
     );
   }
   await Promise.all(sideWrites);
