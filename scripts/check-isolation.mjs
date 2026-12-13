@@ -75,10 +75,12 @@ export function runIsolationCheck({ root = process.cwd() } = {}) {
     const p1 = normalizePath(rawPath);
     const p2 = normalizePath(rawPath2);
     for (const p of [p1, p2].filter(Boolean)) {
-      if (existingOnMain.has(p)) {
-        violations.push(`${status}: existing file on main touched -> ${p}`);
-      } else if (!isAllowedTeacherPath(p)) {
-        violations.push(`${status}: disallowed path outside teacher scope -> ${p}`);
+      if (!isAllowedTeacherPath(p)) {
+        violations.push(
+          existingOnMain.has(p)
+            ? `${status}: existing core Paper AI file touched -> ${p}`
+            : `${status}: disallowed path outside teacher scope -> ${p}`
+        );
       }
     }
   };

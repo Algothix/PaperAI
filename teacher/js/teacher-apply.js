@@ -4,7 +4,7 @@ import { renderMascot } from "/js/mascot.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
 import { teacherApiGet, teacherApiPost } from "./teacher-api.js";
 
-renderTeacherShell({ activeTab: "profile", maxWidthClass: "max-w-4xl", showSidebar: true });
+renderTeacherShell({ activeTab: "apply", maxWidthClass: "max-w-4xl", showSidebar: true });
 
 const signedOutEl = document.getElementById("applySignedOut");
 const loadingEl = document.getElementById("applyLoading");

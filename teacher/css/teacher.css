@@ -52,6 +52,28 @@ body.dark .teacher-status-suspended {
   color: #FCA5A5;
 }
 
+/* Align Teacher desktop header & sidebar cleanly (matches css/paper.css 13.5rem = 216px) */
+@media (min-width: 1024px) {
+  body.has-desktop-sidebar #teacherHeader {
+    margin-left: -13.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  #teacherDesktopSidebar {
+    width: 13.5rem;
+    padding-top: 5rem;
+  }
+}
+
+/* Prevent fixed mobile bottom tab bar from overlapping footer links on teacher pages */
+@media (max-width: 767px) {
+  body.has-desktop-sidebar {
+    padding-bottom: 5.5rem !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paper-btn-primary,
   .paper-btn-secondary,

@@ -24,28 +24,29 @@ export function renderTeacherShell({
 
   if (headerHost) {
     headerHost.innerHTML = `
-      <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink no-print">
-        <div class="${maxWidthClass} mx-auto px-lg py-md flex items-center justify-between gap-sm">
-          <div class="flex items-center gap-sm min-w-0">
-            <a href="/index.html" class="flex items-center gap-sm shrink-0">
+      <header id="teacherTopBar" class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink no-print">
+        <div class="${maxWidthClass} mx-auto px-sm sm:px-lg py-sm sm:py-md flex items-center justify-between gap-2 sm:gap-sm">
+          <div class="flex items-center gap-1.5 sm:gap-sm min-w-0">
+            <a href="/index.html" class="flex items-center gap-1.5 sm:gap-sm shrink-0">
               <div class="w-8 h-8 bg-white border-2 border-ink logo-tilt flex items-center justify-center paper-stamp-shadow">
                 <span class="font-display text-title-md font-bold text-ink">P</span>
               </div>
               <span class="font-headline text-headline-md font-bold tracking-tight text-ink">Paper</span>
             </a>
-            <span class="font-label text-[10px] text-jeeblue border border-jeeblue bg-white px-2 py-0.5 uppercase tracking-wider shrink-0">TEACHER PORTAL</span>
+            <span class="hidden sm:inline font-label text-[10px] text-jeeblue border border-jeeblue bg-white px-2 py-0.5 uppercase tracking-wider shrink-0">TEACHER PORTAL</span>
+            <span class="sm:hidden font-label text-[9px] text-jeeblue border border-jeeblue bg-white px-1.5 py-0.5 uppercase tracking-wider shrink-0">TEACHER</span>
           </div>
 
-          <div class="flex items-center gap-sm shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-sm shrink-0">
             <a href="/index.html" class="hidden sm:inline font-label text-label-md text-pencil hover:text-ink hover:underline uppercase">Student App</a>
-            <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
+            <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2 py-1 font-label text-[10px] sm:text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer whitespace-nowrap shrink-0">
               🌙 DARK
             </button>
-            <div id="authNavContainer" class="flex items-center gap-2">
-              <button id="loginHeaderBtn" type="button" class="inline-flex items-center gap-2 border-2 border-ink bg-ink text-paper px-3 py-1.5 font-display font-bold text-xs uppercase tracking-wider paper-stamp-shadow hover:bg-examred transition-colors cursor-pointer">
+            <div id="authNavContainer" class="flex items-center gap-1.5 sm:gap-2">
+              <button id="loginHeaderBtn" type="button" class="inline-flex items-center gap-1.5 border-2 border-ink bg-ink text-paper px-2.5 sm:px-3 py-1 sm:py-1.5 font-display font-bold text-[11px] sm:text-xs uppercase tracking-wider paper-stamp-shadow hover:bg-examred transition-colors cursor-pointer whitespace-nowrap">
                 <span>Sign In</span>
               </button>
-              <div id="userProfileNav" class="hidden items-center gap-2 border-2 border-ink px-2 py-1 bg-white">
+              <div id="userProfileNav" class="hidden items-center gap-1.5 sm:gap-2 border-2 border-ink px-1.5 sm:px-2 py-1 bg-white">
                 <img id="userAvatar" src="" alt="Teacher profile" class="w-6 h-6 rounded-full border border-ink object-cover" referrerpolicy="no-referrer" />
                 <span id="userNameNav" class="font-display font-bold text-xs text-ink hidden sm:inline max-w-[110px] truncate">--</span>
                 <button id="logoutBtn" type="button" class="text-examred font-label hover:underline text-[10px] uppercase cursor-pointer">LOGOUT</button>
@@ -72,19 +73,20 @@ export function renderTeacherShell({
       </a>`;
     }).join("");
 
+    const isApplyActive = activeTab === "apply";
     const ownerLinkHtml = isAdmin || activeTab === "admin"
       ? `<a href="/teacher/admin.html" class="block hover:text-ink hover:underline uppercase text-examred font-semibold">Owner Review Queues</a>`
       : "";
 
     navHost.innerHTML = `
-      <aside id="teacherDesktopSidebar" aria-label="Teacher sidebar" class="hidden ${showSidebar ? "lg:flex " : ""}fixed left-0 top-[62px] bottom-0 w-52 bg-paper border-r-2 border-ink flex-col justify-between p-md z-20 no-print">
+      <aside id="teacherDesktopSidebar" aria-label="Teacher sidebar" class="hidden ${showSidebar ? "lg:flex " : ""}fixed left-0 top-0 bottom-0 bg-paper border-r-2 border-ink flex-col justify-between p-md z-20 no-print">
         <nav class="flex flex-col gap-sm">
           <span class="font-label text-[10px] text-pencil uppercase tracking-widest px-1 pb-1">TEACHER WORKSPACE</span>
           ${sidebarLinks}
         </nav>
         <div class="border-t border-gridline pt-sm space-y-1 font-label text-[10px] text-pencil">
           ${ownerLinkHtml}
-          <a href="/teacher/apply.html" class="block hover:text-ink hover:underline uppercase">Teacher Application</a>
+          <a href="/teacher/apply.html" ${isApplyActive ? 'aria-current="page"' : ""} class="block hover:text-ink hover:underline uppercase ${isApplyActive ? "text-ink font-bold underline" : ""}">Teacher Application</a>
           <a href="/index.html" class="block hover:text-ink hover:underline uppercase">Student App &rarr;</a>
         </div>
       </aside>

@@ -4,6 +4,9 @@
  */
 import { escapeHtml, formatMathText, initTheme, renderScienceContentInContainer, showToast } from "/js/ui.js";
 import { TEACHER_SYNC_INTERVAL_SEC, TEACHER_VIOLATION_MAX_STRIKES } from "/teacher/js/teacher-config.js";
+import { buildIcsReminder } from "/t/js/guest-ics.js";
+
+export { buildIcsReminder };
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
 const LOCK_DB_NAME = "paperai_teacher_locks";
@@ -57,25 +60,7 @@ async function readLocalSubmittedLock(shareCode) {
   }
 }
 
-export function buildIcsReminder({ title, releaseAtMs, resultUrl }) {
-  const start = new Date(Number(releaseAtMs) || Date.now());
-  const end = new Date(start.getTime() + 30 * 60 * 1000);
-  const fmt = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Paper AI//Teacher Platform//EN",
-    "BEGIN:VEVENT",
-    `UID:paperai-${start.getTime()}@paperai`,
-    `DTSTAMP:${fmt(new Date())}`,
-    `DTSTART:${fmt(start)}`,
-    `DTEND:${fmt(end)}`,
-    `SUMMARY:Results Available: ${String(title || "Paper AI Test").replace(/[\r\n]/g, " ")}`,
-    `DESCRIPTION:View your released result at ${resultUrl || ""}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-}
+// Local ICS helper now imported from /t/js/guest-ics.js
 
 function formatHms(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -100,6 +85,7 @@ function fmtDateTime(ms) {
 let shareCode = "";
 let inviteParam = "";
 let joinPayload = null;
+let joinLoadInFlight = false;
 
 // Active exam state (lives in memory only, never stores answer keys)
 let examState = null;
@@ -516,6 +502,8 @@ async function handleResumeActiveSession() {
 }
 
 async function loadJoinState() {
+  if (joinLoadInFlight || !document.getElementById("guestErrorMsg")) return;
+  joinLoadInFlight = true;
   clearInterval(waitCountdownInterval);
   showGuestView("guestLoading");
 
@@ -526,6 +514,7 @@ async function loadJoinState() {
   if (!shareCode) {
     showGuestView("guestError");
     document.getElementById("guestErrorMsg").textContent = "Missing share code (?c=...). Check the link sent by your teacher.";
+    joinLoadInFlight = false;
     return;
   }
 
@@ -644,11 +633,15 @@ async function loadJoinState() {
     }
   } catch (err) {
     showGuestView("guestError");
-    document.getElementById("guestErrorMsg").textContent = err?.message || "Could not load test details.";
+    const errMsgEl = document.getElementById("guestErrorMsg");
+    if (errMsgEl) errMsgEl.textContent = err?.message || "Could not load test details.";
+  } finally {
+    joinLoadInFlight = false;
   }
 }
 
 function initGuestExamPage() {
+  if (!document.getElementById("guestExamArena")) return;
   initTheme("guestThemeBtn");
   document.getElementById("guestRetryBtn")?.addEventListener("click", loadJoinState);
   document.getElementById("guestStartForm")?.addEventListener("submit", handleStartSubmit);
@@ -692,5 +685,7 @@ function initGuestExamPage() {
 }
 
 if (typeof document !== "undefined") {
-  document.addEventListener("DOMContentLoaded", initGuestExamPage);
+  document.addEventListener("DOMContentLoaded", () => {
+    if (document.getElementById("guestExamArena")) initGuestExamPage();
+  });
 }

@@ -4,7 +4,7 @@
  * and optional answer key + solutions once released.
  */
 import { escapeHtml, formatMathText, initTheme, renderScienceContentInContainer } from "/js/ui.js";
-import { buildIcsReminder } from "/t/js/guest-exam.js";
+import { buildIcsReminder } from "/t/js/guest-ics.js";
 
 function setView(mode) {
   for (const [k, id] of [
