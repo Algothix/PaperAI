@@ -5,8 +5,9 @@ Per the isolation contract, **none** of the changes below have been applied to e
 ---
 
 ## 1. Student Navigation & Profile Entry Points
-- **`profile.html`**: Add an optional `"Teacher Portal"` card linking signed-in users to `/teacher/apply.html` (or `/teacher/index.html`) so educators can discover the Teacher Platform without modifying existing quota/BYOK/account cards.
-- **`js/ui.js` (`renderBottomNav` desktop sidebar footer)**: Optionally add a single link `"Teacher Portal →"` to `/teacher/index.html` alongside `"About Paper AI"`.
+- **`index.html`** *(Applied per user request)*: Added hero Teacher Platform announcement pill, `#teacher-platform` 4-card feature spotlight (`Open Teacher Dashboard` & `Create a Test` CTAs), and a Teacher FAQ entry.
+- **`profile.html`**: Add an optional `"Teacher Portal"` card linking signed-in users to `/teacher/` so educators can also jump straight from Profile.
+- **`js/ui.js` (`renderBottomNav` desktop sidebar footer)**: Optionally add a single link `"Teacher Portal →"` to `/teacher/` alongside `"About Paper AI"`.
 
 ## 2. Teacher Setup & Creation Shortcut
 - Every signed-in Paper AI user is automatically verified as an educator without an admin queue (`/teacher/admin.html` has been removed). Optionally link `/teacher/create.html` directly from the dashboard CTA inside `profile.html`.

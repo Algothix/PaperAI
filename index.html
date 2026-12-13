@@ -110,6 +110,11 @@
             </a>
           </div>
 
+          <a href="/teacher/" class="inline-flex flex-wrap items-center gap-xs border-2 border-ink bg-white px-md py-xs text-xs font-label text-ink hover:bg-ink hover:text-paper transition-colors paper-stamp-shadow">
+            <span class="px-1.5 py-0.5 bg-jeeblue text-white font-bold uppercase text-[10px]">NEW</span>
+            <span><strong>For Teachers:</strong> Create &amp; share strict class tests &rarr;</span>
+          </a>
+
           <!-- Three Benefits -->
           <div class="grid grid-cols-3 gap-sm pt-xs max-w-lg">
             <div class="flex flex-col items-center text-center gap-xs bg-white border border-ink p-sm">
@@ -708,6 +713,80 @@
     </section>
 
     <!-- =========================================================
+         TEACHER PLATFORM SPOTLIGHT (Both Signed-out & Signed-in)
+         ========================================================= -->
+    <section id="teacher-platform" class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow space-y-xl">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-lg border-b-2 border-ink/15 pb-lg">
+        <div class="space-y-xs max-w-2xl">
+          <div class="flex flex-wrap items-center gap-xs">
+            <span class="px-2 py-0.5 border border-ink bg-ink text-paper font-label text-[10px] uppercase font-bold tracking-widest">NEW FEATURE</span>
+            <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">FOR EDUCATORS &amp; COACHING BATCHES</span>
+          </div>
+          <h2 class="font-display text-headline-lg sm:text-display-lg text-ink">Teacher Platform: Host Strict Class Tests</h2>
+          <p class="font-body text-body-md text-graphite">
+            Every signed-in user gets instant Teacher Dashboard access with zero manual approval. Create AI-assisted or manual papers, share one strict link with your class, and view instant analytics.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-sm shrink-0">
+          <a href="/teacher/" class="paper-btn-primary text-xs px-lg py-md">
+            <span>Open Teacher Dashboard</span>
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a href="/teacher/create.html" class="paper-btn-secondary text-xs px-lg py-md">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">edit_document</span>
+            <span>Create a Test</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-md">
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-jeeblue">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span class="font-label text-[10px] uppercase font-bold">01 &middot; AI OR MANUAL</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">7-Step Test Wizard</h3>
+          <p class="font-body text-xs text-graphite">
+            Pick JEE, NEET, or MHT-CET topics, generate verified AI drafts or write manually / import CSV with full <code>$LaTeX$</code> support and custom marking.
+          </p>
+        </article>
+
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-examred">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+            <span class="font-label text-[10px] uppercase font-bold">02 &middot; NO STUDENT LOGIN</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">Shareable Strict Link &amp; QR</h3>
+          <p class="font-body text-xs text-graphite">
+            Students open your link or QR code without an account — enforced by server timers, shuffled papers, one-attempt locks, optional PIN, and single-use invites.
+          </p>
+        </article>
+
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-emerald-700">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-label text-[10px] uppercase font-bold">03 &middot; ZERO KEY LEAKS</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">Delayed Result Release</h3>
+          <p class="font-body text-xs text-graphite">
+            Answers stay on the server until the entire class window closes. Teachers see live scores immediately; students unlock keys only after release time.
+          </p>
+        </article>
+
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-ink">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span class="font-label text-[10px] uppercase font-bold">04 &middot; INSIGHTS &amp; PNG</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">Analytics &amp; Scorecards</h3>
+          <p class="font-body text-xs text-graphite">
+            Inspect class rank tables, most-missed questions, subject accuracy, formula-safe CSV exports, and downloadable Paper AI result cards.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================
          HOW IT WORKS & FAQ (Stitch Graph-Sheet Cards)
          ========================================================= -->
     <section id="how-it-works" class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow space-y-xl">
@@ -782,6 +861,15 @@
           </summary>
           <div class="px-lg pb-lg font-body text-sm text-graphite border-t border-gridline pt-md">
             No. Percentile and rank figures are estimated from previous-year trends for practice benchmarking only.
+          </div>
+        </details>
+        <details class="group border-2 border-ink bg-white paper-card-shadow">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-lg font-display font-bold text-ink">
+            <span>How do teachers create and share a class test?</span>
+            <span class="font-label text-lg transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="px-lg pb-lg font-body text-sm text-graphite border-t border-gridline pt-md">
+            Sign in with Google and open the <a href="/teacher/" class="text-jeeblue font-semibold hover:underline">Teacher Dashboard</a> — all signed-in accounts are verified automatically. Create a test with AI or manually, publish a schedule window, and share the link or QR code with your students (no student login needed).
           </div>
         </details>
       </div>

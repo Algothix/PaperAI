@@ -17,6 +17,7 @@ const ALLOWED_NEW_PREFIXES = [
 ];
 
 const ALLOWED_EXACT_FILES = new Set([
+  "index.html", // User-approved Teacher Platform home spotlight & CTA link
   "scripts/check-isolation.mjs",
   "docs/TEACHER_PLATFORM.md",
   "docs/TEACHER_INTEGRATION_POINTS.md",
