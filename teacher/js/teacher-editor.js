@@ -483,7 +483,22 @@ export function mountQuestionEditor({
         if (previewOpenSet.has(q.id)) {
           const box = container.querySelector(`[data-preview-box="${idx}"]`);
           if (box && field !== "type") {
-            render();
+            const curOpts = Array.isArray(q.options) ? q.options : [];
+            box.innerHTML = `
+              <span class="font-label text-[10px] text-jeeblue uppercase font-bold">Student View Preview (LaTeX + SMILES + Sanitized SVG)</span>
+              <div class="font-body text-sm text-ink leading-relaxed question-preview-body">${formatMathText(q.question || "")}</div>
+              ${
+                String(q.type || "MCQ_SINGLE").toUpperCase() !== "NUMERICAL"
+                  ? `<ul class="space-y-1 pl-2">
+                       ${curOpts
+                         .map((o, oi) => `<li class="font-body text-xs text-ink"><span class="font-mono font-bold mr-1">${OPTION_LETTERS[oi]}.</span> ${formatMathText(o || "")}</li>`)
+                         .join("")}
+                     </ul>`
+                  : `<div class="font-mono text-xs text-pencil">Numerical Input Field (Key: ${escapeHtml(q.correctAnswer || "—")})</div>`
+              }
+              ${q.explanation ? `<div class="border-t border-gridline pt-2 font-body text-xs text-pencil"><strong class="text-ink">Solution:</strong> ${formatMathText(q.explanation)}</div>` : ""}
+            `;
+            renderScienceContentInContainer(box);
           }
         }
         onMutate();

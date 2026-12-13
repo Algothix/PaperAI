@@ -139,6 +139,7 @@ const state = {
   marking: getExamPresetMarking("jee", "main"),
   markingCustomized: false,
   dirty: false,
+  editRev: 0,
   saving: false,
   lastSavedAt: null,
   saveError: "",
@@ -146,6 +147,7 @@ const state = {
 
 let currentUser = null;
 let autosaveTimer = null;
+let activeSavePromise = null;
 let editorApi = null;
 
 function setStateSection(mode) {
@@ -190,77 +192,109 @@ function updateSaveIndicator() {
 }
 
 function markDirty({ autosave = true } = {}) {
+  state.editRev += 1;
   state.dirty = true;
   state.saveError = "";
   updateSaveIndicator();
   if (autosave && !state.lockedForEdit && currentUser) {
     clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => {
-      if (state.dirty && !state.saving && !state.lockedForEdit) {
-        saveDraft({ silent: true });
+      if (state.dirty && !state.lockedForEdit) {
+        saveDraft({ silent: true, flushLatest: false });
       }
     }, 1500);
   }
 }
 
-async function saveDraft({ silent = false } = {}) {
-  if (state.lockedForEdit || state.saving) return false;
+async function saveDraft({ silent = false, flushLatest = true } = {}) {
+  if (state.lockedForEdit) return false;
   clearTimeout(autosaveTimer);
-  state.saving = true;
-  state.saveError = "";
-  updateSaveIndicator();
 
-  try {
-    const payload = {
-      testId: state.testId || undefined,
-      title: state.title || `${state.exam.toUpperCase()} Test Draft`,
-      exam: state.exam,
-      paper: state.paper,
-      classLevel: state.classLevel,
-      method: state.method,
-      topicsBySubject: state.topicsBySubject,
-      questions: state.questions,
-      marking: state.marking,
-      durationMin: Number(state.durationMinutes) || 60,
-      instructions: state.instructions || "",
-      examMode: state.examMode,
-      releaseAnswerKey: state.releaseAnswerKey,
-      accessMode: state.accessMode,
-      window: {
-        opensAt: state.opensAt,
-        closesAt: state.closesAt,
-        hardStop: state.hardStop,
-        tz: TEACHER_DEFAULT_TIMEZONE,
-      },
-    };
-    const res = await teacherApiPost("teacher-draft-save", payload);
-    if (res?.test?.id) {
-      state.testId = res.test.id;
-      const url = new URL(window.location.href);
-      if (url.searchParams.get("id") !== state.testId) {
-        url.searchParams.set("id", state.testId);
-        window.history.replaceState({}, "", url.toString());
-      }
-    }
-    if (Array.isArray(res?.questions)) {
-      state.questions = res.questions;
-    }
-    state.dirty = false;
-    state.lastSavedAt = Date.now();
-    if (!silent) showToast("Draft saved.", "success", 2200);
-    updateSaveIndicator();
-    if (state.currentStep === 4 && editorApi) editorApi.refresh();
-    if (state.currentStep === 6) renderStepBody();
-    return true;
-  } catch (err) {
-    state.saveError = err?.message || "Could not save draft.";
-    if (!silent) showToast(state.saveError, "error", 3500);
-    updateSaveIndicator();
-    return false;
-  } finally {
-    state.saving = false;
-    updateSaveIndicator();
+  if (activeSavePromise) {
+    await activeSavePromise;
+    if (!state.dirty || !flushLatest) return !state.saveError;
   }
+
+  const runSave = async () => {
+    const revAtStart = state.editRev;
+    state.saving = true;
+    state.saveError = "";
+    updateSaveIndicator();
+
+    try {
+      const payload = {
+        testId: state.testId || undefined,
+        title: state.title || `${state.exam.toUpperCase()} Test Draft`,
+        exam: state.exam,
+        paper: state.paper,
+        classLevel: state.classLevel,
+        method: state.method,
+        topicsBySubject: state.topicsBySubject,
+        questions: state.questions,
+        marking: state.marking,
+        durationMin: Number(state.durationMinutes) || 60,
+        instructions: state.instructions || "",
+        examMode: state.examMode,
+        releaseAnswerKey: state.releaseAnswerKey,
+        accessMode: state.accessMode,
+        window: {
+          opensAt: state.opensAt,
+          closesAt: state.closesAt,
+          hardStop: state.hardStop,
+          tz: TEACHER_DEFAULT_TIMEZONE,
+        },
+      };
+      const res = await teacherApiPost("teacher-draft-save", payload);
+      if (res?.test?.id) {
+        state.testId = res.test.id;
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("id") !== state.testId) {
+          url.searchParams.set("id", state.testId);
+          window.history.replaceState({}, "", url.toString());
+        }
+      }
+      if (state.editRev === revAtStart) {
+        if (Array.isArray(res?.questions) && state.currentStep !== 4) {
+          state.questions = res.questions;
+        } else if (Array.isArray(res?.questions)) {
+          // Keep live DOM inputs intact in Step 5; only sync server-assigned IDs cleanly
+          res.questions.forEach((sq, i) => {
+            if (state.questions[i] && sq?.id) state.questions[i].id = sq.id;
+          });
+        }
+        state.dirty = false;
+        state.lastSavedAt = Date.now();
+        if (!silent) showToast("Draft saved.", "success", 2200);
+      } else {
+        state.dirty = true;
+      }
+      updateSaveIndicator();
+      if (!silent && state.currentStep === 6) renderStepBody();
+      return true;
+    } catch (err) {
+      state.saveError = err?.message || "Could not save draft.";
+      if (!silent) showToast(state.saveError, "error", 3500);
+      updateSaveIndicator();
+      return false;
+    } finally {
+      state.saving = false;
+      updateSaveIndicator();
+    }
+  };
+
+  activeSavePromise = runSave();
+  let ok;
+  try {
+    ok = await activeSavePromise;
+  } finally {
+    activeSavePromise = null;
+  }
+
+  // If user typed while this save was in flight and caller requested flush (e.g., Publish/Save), save latest edits immediately
+  if (ok && state.dirty && flushLatest) {
+    return saveDraft({ silent, flushLatest: false });
+  }
+  return ok;
 }
 
 function getAllSelectedTopics() {
@@ -282,7 +316,7 @@ function getAvailableSubjects() {
 function renderWizardHeader() {
   const stepperEl = document.getElementById("createStepperContainer");
   if (stepperEl) {
-    renderStepper(stepperEl, state.currentStep, { steps: WIZARD_STEPS });
+    renderStepper(stepperEl, state.currentStep, { steps: WIZARD_STEPS.map((s) => s.label) });
   }
 
   const tabsEl = document.getElementById("createStepQuickNav");
@@ -358,11 +392,9 @@ function renderStepBody() {
               const selected = state.exam === c.exam && (c.exam !== "jee" || state.paper === c.paper);
               return `
               <button type="button" data-pick-exam="${c.exam}" data-pick-paper="${c.paper}" ${locked ? "disabled" : ""}
-                class="text-left border-2 p-lg transition-colors cursor-pointer ${
-                  selected ? "border-ink bg-ink text-paper paper-card-shadow" : "border-ink bg-white text-ink hover:bg-paper"
-                }">
+                class="text-left p-lg cursor-pointer teacher-card-option ${selected ? "is-selected" : ""}">
                 <div class="font-display text-title-md font-bold">${escapeHtml(c.title)}</div>
-                <p class="font-body text-xs mt-1 ${selected ? "text-paper/80" : "text-pencil"}">${escapeHtml(c.desc)}</p>
+                <p class="font-body text-xs mt-1 teacher-card-desc">${escapeHtml(c.desc)}</p>
               </button>`;
             })
             .join("")}
@@ -404,11 +436,9 @@ function renderStepBody() {
               const selected = state.classLevel === o.id;
               return `
               <button type="button" data-pick-class="${o.id}" ${locked ? "disabled" : ""}
-                class="text-left border-2 p-lg cursor-pointer ${
-                  selected ? "border-ink bg-ink text-paper paper-card-shadow" : "border-ink bg-white text-ink hover:bg-paper"
-                }">
+                class="text-left p-lg cursor-pointer teacher-card-option ${selected ? "is-selected" : ""}">
                 <div class="font-display text-title-md font-bold">${escapeHtml(o.title)}</div>
-                <p class="font-body text-xs mt-1 ${selected ? "text-paper/80" : "text-pencil"}">${escapeHtml(o.desc)}</p>
+                <p class="font-body text-xs mt-1 teacher-card-desc">${escapeHtml(o.desc)}</p>
               </button>`;
             })
             .join("")}
@@ -528,33 +558,29 @@ function renderStepBody() {
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
           <button type="button" data-pick-method="ai" ${locked ? "disabled" : ""}
-            class="text-left border-2 p-xl cursor-pointer space-y-sm ${
-              state.method === "ai" ? "border-ink bg-ink text-paper paper-card-shadow" : "border-ink bg-white text-ink hover:bg-paper"
-            }">
+            class="text-left p-xl cursor-pointer space-y-sm teacher-card-option ${state.method === "ai" ? "is-selected" : ""}">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-2xl" aria-hidden="true">auto_awesome</span>
               <span class="font-display text-title-md font-bold">Generate with AI (Editable)</span>
             </div>
-            <p class="font-body text-xs ${state.method === "ai" ? "text-paper/85" : "text-pencil"}">
+            <p class="font-body text-xs teacher-card-desc">
               Paper AI generates verified exam-grade questions from your selected topics. Every question, option, key, and solution remains 100% editable.
             </p>
-            <div class="font-mono text-[10px] border px-2 py-1 inline-block ${state.method === "ai" ? "border-paper/40" : "border-gridline text-pencil"}">
+            <div class="font-mono text-[10px] border px-2 py-1 inline-block teacher-card-badge border-gridline">
               ${escapeHtml(keyNote)}
             </div>
           </button>
 
           <button type="button" data-pick-method="manual" ${locked ? "disabled" : ""}
-            class="text-left border-2 p-xl cursor-pointer space-y-sm ${
-              state.method === "manual" ? "border-ink bg-ink text-paper paper-card-shadow" : "border-ink bg-white text-ink hover:bg-paper"
-            }">
+            class="text-left p-xl cursor-pointer space-y-sm teacher-card-option ${state.method === "manual" ? "is-selected" : ""}">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-2xl" aria-hidden="true">edit_note</span>
               <span class="font-display text-title-md font-bold">Write Manually / Import CSV</span>
             </div>
-            <p class="font-body text-xs ${state.method === "manual" ? "text-paper/85" : "text-pencil"}">
+            <p class="font-body text-xs teacher-card-desc">
               Author custom questions from scratch with live LaTeX and SMILES chemical rendering, or import a prepared CSV spreadsheet.
             </p>
-            <div class="font-mono text-[10px] border px-2 py-1 inline-block ${state.method === "manual" ? "border-paper/40" : "border-gridline text-pencil"}">
+            <div class="font-mono text-[10px] border px-2 py-1 inline-block teacher-card-badge border-gridline">
               No AI quota used &middot; Instant authoring
             </div>
           </button>
@@ -787,11 +813,9 @@ function renderStepBody() {
                 .map(
                   (am) => `
                   <button type="button" data-pick-access="${am.id}" ${locked ? "disabled" : ""}
-                    class="text-left border p-2.5 cursor-pointer ${
-                      state.accessMode === am.id ? "border-ink bg-ink text-paper" : "border-ink bg-paper text-ink"
-                    }">
+                    class="text-left p-2.5 cursor-pointer teacher-card-option ${state.accessMode === am.id ? "is-selected" : ""}">
                     <div class="font-display text-xs font-bold">${escapeHtml(am.label)}</div>
-                    <div class="font-body text-[10px] ${state.accessMode === am.id ? "text-paper/80" : "text-pencil"}">${escapeHtml(am.desc)}</div>
+                    <div class="font-body text-[10px] teacher-card-desc">${escapeHtml(am.desc)}</div>
                   </button>`
                 )
                 .join("")}
