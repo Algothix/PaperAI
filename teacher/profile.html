@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';" />
+  <title>Teacher Profile — Paper AI</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=arrow_forward,delete,download,edit_document,grid_view,key,menu_book,monitoring,person,refresh&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/paper.css" />
+  <link rel="stylesheet" href="/teacher/css/teacher.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="teacherHeader"></div>
+  <div id="teacherNav"></div>
+
+  <main class="max-w-4xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <section id="tProfSignedOut" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="tProfSignedOutMascot" class="flex justify-center"></div>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to view your Teacher Profile</h1>
+      <button id="tProfSignInBtn" type="button" class="paper-btn-primary text-xs">Continue with Google</button>
+    </section>
+
+    <section id="tProfLoading" class="hidden bg-white border-2 border-ink p-xl paper-card-shadow space-y-sm" aria-busy="true">
+      <div class="h-4 w-40 bg-ink/10"></div>
+      <div class="h-24 w-full bg-ink/10"></div>
+    </section>
+
+    <section id="tProfError" class="hidden bg-white border-2 border-examred p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md" role="alert">
+      <p id="tProfErrorMsg" class="font-body text-sm text-examred"></p>
+      <button id="tProfRetryBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">Retry</button>
+    </section>
+
+    <section id="tProfGate" class="hidden"></section>
+
+    <div id="tProfWorkspace" class="hidden space-y-xl">
+      <section class="border-b-2 border-ink pb-lg flex flex-wrap items-end justify-between gap-md">
+        <div>
+          <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">EDUCATOR ACCOUNT</span>
+          <h1 id="tProfName" class="font-display text-display-lg-mobile sm:text-display-lg text-ink mt-1">Educator</h1>
+          <p id="tProfInstitute" class="font-mono text-xs text-pencil mt-xs"></p>
+        </div>
+        <span class="teacher-status-badge teacher-status-approved">APPROVED TEACHER</span>
+      </section>
+
+      <section class="bg-white border-2 border-ink p-lg paper-card-shadow grid sm:grid-cols-2 gap-md font-mono text-xs">
+        <div><span class="text-pencil block uppercase text-[10px]">Email</span><strong id="tProfEmail" class="text-ink">—</strong></div>
+        <div><span class="text-pencil block uppercase text-[10px]">Approved Since</span><strong id="tProfApprovedAt" class="text-ink">—</strong></div>
+        <div><span class="text-pencil block uppercase text-[10px]">Target Exams</span><strong id="tProfExams" class="text-ink">—</strong></div>
+        <div><span class="text-pencil block uppercase text-[10px]">Subjects</span><strong id="tProfSubjects" class="text-ink">—</strong></div>
+        <div><span class="text-pencil block uppercase text-[10px]">Active Test Quota</span><strong id="tProfActiveTests" class="text-ink">—</strong></div>
+        <div><span class="text-pencil block uppercase text-[10px]">Data Retention</span><strong id="tProfRetention" class="text-ink">—</strong></div>
+      </section>
+
+      <section class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md">
+        <div class="space-y-xs">
+          <span class="font-label text-[10px] text-jeeblue uppercase font-bold block">AI DRAFT GENERATION KEY</span>
+          <p id="tProfAiQuota" class="font-mono text-xs text-ink"></p>
+        </div>
+        <a href="/profile.html#ai-settings" class="paper-btn-secondary py-2 px-md text-xs">
+          <span class="material-symbols-outlined text-sm" aria-hidden="true">key</span>
+          <span>Configure Own Gemini Key</span>
+        </a>
+      </section>
+
+      <section class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+        <div class="border-b border-gridline pb-sm">
+          <span class="font-label text-[10px] text-pencil uppercase tracking-widest block">PRIVACY, RETENTION &amp; DATA OWNERSHIP</span>
+          <h2 class="font-display text-headline-md text-ink">Teacher Platform Data Controls</h2>
+          <p class="font-body text-xs text-graphite mt-1">Export all your teacher tests, results summaries, and bank submissions as JSON, run lazy cleanup of expired sessions/results, or delete your Teacher Platform data independently of your student account.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-sm">
+          <button id="tProfExportBtn" type="button" class="paper-btn-primary py-2 px-md text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">download</span>
+            <span>Export Teacher Data (JSON)</span>
+          </button>
+          <button id="tProfPurgeBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">refresh</span>
+            <span>Purge Expired Sessions &amp; Results</span>
+          </button>
+          <button id="tProfDeleteDataBtn" type="button" class="px-md py-2 border-2 border-examred bg-white text-examred font-label text-xs uppercase font-bold cursor-pointer hover:bg-examred hover:text-white inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">delete</span>
+            <span>Delete Teacher Platform Data</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <div id="teacherFooter"></div>
+
+  <script type="module" src="/teacher/js/teacher-profile.js"></script>
+</body>
+</html>

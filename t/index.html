@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; object-src 'none'; base-uri 'self';" />
+  <title>Strict Assessment — Paper AI</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <script src="/teacher/js/teacher-mathjax.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script defer src="https://unpkg.com/smiles-drawer@2.0.1/dist/smiles-drawer.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=arrow_back,arrow_forward,bookmark,calendar_month,check_circle,content_copy,error,fullscreen,hourglass_top,lock,play_arrow,refresh,schedule,shield&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/paper.css" />
+  <link rel="stylesheet" href="/teacher/css/teacher.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased">
+
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink no-print">
+    <div class="max-w-5xl mx-auto px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm min-w-0">
+        <div class="w-8 h-8 bg-white border-2 border-ink logo-tilt flex items-center justify-center paper-stamp-shadow shrink-0">
+          <span class="font-display text-title-md font-bold text-ink">P</span>
+        </div>
+        <span class="font-headline text-headline-md font-bold tracking-tight text-ink">Paper</span>
+        <span class="font-label text-[10px] border border-ink bg-white px-2 py-0.5 uppercase tracking-wider shrink-0">CLASSROOM TEST</span>
+      </div>
+      <button id="guestThemeBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink uppercase cursor-pointer">DARK</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-lg py-xl space-y-lg flex-grow">
+
+    <section id="guestLoading" class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-sm" aria-busy="true">
+      <div class="h-5 w-48 bg-ink/10"></div>
+      <div class="h-24 w-full bg-ink/10"></div>
+      <div class="h-12 w-full bg-ink/10"></div>
+    </section>
+
+    <section id="guestError" class="hidden bg-white border-2 border-examred p-xl paper-card-shadow text-center max-w-xl mx-auto space-y-md" role="alert">
+      <div class="flex justify-center text-examred"><span class="material-symbols-outlined text-4xl" aria-hidden="true">error</span></div>
+      <h1 id="guestErrorTitle" class="font-display text-headline-md text-ink">Test unavailable</h1>
+      <p id="guestErrorMsg" class="font-body text-sm text-graphite"></p>
+      <button id="guestRetryBtn" type="button" class="paper-btn-primary text-xs">
+        <span class="material-symbols-outlined text-sm" aria-hidden="true">refresh</span>
+        <span>Try Again</span>
+      </button>
+    </section>
+
+    <section id="guestWaitState" class="hidden bg-white border-2 border-ink p-2xl paper-card-shadow text-center max-w-xl mx-auto space-y-md">
+      <div class="flex justify-center"><span id="guestWaitIcon" class="material-symbols-outlined text-4xl text-jeeblue" aria-hidden="true">schedule</span></div>
+      <span id="guestWaitBadge" class="font-label text-label-md uppercase tracking-widest text-jeeblue">--</span>
+      <h1 id="guestWaitTitle" class="font-display text-headline-lg text-ink">--</h1>
+      <p id="guestWaitDesc" class="font-body text-sm text-graphite"></p>
+      <div id="guestWaitCountdown" class="hidden font-mono text-2xl font-bold text-ink border-2 border-ink bg-paper py-md px-lg inline-block">--:--:--</div>
+      <div id="guestWaitActions" class="flex flex-wrap justify-center gap-sm pt-2"></div>
+    </section>
+
+    <section id="guestJoinCard" class="hidden max-w-3xl mx-auto space-y-lg">
+      <div class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gridline pb-sm">
+          <span id="joinExamBadge" class="font-label text-[10px] border border-ink px-2 py-0.5 uppercase font-bold">TEST</span>
+          <span id="joinTeacherMeta" class="font-mono text-xs text-pencil">--</span>
+        </div>
+        <h1 id="joinTitle" class="font-display text-display-lg-mobile sm:text-display-lg text-ink">--</h1>
+        <p id="joinMetrics" class="font-mono text-xs text-graphite">--</p>
+        <div id="joinInstructionsBox" class="hidden border border-gridline bg-paper p-md text-xs text-ink space-y-1">
+          <div class="font-label text-[10px] uppercase font-bold text-pencil">Teacher Instructions</div>
+          <p id="joinInstructionsText" class="whitespace-pre-line"></p>
+        </div>
+
+        <div class="border border-ink bg-paper p-md space-y-2">
+          <div class="flex items-center gap-2 font-display text-sm font-bold text-ink">
+            <span class="material-symbols-outlined text-base text-examred" aria-hidden="true">shield</span>
+            <span>Strict Exam Rules (Enforced Automatically)</span>
+          </div>
+          <ul class="list-disc pl-5 font-body text-xs text-graphite space-y-1">
+            <li>Questions and options are uniquely ordered and answers remain locked on the server until results release.</li>
+            <li>Server clock controls the timer with no pause. Fullscreen, tab switch, focus loss, and print/copy actions are monitored.</li>
+            <li>Reaching 3 integrity strikes auto-submits your attempt immediately. One attempt only per student &amp; device.</li>
+          </ul>
+        </div>
+
+        <form id="guestStartForm" class="space-y-md pt-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Full Name</span>
+              <input id="joinNameInput" type="text" required maxlength="80" placeholder="Enter your full name" class="border border-ink bg-paper px-3 py-2 font-body text-xs text-ink" />
+            </label>
+            <label id="joinEmailGroup" class="flex flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Email Address</span>
+              <input id="joinEmailInput" type="email" maxlength="254" placeholder="you@example.com" class="border border-ink bg-paper px-3 py-2 font-body text-xs text-ink" />
+            </label>
+          </div>
+
+          <div id="joinAccessExtras" class="grid grid-cols-1 sm:grid-cols-2 gap-md hidden">
+            <label id="joinInviteGroup" class="hidden flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Invite Code</span>
+              <input id="joinInviteInput" type="text" maxlength="24" placeholder="Single-use code" class="border border-ink bg-paper px-3 py-2 font-mono text-xs text-ink uppercase" />
+            </label>
+            <label id="joinPinGroup" class="hidden flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Live Classroom PIN</span>
+              <input id="joinPinInput" type="text" maxlength="8" placeholder="Enter live PIN" class="border border-ink bg-paper px-3 py-2 font-mono text-xs text-ink uppercase" />
+            </label>
+          </div>
+
+          <div class="border border-gridline bg-paper p-sm space-y-2">
+            <p class="font-body text-[11px] text-graphite">
+              <strong>Privacy notice:</strong> Paper AI stores only your name, email address, and final marks summary for your teacher for up to 365 days. Individual question answers are deleted immediately after grading.
+            </p>
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input id="joinAcceptNoticeCb" type="checkbox" required class="mt-0.5 w-4 h-4 accent-ink shrink-0" />
+              <span class="font-body text-xs font-semibold text-ink">I accept this notice and agree to follow all strict exam rules.</span>
+            </label>
+          </div>
+
+          <p id="joinFormError" class="hidden font-body text-xs text-examred font-semibold" role="alert"></p>
+
+          <button id="joinStartBtn" type="submit" class="paper-btn-primary w-full justify-center py-3 text-xs">
+            <span class="material-symbols-outlined text-base" aria-hidden="true">play_arrow</span>
+            <span>Start Strict Assessment</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section id="guestExamArena" class="hidden space-y-md relative">
+      <div id="guestWatermarkLayer" class="pointer-events-none select-none fixed inset-0 z-10 opacity-[0.06] overflow-hidden" aria-hidden="true"></div>
+
+      <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-wrap items-center justify-between gap-sm sticky top-[64px] z-20">
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="arenaTimer" class="font-mono text-lg font-bold border-2 border-ink bg-paper px-3 py-1 text-ink">--:--</span>
+          <span id="arenaProgressLabel" class="font-mono text-xs text-pencil">Q1 / 1</span>
+          <span id="arenaViolationChip" class="font-mono text-[11px] border border-gridline px-2 py-0.5 text-ink">Strikes: 0/3</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="arenaFsBtn" type="button" class="border border-ink bg-paper px-2.5 py-1.5 font-label text-[10px] uppercase cursor-pointer">
+            <span class="material-symbols-outlined text-sm align-middle" aria-hidden="true">fullscreen</span> Fullscreen
+          </button>
+          <button id="arenaFinishBtn" type="button" class="paper-btn-primary py-1.5 px-md text-xs">Submit Test</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-lg relative z-10">
+        <div class="lg:col-span-3 bg-white border-2 border-ink p-xl paper-card-shadow space-y-lg">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+            <span id="arenaQMeta" class="font-mono text-xs text-jeeblue uppercase font-bold">--</span>
+            <button id="arenaMarkBtn" type="button" class="border border-ink bg-paper px-2.5 py-1 font-label text-[10px] uppercase cursor-pointer">
+              <span class="material-symbols-outlined text-xs align-middle" aria-hidden="true">bookmark</span> Mark for Review
+            </button>
+          </div>
+
+          <div id="arenaQText" class="font-body text-base text-ink leading-relaxed"></div>
+          <div id="arenaOptionsHost" class="space-y-sm"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm border-t border-gridline pt-md">
+            <button id="arenaClearBtn" type="button" class="font-label text-xs text-pencil hover:text-ink uppercase cursor-pointer">Clear Response</button>
+            <div class="flex gap-2">
+              <button id="arenaPrevBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_back</span> Previous
+              </button>
+              <button id="arenaNextBtn" type="button" class="paper-btn-primary py-2 px-md text-xs">
+                Next <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="bg-white border-2 border-ink p-md paper-card-shadow space-y-sm h-fit">
+          <div class="font-label text-[10px] text-pencil uppercase font-bold">Question Palette</div>
+          <div id="arenaPalette" class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-4 gap-1.5"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="guestSubmittedCard" class="hidden bg-white border-2 border-emerald p-2xl paper-card-shadow text-center max-w-xl mx-auto space-y-md">
+      <div class="flex justify-center text-emerald"><span class="material-symbols-outlined text-5xl" aria-hidden="true">check_circle</span></div>
+      <span class="teacher-status-badge teacher-status-approved">Submitted Safely</span>
+      <h1 class="font-display text-headline-lg text-ink">Response Recorded</h1>
+      <p id="submittedReleaseText" class="font-body text-sm text-graphite font-semibold">Submitted. Your result will be available after --.</p>
+
+      <div id="submittedResultLinkBox" class="hidden border border-ink bg-paper p-md space-y-2 text-left">
+        <span class="font-label text-[10px] uppercase font-bold text-pencil block">Your Private Result Link (Save This)</span>
+        <div class="flex flex-wrap gap-2">
+          <input id="submittedResultUrlInput" type="text" readonly class="flex-1 min-w-[180px] border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+          <button id="submittedCopyResultBtn" type="button" class="paper-btn-primary py-1.5 px-3 text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">content_copy</span> Copy
+          </button>
+        </div>
+        <div class="pt-1 flex flex-wrap gap-2">
+          <button id="submittedCalendarBtn" type="button" class="paper-btn-secondary py-1.5 px-3 text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">calendar_month</span> Add to Calendar (.ics)
+          </button>
+          <a id="submittedOpenResultLink" href="#" class="paper-btn-secondary py-1.5 px-3 text-xs">Open Result Page</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t-2 border-ink/15 bg-paper/90 no-print">
+    <div class="max-w-5xl mx-auto px-lg py-md flex items-center justify-between text-[11px] font-label text-pencil">
+      <span>Paper AI Strict Assessment Engine</span>
+      <span>Server-timed &middot; Zero client answers</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/t/js/guest-exam.js"></script>
+</body>
+</html>

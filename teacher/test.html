@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';" />
+  <title>Manage Test &amp; Share — Paper AI Teacher</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=add,close,content_copy,delete,download,edit_document,flag,grid_view,image,inventory_2,key,link_off,lock,menu_book,monitoring,notes,person,play_arrow,qr_code_2,refresh,restart_alt,schedule,share,verified,vpn_key,warning&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/paper.css" />
+  <link rel="stylesheet" href="/teacher/css/teacher.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="teacherHeader"></div>
+  <div id="teacherNav"></div>
+
+  <main class="max-w-6xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <section id="testHubSignedOut" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="testHubMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">TEACHER PORTAL</span>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to manage this test</h1>
+      <button id="testHubSignInBtn" type="button" class="paper-btn-primary text-xs">Continue with Google</button>
+    </section>
+
+    <section id="testHubLoading" class="hidden bg-white border-2 border-ink p-xl paper-card-shadow space-y-sm" aria-busy="true">
+      <div class="h-5 w-52 bg-ink/10"></div>
+      <div class="h-32 w-full bg-ink/10"></div>
+      <div class="h-32 w-full bg-ink/10"></div>
+    </section>
+
+    <section id="testHubError" class="hidden bg-white border-2 border-examred p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md" role="alert">
+      <p id="testHubErrorMsg" class="font-body text-sm text-examred"></p>
+      <div class="flex gap-2">
+        <a href="/teacher/tests.html" class="paper-btn-secondary py-2 px-md text-xs">All Tests</a>
+        <button id="testHubRetryBtn" type="button" class="paper-btn-primary py-2 px-md text-xs">Retry</button>
+      </div>
+    </section>
+
+    <section id="testHubApprovalGate" class="hidden"></section>
+
+    <div id="testHubWorkspace" class="hidden space-y-xl">
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-md border-b-2 border-ink pb-md">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="/teacher/tests.html" class="font-label text-[10px] text-pencil hover:text-ink uppercase">&larr; All Tests</a>
+            <span id="hubExamBadge"></span>
+            <span id="hubStatusBadge"></span>
+          </div>
+          <h1 id="hubTestTitle" class="font-display text-display-lg-mobile sm:text-display-lg text-ink break-words">--</h1>
+          <p id="hubTestMeta" class="font-mono text-xs text-graphite">--</p>
+        </div>
+        <div class="flex flex-wrap gap-xs shrink-0">
+          <button id="hubEditDraftBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">edit_document</span>
+            <span>Open Questions</span>
+          </button>
+          <button id="hubDuplicateBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">content_copy</span>
+            <span>Duplicate</span>
+          </button>
+        </div>
+      </section>
+
+      <div id="hubLargeClassNote" class="hidden border-2 border-ink bg-white p-md text-xs text-ink">
+        <strong>Large class note:</strong> For tests over 150 students, Teacher Mode uses a 180-second sync interval to stay comfortably inside Firebase Spark free-tier limits (up to 300 attempts per test).
+      </div>
+
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+        <div class="lg:col-span-2 bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <h2 class="font-display text-headline-md text-ink">Student Link &amp; Live Window</h2>
+            <span id="hubLinkStateChip" class="font-mono text-xs font-bold uppercase px-2 py-0.5 border border-ink">--</span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <input id="hubShareUrlInput" type="text" readonly class="flex-1 min-w-[200px] border border-ink bg-paper px-3 py-2 font-mono text-xs text-ink" />
+            <button id="hubCopyLinkBtn" type="button" class="paper-btn-primary py-2 px-md text-xs">Copy Link</button>
+            <button id="hubShareLinkBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">share</span>
+              <span>Share</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-xs border-b border-gridline pb-md">
+            <button id="hubToggleLinkBtn" type="button" class="px-3 py-1.5 border border-ink bg-paper font-label text-[11px] uppercase cursor-pointer">Disable Link</button>
+            <button id="hubRegenCodeBtn" type="button" class="px-3 py-1.5 border border-ink bg-paper font-label text-[11px] uppercase cursor-pointer">
+              <span class="material-symbols-outlined text-xs align-middle" aria-hidden="true">refresh</span> New Code
+            </button>
+            <button id="hubCloseEarlyBtn" type="button" class="px-3 py-1.5 border border-examred bg-white text-examred font-label text-[11px] uppercase cursor-pointer">Close Early</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md text-xs">
+            <div class="space-y-2">
+              <div class="flex justify-between border-b border-gridline pb-1"><span class="text-pencil">Opens At</span><span id="hubOpensAt" class="font-mono text-ink">--</span></div>
+              <div class="flex justify-between border-b border-gridline pb-1"><span class="text-pencil">Closes At</span><span id="hubClosesAt" class="font-mono text-ink">--</span></div>
+              <div class="flex justify-between border-b border-gridline pb-1"><span class="text-pencil">Hard Stop</span><span id="hubHardStop" class="font-mono text-ink">--</span></div>
+              <div class="flex justify-between"><span class="text-pencil">Results Release</span><span id="hubReleaseAt" class="font-mono font-bold text-jeeblue">--</span></div>
+            </div>
+            <div class="space-y-2 border border-gridline bg-paper p-sm">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-[10px] text-pencil uppercase font-semibold">Extend Closing Time</span>
+                <div class="flex gap-2">
+                  <input id="hubExtendInput" type="datetime-local" class="flex-1 border border-ink bg-white px-2 py-1 font-mono text-xs text-ink" />
+                  <button id="hubExtendBtn" type="button" class="paper-btn-primary py-1 px-3 text-xs shrink-0">Update</button>
+                </div>
+              </label>
+              <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                <input id="hubReleaseKeyCb" type="checkbox" class="w-4 h-4 accent-ink" />
+                <span class="font-body text-xs text-ink">Release answer key &amp; solutions after test closes</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col items-center justify-center gap-md text-center">
+          <div class="flex items-center gap-1.5 font-label text-xs uppercase font-bold text-ink">
+            <span class="material-symbols-outlined text-base" aria-hidden="true">qr_code_2</span>
+            <span>Scan to Attempt</span>
+          </div>
+          <div id="hubQrBox" class="border-2 border-ink bg-white p-2 inline-block"></div>
+          <button id="hubDownloadQrBtn" type="button" class="paper-btn-secondary py-1.5 px-md text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">download</span>
+            <span>Download PNG</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display text-headline-md text-ink flex items-center gap-2">
+              <span class="material-symbols-outlined text-xl" aria-hidden="true">vpn_key</span>
+              <span>Access Mode &amp; Live PIN</span>
+            </h2>
+            <span id="hubAccessModeBadge" class="font-mono text-xs uppercase border border-ink px-2 py-0.5 bg-paper">--</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-hub-mode="open" class="border border-ink p-2 text-left text-xs font-display font-bold cursor-pointer">Open Link</button>
+            <button type="button" data-hub-mode="invite" class="border border-ink p-2 text-left text-xs font-display font-bold cursor-pointer">Single-use Invites</button>
+            <button type="button" data-hub-mode="pin" class="border border-ink p-2 text-left text-xs font-display font-bold cursor-pointer">Live Class PIN</button>
+            <button type="button" data-hub-mode="invite_pin" class="border border-ink p-2 text-left text-xs font-display font-bold cursor-pointer">Invite + Live PIN</button>
+          </div>
+
+          <div class="border border-gridline bg-paper p-md space-y-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-xs uppercase font-bold text-ink">Live Classroom PIN</span>
+              <span id="hubPinStatusText" class="font-mono text-[11px] text-pencil">No PIN active</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-[10px] text-pencil uppercase">New PIN (4–8 Chars)</span>
+                <input id="hubPinInput" type="text" maxlength="8" placeholder="e.g. CET405" class="border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink uppercase" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-[10px] text-pencil uppercase">Valid Until</span>
+                <input id="hubPinDeadlineInput" type="datetime-local" class="border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="hubSavePinBtn" type="button" class="paper-btn-primary py-1.5 px-md text-xs">Set / Rotate PIN</button>
+              <button id="hubClearPinBtn" type="button" class="paper-btn-secondary py-1.5 px-md text-xs">Remove PIN</button>
+            </div>
+          </div>
+
+          <p class="font-body text-[11px] text-pencil">
+            Zero-trust limit note: without Google login, open links lock attempts per normalized email and HttpOnly device cookie; clearing site data or switching browsers cannot be fully stopped without Invite or PIN modes.
+          </p>
+        </div>
+
+        <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display text-headline-md text-ink flex items-center gap-2">
+              <span class="material-symbols-outlined text-xl" aria-hidden="true">key</span>
+              <span>Single-Use Invite Codes</span>
+            </h2>
+            <span id="hubInviteCountBadge" class="font-mono text-xs text-pencil">0 invites</span>
+          </div>
+
+          <div class="border border-gridline bg-paper p-md space-y-sm">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase font-semibold">Students List (Optional, one per line: Name or Name, Email)</span>
+              <textarea id="hubInvitesStudentList" rows="3" placeholder="Aarav Sharma, aarav@school.edu&#10;Riya Kulkarni" class="w-full border border-ink bg-white p-2 font-mono text-xs text-ink"></textarea>
+            </label>
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-[10px] text-pencil uppercase">Or Generate Blank Codes</span>
+                <input id="hubInvitesCountInput" type="number" min="1" max="100" value="10" class="w-28 border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+              </label>
+              <button id="hubCreateInvitesBtn" type="button" class="paper-btn-primary py-1.5 px-md text-xs">
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">add</span>
+                <span>Create Personal Links</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="hubFreshInvitesBox" class="hidden border-2 border-emerald bg-paper p-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-label text-[10px] uppercase font-bold text-emerald">Save Now — Only Hashed Codes Are Stored on Server</span>
+              <button id="hubDownloadInvitesCsvBtn" type="button" class="paper-btn-primary py-1 px-3 text-[10px]">
+                <span class="material-symbols-outlined text-xs" aria-hidden="true">download</span> Download CSV
+              </button>
+            </div>
+            <div id="hubFreshInvitesList" class="max-h-40 overflow-y-auto space-y-1 font-mono text-[11px]"></div>
+          </div>
+
+          <div id="hubInvitesTableHost" class="max-h-60 overflow-y-auto divide-y divide-gridline border border-gridline"></div>
+        </div>
+      </section>
+
+      <section id="hubResultsSection" class="space-y-lg">
+        <div class="border-b-2 border-ink pb-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <span class="font-label text-[10px] text-pencil uppercase tracking-widest">ANALYTICS &amp; SCORE REPORTS</span>
+            <h2 class="font-display text-headline-md text-ink">Class Results, Question Analysis &amp; Scorecard Images</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-xs">
+            <button type="button" data-res-tab="students" class="px-3 py-1.5 border border-ink bg-ink text-paper font-label text-xs uppercase cursor-pointer">Students</button>
+            <button type="button" data-res-tab="questions" class="px-3 py-1.5 border border-ink bg-white text-ink font-label text-xs uppercase cursor-pointer">Question &amp; Topic Analytics</button>
+            <button type="button" data-res-tab="cards" class="px-3 py-1.5 border border-ink bg-white text-ink font-label text-xs uppercase cursor-pointer">Result Cards (PNG)</button>
+          </div>
+        </div>
+
+        <div id="resOverviewStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-sm"></div>
+
+        <div id="resPanelStudents" class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+          <div class="border border-ink bg-paper p-sm flex flex-wrap items-center justify-between gap-sm text-xs">
+            <span class="text-graphite"><strong class="text-ink">Privacy notice:</strong> Exported CSV files contain students' email addresses. Handle exports responsibly.</span>
+            <button id="resExportCsvBtn" type="button" class="paper-btn-primary py-1.5 px-md text-xs shrink-0">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">download</span>
+              <span>Export CSV</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-sm items-end">
+            <label class="flex flex-col gap-1 sm:col-span-2">
+              <span class="font-label text-[10px] text-pencil uppercase">Search Name or Email</span>
+              <input id="resSearchInput" type="search" placeholder="Search candidate..." class="border border-ink bg-paper px-3 py-1.5 font-body text-xs text-ink" />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-[10px] text-pencil uppercase">Sort By</span>
+              <select id="resSortSelect" class="border border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
+                <option value="score_desc" selected>Score (Highest First)</option>
+                <option value="score_asc">Score (Lowest First)</option>
+                <option value="name">Name (A-Z)</option>
+                <option value="submitted">Newest First</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="overflow-x-auto border border-gridline">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-paper border-b-2 border-ink font-label text-[10px] uppercase text-pencil">
+                  <th class="p-2.5">Rank</th>
+                  <th class="p-2.5">Student</th>
+                  <th class="p-2.5">Score</th>
+                  <th class="p-2.5">Accuracy</th>
+                  <th class="p-2.5">Time</th>
+                  <th class="p-2.5">Integrity</th>
+                  <th class="p-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="resStudentsTbody" class="divide-y divide-gridline"></tbody>
+            </table>
+          </div>
+
+          <div id="resPaginationBar" class="flex items-center justify-between text-xs font-mono text-pencil"></div>
+        </div>
+
+        <div id="resPanelQuestions" class="hidden space-y-lg">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+            <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm">
+              <h3 class="font-display text-title-md text-ink">Score Distribution (%)</h3>
+              <div id="resHistogramHost" class="space-y-1.5"></div>
+            </div>
+            <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm">
+              <h3 class="font-display text-title-md text-ink">Subject &amp; Topic Accuracy</h3>
+              <div id="resSubjectTopicHost" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+            <div>
+              <h3 class="font-display text-title-md text-ink">Class Question Analysis</h3>
+              <p class="font-body text-[11px] text-pencil">Aggregated from anonymous submission counters (Paper AI stores zero per-question answers per student). Most missed items (&lt;40% correct) are highlighted.</p>
+            </div>
+            <div id="resQuestionAnalyticsList" class="space-y-sm"></div>
+          </div>
+        </div>
+
+        <div id="resPanelCards" class="hidden bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+            <div>
+              <h3 class="font-display text-title-md text-ink">Shareable Light-Mode Class Summary Card</h3>
+              <p class="font-body text-xs text-pencil">Generated locally as high-DPI light Paper AI PNG cards — never stored by Paper AI.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="cardIncludeNameCb" type="checkbox" checked class="w-4 h-4 accent-ink" /> <span>Include Names</span></label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="cardIncludeRankCb" type="checkbox" checked class="w-4 h-4 accent-ink" /> <span>Include Ranks</span></label>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-sm">
+            <button id="cardSaveClassBtn" type="button" class="paper-btn-primary text-xs">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">download</span> Save Class Summary PNG
+            </button>
+            <button id="cardShareClassBtn" type="button" class="paper-btn-secondary text-xs">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">share</span> Share Class Summary
+            </button>
+          </div>
+          <div id="cardPreviewBox" class="border border-gridline bg-paper p-sm flex justify-center overflow-auto"></div>
+        </div>
+      </section>
+
+      <section id="hubBankSection" class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+          <div>
+            <span class="font-label text-[10px] text-pencil uppercase tracking-widest">PAPER AI QUESTION BANK</span>
+            <h2 class="font-display text-headline-md text-ink">Question Bank Contributions</h2>
+          </div>
+          <span id="hubBankCountsBadge" class="font-mono text-xs text-pencil">0 submitted</span>
+        </div>
+
+        <div id="hubBankSubmitBox" class="border border-gridline bg-paper p-md space-y-2 text-xs">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input id="hubBankConsentCb" type="checkbox" class="mt-0.5 w-4 h-4 accent-ink" />
+            <span class="font-body text-ink">I wrote these questions or have the right to share them, and I allow Paper AI to use them in tests for other students.</span>
+          </label>
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-1">
+            <span class="font-body text-[11px] text-pencil">Questions undergo independent blind-solve verification and admin review before reaching the public bank. Your name stays hidden.</span>
+            <button id="hubBankSubmitBtn" type="button" class="paper-btn-primary py-1.5 px-md text-xs">Submit Test Questions for Review</button>
+          </div>
+        </div>
+
+        <div id="hubBankSubmissionsList" class="divide-y divide-gridline border border-gridline text-xs"></div>
+      </section>
+
+      <!-- Student Summary Drawer Modal -->
+      <div id="studentSummaryModal" class="hidden fixed inset-0 z-50 bg-ink/60 p-md flex items-center justify-center">
+        <div class="bg-white border-2 border-ink p-xl paper-card-shadow max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-md">
+          <div class="flex items-start justify-between gap-sm border-b border-gridline pb-sm">
+            <div>
+              <span class="font-label text-[10px] text-pencil uppercase">Student Result Summary Card</span>
+              <h3 id="sumModalName" class="font-display text-headline-md text-ink">--</h3>
+              <p id="sumModalEmail" class="font-mono text-xs text-pencil">--</p>
+            </div>
+            <button id="sumModalCloseBtn" type="button" class="border border-ink p-1 cursor-pointer" aria-label="Close modal">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div id="sumModalBody" class="space-y-md text-xs"></div>
+          <div class="space-y-1">
+            <label class="font-label text-[10px] uppercase font-bold text-pencil block" for="sumModalNoteInput">Private Teacher Note (Visible only to you)</label>
+            <textarea id="sumModalNoteInput" rows="2" maxlength="500" class="w-full border border-ink bg-paper p-2 font-body text-xs text-ink"></textarea>
+            <button id="sumModalSaveNoteBtn" type="button" class="paper-btn-secondary py-1 px-3 text-xs">Save Note</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-sm border-t border-gridline pt-md">
+            <div class="flex flex-wrap gap-2">
+              <button id="sumModalSavePngBtn" type="button" class="paper-btn-primary py-1.5 px-md text-xs">Save Student PNG</button>
+              <button id="sumModalSharePngBtn" type="button" class="paper-btn-secondary py-1.5 px-md text-xs">Share PNG</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="sumModalResetBtn" type="button" class="px-3 py-1.5 border border-ink bg-white text-ink font-label text-xs uppercase cursor-pointer">Reset Attempt</button>
+              <button id="sumModalDeleteBtn" type="button" class="px-3 py-1.5 border border-examred bg-white text-examred font-label text-xs uppercase cursor-pointer">Delete Result</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="teacherFooter"></div>
+
+  <script type="module" src="/teacher/js/teacher-test.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; object-src 'none'; base-uri 'self';" />
+  <title>Test Result — Paper AI</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <script src="/teacher/js/teacher-mathjax.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script defer src="https://unpkg.com/smiles-drawer@2.0.1/dist/smiles-drawer.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=calendar_month,check_circle,content_copy,emoji_events,error,hourglass_top,lock,refresh&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/paper.css" />
+  <link rel="stylesheet" href="/teacher/css/teacher.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased">
+
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink no-print">
+    <div class="max-w-5xl mx-auto px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm min-w-0">
+        <a href="/index.html" class="flex items-center gap-sm shrink-0">
+          <div class="w-8 h-8 bg-white border-2 border-ink logo-tilt flex items-center justify-center paper-stamp-shadow">
+            <span class="font-display text-title-md font-bold text-ink">P</span>
+          </div>
+          <span class="font-headline text-headline-md font-bold tracking-tight text-ink">Paper</span>
+        </a>
+        <span class="font-label text-[10px] border border-ink bg-white px-2 py-0.5 uppercase tracking-wider shrink-0">RESULT REPORT</span>
+      </div>
+      <button id="resThemeBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink uppercase cursor-pointer">DARK</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-lg py-xl space-y-lg flex-grow">
+
+    <section id="resLoading" class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-sm" aria-busy="true">
+      <div class="h-5 w-48 bg-ink/10"></div>
+      <div class="h-24 w-full bg-ink/10"></div>
+    </section>
+
+    <section id="resError" class="hidden bg-white border-2 border-examred p-xl paper-card-shadow text-center max-w-xl mx-auto space-y-md" role="alert">
+      <div class="flex justify-center text-examred"><span class="material-symbols-outlined text-4xl" aria-hidden="true">error</span></div>
+      <h1 class="font-display text-headline-md text-ink">Result Unavailable</h1>
+      <p id="resErrorMsg" class="font-body text-sm text-graphite"></p>
+      <button id="resRetryBtn" type="button" class="paper-btn-primary text-xs">
+        <span class="material-symbols-outlined text-sm" aria-hidden="true">refresh</span>
+        <span>Retry</span>
+      </button>
+    </section>
+
+    <section id="resWaiting" class="hidden bg-white border-2 border-ink p-2xl paper-card-shadow text-center max-w-xl mx-auto space-y-md">
+      <div class="flex justify-center text-jeeblue"><span class="material-symbols-outlined text-4xl" aria-hidden="true">hourglass_top</span></div>
+      <span class="teacher-status-badge teacher-status-pending">Delayed Release</span>
+      <h1 id="waitTestTitle" class="font-display text-headline-lg text-ink">--</h1>
+      <p id="waitReleaseDesc" class="font-body text-sm text-graphite">Your submission is locked and graded securely. Results unlock after the entire test window ends.</p>
+      <div id="waitReleaseClock" class="font-mono text-2xl font-bold text-ink border-2 border-ink bg-paper py-md px-lg inline-block">--:--:--</div>
+      <div class="flex flex-wrap justify-center gap-sm pt-2">
+        <button id="waitCalendarBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+          <span class="material-symbols-outlined text-sm" aria-hidden="true">calendar_month</span>
+          <span>Add Reminder (.ics)</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="resReleasedView" class="hidden space-y-xl">
+      <section class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gridline pb-sm">
+          <div class="space-y-1">
+            <span id="relExamBadge" class="font-label text-[10px] border border-ink px-2 py-0.5 uppercase font-bold">RESULT</span>
+            <h1 id="relTestTitle" class="font-display text-display-lg-mobile sm:text-display-lg text-ink">--</h1>
+            <p id="relStudentMeta" class="font-body text-xs text-pencil">--</p>
+          </div>
+          <div class="border-2 border-ink bg-paper px-lg py-md text-center">
+            <span class="font-label text-[10px] text-pencil uppercase block">Total Score</span>
+            <span id="relScoreMain" class="font-display text-3xl font-bold text-ink">--</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-sm text-center">
+          <div class="border border-gridline bg-paper p-sm">
+            <div class="font-label text-[10px] text-pencil uppercase">Rank / Percentile</div>
+            <div id="relRankCell" class="font-mono text-sm font-bold text-jeeblue">--</div>
+          </div>
+          <div class="border border-gridline bg-paper p-sm">
+            <div class="font-label text-[10px] text-pencil uppercase">Accuracy</div>
+            <div id="relAccCell" class="font-mono text-sm font-bold text-ink">--</div>
+          </div>
+          <div class="border border-gridline bg-paper p-sm">
+            <div class="font-label text-[10px] text-pencil uppercase">Correct / Wrong / Skip</div>
+            <div id="relBreakdownCell" class="font-mono text-sm font-bold text-ink">--</div>
+          </div>
+          <div class="border border-gridline bg-paper p-sm">
+            <div class="font-label text-[10px] text-pencil uppercase">Time Taken</div>
+            <div id="relTimeCell" class="font-mono text-sm font-bold text-ink">--</div>
+          </div>
+        </div>
+
+        <div id="relSubjectHost" class="space-y-2 pt-2"></div>
+      </section>
+
+      <section id="relAnswerKeySection" class="hidden space-y-md">
+        <h2 class="font-headline text-headline-md text-ink">Questions, Official Answer Key &amp; Solutions</h2>
+        <div id="relAnswerKeyList" class="space-y-md"></div>
+      </section>
+
+      <section id="relNoKeyNote" class="hidden bg-white border-2 border-ink p-lg paper-card-shadow flex items-center gap-2 text-xs text-pencil">
+        <span class="material-symbols-outlined text-base text-ink" aria-hidden="true">lock</span>
+        <span>Your teacher chose not to release the full question paper and answer key for this test.</span>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="border-t-2 border-ink/15 bg-paper/90 no-print">
+    <div class="max-w-5xl mx-auto px-lg py-md flex items-center justify-between text-[11px] font-label text-pencil">
+      <span>Paper AI Teacher Platform</span>
+      <a href="/index.html" class="hover:underline uppercase">Student App</a>
+    </div>
+  </footer>
+
+  <script type="module" src="/t/result/js/guest-result.js"></script>
+</body>
+</html>

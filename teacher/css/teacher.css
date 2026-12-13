@@ -1,0 +1,64 @@
+/* Paper AI Teacher Platform — Teacher-Only Styles (complements /css/paper.css) */
+
+.teacher-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1.5px solid var(--paper-border);
+  padding: 0.2rem 0.55rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.teacher-status-approved {
+  border-color: #059669;
+  background-color: #ECFDF5;
+  color: #0B1D33;
+}
+
+.teacher-status-pending {
+  border-color: #D97706;
+  background-color: #FFFBEB;
+  color: #0B1D33;
+}
+
+.teacher-status-rejected,
+.teacher-status-suspended {
+  border-color: #B23327;
+  background-color: #FFFFFF;
+  color: #B23327;
+}
+
+body.dark .teacher-status-approved {
+  border-color: #34D399;
+  background-color: rgba(5, 150, 105, 0.2);
+  color: #6EE7B7;
+}
+
+body.dark .teacher-status-pending {
+  border-color: #FBBF24;
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #FDE68A;
+}
+
+body.dark .teacher-status-rejected,
+body.dark .teacher-status-suspended {
+  border-color: #F87171;
+  background-color: rgba(178, 51, 39, 0.2);
+  color: #FCA5A5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-btn-primary,
+  .paper-btn-secondary,
+  .paper-btn-shadow,
+  .motion-enter {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
