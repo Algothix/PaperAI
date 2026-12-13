@@ -55,38 +55,21 @@ export async function copyShareUrl(shareCode) {
   }
 }
 
-export function renderTeacherApprovalGate(container, err) {
+export function renderTeacherAccessDenied(container, err) {
   if (!container) return;
-  const code = err?.data?.code || "TEACHER_NOT_APPROVED";
-  const status = err?.data?.status || "";
-  const isSuspended = code === "TEACHER_SUSPENDED";
-  const isPending = status === "pending";
-
-  const title = isSuspended
-    ? "Teacher access suspended"
-    : isPending
-    ? "Application pending owner review"
-    : "Teacher approval required";
-
-  const desc = isSuspended
-    ? "Your educator privileges are currently suspended and test links are paused."
-    : isPending
-    ? "Your teacher application has been received and is awaiting review by the Paper AI owner."
-    : "Apply for an approved Paper AI educator account to create strict tests and share class links.";
-
   container.innerHTML = `
     <div class="bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
       <div id="gateMascotSlot" class="flex justify-center"></div>
-      <span class="font-label text-label-md text-examred uppercase tracking-widest">${escapeHtml(isSuspended ? "SUSPENDED" : isPending ? "PENDING REVIEW" : "EDUCATOR ACCESS")}</span>
-      <h1 class="font-display text-headline-lg text-ink">${escapeHtml(title)}</h1>
-      <p class="font-body text-body-md text-graphite">${escapeHtml(desc)}</p>
+      <span class="font-label text-label-md text-examred uppercase tracking-widest">ACCESS RESTRICTED</span>
+      <h1 class="font-display text-headline-lg text-ink">You do not own this test</h1>
+      <p class="font-body text-body-md text-graphite">${escapeHtml(err?.message || "Only the educator who created this test can open or edit it.")}</p>
       <div class="flex flex-wrap justify-center gap-sm pt-xs">
-        <a href="/teacher/apply.html" class="paper-btn-primary text-xs">${isPending ? "View Application Status" : "Open Teacher Application"}</a>
-        <a href="/index.html" class="paper-btn-secondary text-xs">Back to Student App</a>
+        <a href="/teacher/index.html" class="paper-btn-primary text-xs">Open My Dashboard</a>
+        <a href="/teacher/create.html" class="paper-btn-secondary text-xs">Create New Test</a>
       </div>
     </div>`;
   const slot = container.querySelector("#gateMascotSlot");
-  if (slot) renderMascot(slot, isPending ? "thinking" : "idle", { width: 88, height: 70 });
+  if (slot) renderMascot(slot, "idle", { width: 88, height: 70 });
   container.classList.remove("hidden");
 }
 

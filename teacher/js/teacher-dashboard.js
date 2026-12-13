@@ -8,7 +8,7 @@ import {
   testStatusBadgeHtml,
   formatShortDateTime,
   copyShareUrl,
-  renderTeacherApprovalGate,
+  renderTeacherAccessDenied,
   openTestHref,
 } from "./teacher-ui-helpers.js";
 
@@ -112,7 +112,7 @@ async function loadDashboard() {
   } catch (err) {
     loadingEl?.classList.add("hidden");
     if (Number(err?.status) === 403) {
-      renderTeacherApprovalGate(gateEl, err);
+      renderTeacherAccessDenied(gateEl, err);
     } else {
       errorMsgEl.textContent = err?.message || "Could not load your Teacher Dashboard.";
       errorEl?.classList.remove("hidden");

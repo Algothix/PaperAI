@@ -6,11 +6,15 @@
  *  - Cleans stale rate-limit windows
  * Scope: Owner admin cleans globally; approved teachers clean only their own tests' expired data.
  */
-import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/teacher-auth.js";
+import {
+  authenticateRequest,
+  ensureAutoVerifiedTeacher,
+  isAdminIdentity,
+  sendJson,
+} from "../_lib/teacher-auth.js";
 import {
   TEACHER_COLLECTIONS,
   TEACHER_RESULT_RETENTION_MS,
-  TEACHER_STATUSES,
 } from "../_lib/teacher-config.js";
 import { finalizeTeacherAttempt } from "../_lib/teacher-attempts.js";
 
@@ -30,13 +34,8 @@ export async function runTeacherPurgeExpired({
     return { status: 401, body: { error: "Authentication required." } };
   }
 
-  let isTeacher = false;
   if (!isOwner) {
-    const tSnap = await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(uid).get().catch(() => null);
-    isTeacher = Boolean(tSnap?.exists && tSnap.data()?.status === TEACHER_STATUSES.APPROVED);
-    if (!isTeacher) {
-      return { status: 403, body: { error: "Approved teacher or owner access required." } };
-    }
+    await ensureAutoVerifiedTeacher(db, auth, nowMs);
   }
 
   const stats = {

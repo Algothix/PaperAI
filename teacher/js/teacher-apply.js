@@ -61,61 +61,24 @@ function getCheckedValues(selector) {
 }
 
 function renderStatusSummary(app) {
-  const status = app?.status || "none";
-  if (status === "none") {
-    statusBannerEl?.classList.add("hidden");
-    formEl?.classList.remove("hidden");
-    submitBtn.disabled = false;
-    submitLabelEl.textContent = "Submit Application";
-    return;
-  }
-
   statusBannerEl?.classList.remove("hidden");
-  statusChipEl.className = `teacher-status-badge teacher-status-${escapeHtml(status)}`;
-  statusChipEl.textContent = status.toUpperCase();
+  statusChipEl.className = "teacher-status-badge teacher-status-approved";
+  statusChipEl.textContent = "VERIFIED EDUCATOR";
   statusReviewNoteEl.classList.add("hidden");
-  dashboardCtaEl.classList.add("hidden");
+  dashboardCtaEl.classList.remove("hidden");
 
-  if (status === "approved") {
-    renderMascot(statusMascotEl, "celebrating", { width: 72, height: 72 });
-    statusHeadingEl.textContent = "You are an approved Paper AI teacher";
-    statusBodyEl.textContent = "Your educator workspace is unlocked. Create strict mock tests, share class links, and monitor analytics.";
-    dashboardCtaEl.classList.remove("hidden");
-    formEl?.classList.add("hidden");
-  } else if (status === "pending") {
-    renderMascot(statusMascotEl, "thinking", { width: 88, height: 68 });
-    statusHeadingEl.textContent = "Application under owner review";
-    statusBodyEl.textContent = "We received your details. While pending, you can update your profile below if anything changed.";
-    formEl?.classList.remove("hidden");
-    submitBtn.disabled = false;
-    submitLabelEl.textContent = "Update Pending Application";
-  } else if (status === "rejected") {
-    renderMascot(statusMascotEl, "idle", { width: 64, height: 76 });
-    statusHeadingEl.textContent = "Application needs revision";
-    statusBodyEl.textContent = "Your earlier application was not approved. Update your details and note below to reapply.";
-    if (app.reviewNote) {
-      statusReviewNoteEl.textContent = `Reviewer note: ${app.reviewNote}`;
-      statusReviewNoteEl.classList.remove("hidden");
-    }
-    formEl?.classList.remove("hidden");
-    submitBtn.disabled = false;
-    submitLabelEl.textContent = "Reapply for Approval";
-  } else if (status === "suspended") {
-    renderMascot(statusMascotEl, "idle", { width: 64, height: 76 });
-    statusHeadingEl.textContent = "Teacher access suspended";
-    statusBodyEl.textContent = "Your teacher privileges are currently suspended and test links are disabled. Contact Paper AI support if you believe this is an error.";
-    if (app.reviewNote) {
-      statusReviewNoteEl.textContent = `Reason: ${app.reviewNote}`;
-      statusReviewNoteEl.classList.remove("hidden");
-    }
-    formEl?.classList.add("hidden");
-  }
+  renderMascot(statusMascotEl, "celebrating", { width: 72, height: 72 });
+  statusHeadingEl.textContent = "Your educator workspace is ready";
+  statusBodyEl.textContent = "All signed-in users are automatically verified as teachers. Start creating tests anytime, or customize your educator details below.";
+  formEl?.classList.remove("hidden");
+  submitBtn.disabled = false;
+  submitLabelEl.textContent = "Save Educator Profile";
 
-  if (nameInput && app.name) nameInput.value = app.name;
-  if (instituteInput && app.institute) instituteInput.value = app.institute;
-  if (noteInput && app.note) noteInput.value = app.note;
-  if (Array.isArray(app.exams) && app.exams.length) setCheckedValues(".apply-exam-check", app.exams);
-  if (Array.isArray(app.subjects) && app.subjects.length) setCheckedValues(".apply-subject-check", app.subjects);
+  if (nameInput && app?.name) nameInput.value = app.name;
+  if (instituteInput && app?.institute) instituteInput.value = app.institute;
+  if (noteInput && app?.note) noteInput.value = app.note;
+  if (Array.isArray(app?.exams) && app.exams.length) setCheckedValues(".apply-exam-check", app.exams);
+  if (Array.isArray(app?.subjects) && app.subjects.length) setCheckedValues(".apply-subject-check", app.subjects);
 }
 
 async function loadApplicationState() {
@@ -125,8 +88,8 @@ async function loadApplicationState() {
 
   try {
     const res = await teacherApiGet("/api/teacher/teacher-apply");
-    const app = res?.application || { status: "none" };
-    if (app.status === "none" && currentUser?.displayName && nameInput && !nameInput.value) {
+    const app = res?.application || { status: "approved" };
+    if (currentUser?.displayName && nameInput && !app.name && !nameInput.value) {
       nameInput.value = currentUser.displayName;
     }
     renderStatusSummary(app);
@@ -134,7 +97,7 @@ async function loadApplicationState() {
     workspaceEl?.classList.remove("hidden");
   } catch (err) {
     loadingEl?.classList.add("hidden");
-    errorMsgEl.textContent = err?.message || "Could not load application status.";
+    errorMsgEl.textContent = err?.message || "Could not load educator profile.";
     errorBannerEl?.classList.remove("hidden");
   }
 }
@@ -154,14 +117,16 @@ formEl?.addEventListener("submit", async (e) => {
 
   submitBtn.disabled = true;
   const prevLabel = submitLabelEl.textContent;
-  submitLabelEl.textContent = "Submitting…";
+  submitLabelEl.textContent = "Saving…";
 
   try {
     const res = await teacherApiPost("/api/teacher/teacher-apply", payload);
-    renderStatusSummary(res?.application || { status: "pending" });
-    showToast("Teacher application saved cleanly.", "success");
+    renderStatusSummary(res?.application || { status: "approved" });
+    showToast("Educator profile saved cleanly.", "success");
+    submitLabelEl.textContent = "Save Educator Profile";
+    submitBtn.disabled = false;
   } catch (err) {
-    formErrorEl.textContent = err?.message || "Could not submit application.";
+    formErrorEl.textContent = err?.message || "Could not save educator profile.";
     formErrorEl.classList.remove("hidden");
     submitLabelEl.textContent = prevLabel;
     submitBtn.disabled = false;

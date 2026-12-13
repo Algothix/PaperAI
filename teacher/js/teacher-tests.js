@@ -8,7 +8,7 @@ import {
   testStatusBadgeHtml,
   formatShortDateTime,
   copyShareUrl,
-  renderTeacherApprovalGate,
+  renderTeacherAccessDenied,
   openTestHref,
 } from "./teacher-ui-helpers.js";
 
@@ -248,7 +248,7 @@ async function loadTests() {
   } catch (err) {
     loadingEl?.classList.add("hidden");
     if (Number(err?.status) === 403) {
-      renderTeacherApprovalGate(gateEl, err);
+      renderTeacherAccessDenied(gateEl, err);
     } else {
       errorMsgEl.textContent = err?.message || "Could not load tests.";
       errorEl?.classList.remove("hidden");

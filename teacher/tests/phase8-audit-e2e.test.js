@@ -9,7 +9,7 @@ import { runTeacherPurgeExpired } from "../../api/teacher/_handlers/teacher-purg
 import { runTeacherExportData } from "../../api/teacher/_handlers/teacher-export-data.js";
 import { deleteTeacherAccountDataWithDeps } from "../../api/teacher/_handlers/teacher-delete-account-data.js";
 import { runTeacherApply } from "../../api/teacher/_handlers/teacher-apply.js";
-import { runTeacherAdmin } from "../../api/teacher/_handlers/teacher-admin.js";
+import { ensureAutoVerifiedTeacher } from "../../api/teacher/_lib/teacher-auth.js";
 import { runTeacherDraftSave } from "../../api/teacher/_handlers/teacher-draft-save.js";
 import { runTeacherTestPublish } from "../../api/teacher/_handlers/teacher-test-publish.js";
 import { runTestJoin } from "../../api/teacher/_handlers/test-join.js";
@@ -256,17 +256,24 @@ test("teacher-export-data strips secrets & isolates ownership; teacher-delete-ac
   assert.equal(db._store.has("questionBank/qb_hash_1"), true, "Approved public bank item stays intact cleanly");
 });
 
-test("End-to-end Teacher Platform lifecycle: apply -> approve -> save draft -> publish -> join/start -> sync -> submit -> delayed release", async () => {
+test("End-to-end Teacher Platform lifecycle: auto-verify -> save draft -> publish -> join/start -> sync -> submit -> delayed release", async () => {
   const now = 2_100_000_000_000;
   const db = createPhase8MockDb();
 
-  // 1. Apply + Owner Approve
-  const appRes = await runTeacherApply({
+  // 1. Signed-in user is auto-verified immediately as an approved educator without admin approval
+  const autoProfile = await ensureAutoVerifiedTeacher(
+    db,
+    { uid: "e2e_teacher", email: "e2e@school.edu", token: { name: "Dr. Sharma" } },
+    now
+  );
+  assert.equal(autoProfile.status, "approved");
+
+  const profRes = await runTeacherApply({
     db,
     uid: "e2e_teacher",
     email: "e2e@school.edu",
     method: "POST",
-    nowMs: now,
+    nowMs: now + 500,
     body: {
       name: "Dr. Sharma",
       institute: "Kota Scholars",
@@ -275,16 +282,8 @@ test("End-to-end Teacher Platform lifecycle: apply -> approve -> save draft -> p
       note: "Teaching kinematics & optics",
     },
   });
-  assert.equal(appRes.status, 200);
-
-  const approveRes = await runTeacherAdmin({
-    db,
-    auth: { ok: true, uid: "owner_1", email: "paperaitestgenerator@gmail.com", token: { admin: true, email_verified: true } },
-    method: "POST",
-    nowMs: now + 1000,
-    body: { action: "approve", targetUid: "e2e_teacher" },
-  });
-  assert.equal(approveRes.status, 200);
+  assert.equal(profRes.status, 200);
+  assert.equal(profRes.body.application.status, "approved");
 
   // 2. Save Draft + Publish
   const draftRes = await runTeacherDraftSave({
@@ -398,13 +397,14 @@ test("End-to-end Teacher Platform lifecycle: apply -> approve -> save draft -> p
   assert.equal(teacherAnalytics.body.analytics.questions[0].correct, 1);
 });
 
-test("Final Security & Router Audit: all 21 routes registered, zero syntax/CSP/icon violations, zero token logging", () => {
+test("Final Security & Router Audit: all 20 routes registered (teacher-admin deleted), zero syntax/CSP/icon violations, zero token logging", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-  // Confirm all 21 expected Teacher Platform handlers are mounted in api/teacher/[route].js
+  assert.equal(TEACHER_ROUTES["teacher-admin"], undefined, "teacher-admin route must be removed");
+
+  // Confirm all 20 active Teacher Platform handlers are mounted in api/teacher/[route].js
   const expectedSlugs = [
     "teacher-apply",
-    "teacher-admin",
     "teacher-tests-list",
     "teacher-test-update",
     "teacher-test-delete",
@@ -436,7 +436,6 @@ test("Final Security & Router Audit: all 21 routes registered, zero syntax/CSP/i
     "teacher/tests.html",
     "teacher/create.html",
     "teacher/test.html",
-    "teacher/admin.html",
     "teacher/profile.html",
     "t/index.html",
     "t/result/index.html",

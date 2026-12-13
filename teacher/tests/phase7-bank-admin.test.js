@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 
 import { runTeacherTestPublish } from "../../api/teacher/_handlers/teacher-test-publish.js";
 import { runTeacherBankSubmit } from "../../api/teacher/_handlers/teacher-bank-submit.js";
-import { runTeacherAdmin } from "../../api/teacher/_handlers/teacher-admin.js";
+import { promoteSubmissionToBank } from "../../api/teacher/_lib/teacher-bank.js";
 import { hashQuestion } from "../../api/_lib/bank.js";
 import { TEACHER_COLLECTIONS } from "../../api/teacher/_lib/teacher-config.js";
 
@@ -210,7 +210,7 @@ test("Publishing with saveToBank requires consent, runs blind-solve verification
   assert.equal(subRes.body.counts.rejectedVerification, 1);
 });
 
-test("Owner moderation queue enforces verification, supports edits & hash deduplication, sets source:'teacher' without leaking teacher name, and supports removal", async () => {
+test("Bank helper promotes verified submissions with hash deduplication, sets source:'teacher' without leaking teacher name, and supports withdraw/removal", async () => {
   const now = 1_800_000_000_000;
   const testId = "test_bank_mod_2";
 
@@ -266,59 +266,27 @@ test("Owner moderation queue enforces verification, supports edits & hash dedupl
     body: { testId, action: "submit", bankConsent: true },
   });
 
-  const ownerAuth = {
-    ok: true,
-    uid: "owner_1",
-    email: "paperaitestgenerator@gmail.com",
-    token: { admin: true, email_verified: true },
-  };
-  const nonOwnerAuth = {
-    ok: true,
-    uid: "teacher_c",
-    email: "teacher@school.edu",
-    token: { admin: false, email_verified: true },
-  };
-
-  // Non-owner blocked
-  const forb = await runTeacherAdmin({ db, auth: nonOwnerAuth, method: "GET", query: { view: "bank" } });
-  assert.equal(forb.status, 403);
-
-  const listAll = await runTeacherAdmin({ db, auth: ownerAuth, method: "GET", query: { view: "bank", status: "all" } });
-  assert.equal(listAll.status, 200);
-  const subGood = listAll.body.submissions.find((s) => s.status === "pending_review");
-  const subBad = listAll.body.submissions.find((s) => s.status === "rejected_verification");
+  const subRes = await runTeacherBankSubmit({ db, uid: "teacher_c", method: "GET", query: { testId } });
+  assert.equal(subRes.status, 200);
+  const subGood = subRes.body.submissions.find((s) => s.status === "pending_review");
+  const subBad = subRes.body.submissions.find((s) => s.status === "rejected_verification");
   assert.ok(subGood);
   assert.ok(subBad);
 
-  // Unverified/failed item cannot be approved straight into bank
-  const blockedApprove = await runTeacherAdmin({
-    db,
-    auth: ownerAuth,
-    method: "POST",
-    body: { action: "bank_approve", subId: subBad.subId },
-  });
-  assert.equal(blockedApprove.status, 400);
-
-  // Owner approves verified item with minor wording polish
+  const subGoodDoc = (await db.collection(TEACHER_COLLECTIONS.BANK_SUBMISSIONS).doc(subGood.subId).get()).data();
   const editedText = "Which test produces a silver mirror specifically with aldehydes (Tollens test)?";
-  const approved = await runTeacherAdmin({
+  const promoted = await promoteSubmissionToBank({
     db,
-    auth: ownerAuth,
-    method: "POST",
+    subId: subGood.subId,
+    submissionDoc: subGoodDoc,
+    edits: { question: editedText, difficulty: "Easy" },
+    reviewerEmail: "blind_verifier",
+    reviewNote: "Verified clarity",
     nowMs: now + 1000,
-    body: {
-      action: "bank_approve",
-      subId: subGood.subId,
-      note: "Polished clarity",
-      edits: {
-        question: editedText,
-        difficulty: "Easy",
-      },
-    },
   });
-  assert.equal(approved.status, 200);
+  assert.equal(promoted.ok, true);
   const expectedHash = hashQuestion(editedText);
-  assert.equal(approved.body.bankQuestionId, expectedHash);
+  assert.equal(promoted.bankQuestionId, expectedHash);
 
   const qbDoc = (await db.collection("questionBank").doc(expectedHash).get()).data();
   assert.equal(qbDoc.source, "teacher");
@@ -329,8 +297,8 @@ test("Owner moderation queue enforces verification, supports edits & hash dedupl
   assert.equal(qbDoc.teacherName, undefined, "Teacher identity must stay hidden from student bank");
   assert.equal(qbDoc.ownerUid, undefined, "Teacher UID must not appear in questionBank");
 
-  // Deduplication check: approving another submission with the same question text does not duplicate
-  await db.collection(TEACHER_COLLECTIONS.BANK_SUBMISSIONS).doc("bsub_abcdef1234567890").set({
+  // Deduplication check: promoting another submission with same text does not overwrite existing bank item
+  const dupDoc = {
     subId: "bsub_abcdef1234567890",
     ownerUid: "teacher_other",
     testId: "test_other",
@@ -348,19 +316,15 @@ test("Owner moderation queue enforces verification, supports edits & hash dedupl
       options: ["A", "B", "C", "D"],
       correctAnswer: "A",
     },
-  });
-  const dupApprove = await runTeacherAdmin({
-    db,
-    auth: ownerAuth,
-    method: "POST",
-    body: { action: "bank_approve", subId: "bsub_abcdef1234567890" },
-  });
-  assert.equal(dupApprove.status, 200);
-  assert.equal(dupApprove.body.duplicate, true);
+  };
+  await db.collection(TEACHER_COLLECTIONS.BANK_SUBMISSIONS).doc(dupDoc.subId).set(dupDoc);
+  const dupPromo = await promoteSubmissionToBank({ db, subId: dupDoc.subId, submissionDoc: dupDoc, nowMs: now + 2000 });
+  assert.equal(dupPromo.ok, true);
+  assert.equal(dupPromo.duplicate, true);
   const qbAfterDup = (await db.collection("questionBank").doc(expectedHash).get()).data();
   assert.equal(qbAfterDup.difficulty, "Easy", "Existing deduplicated bank doc should not be overwritten");
 
-  // Teacher CANNOT withdraw an already approved question; must request admin removal
+  // Teacher CANNOT withdraw an already approved question; must use request_removal
   const withdrawApproved = await runTeacherBankSubmit({
     db,
     uid: "teacher_c",
@@ -379,7 +343,6 @@ test("Owner moderation queue enforces verification, supports edits & hash dedupl
   assert.equal(withdrawUnapproved.status, 200);
   assert.equal(withdrawUnapproved.body.status, "withdrawn");
 
-  // Teacher requests removal on approved subGood -> Admin removes it from questionBank
   const reqRem = await runTeacherBankSubmit({
     db,
     uid: "teacher_c",
@@ -387,16 +350,6 @@ test("Owner moderation queue enforces verification, supports edits & hash dedupl
     body: { action: "request_removal", subId: subGood.subId, reason: "Replacing with updated version <b>clean</b>" },
   });
   assert.equal(reqRem.status, 200);
-
-  const remRes = await runTeacherAdmin({
-    db,
-    auth: ownerAuth,
-    method: "POST",
-    body: { action: "bank_remove", subId: subGood.subId, note: "Removed on author request" },
-  });
-  assert.equal(remRes.status, 200);
-  assert.equal(remRes.body.submission.status, "removed");
-  assert.equal((await db.collection("questionBank").doc(expectedHash).get()).exists, false);
 });
 
 test("Phase 7 UI hygiene: zero syntax errors, strict CSP, zero inline scripts, sorted icon_names", () => {
@@ -405,9 +358,7 @@ test("Phase 7 UI hygiene: zero syntax errors, strict CSP, zero inline scripts, s
     "api/teacher/_lib/teacher-bank.js",
     "api/teacher/_handlers/teacher-bank-submit.js",
     "api/teacher/_handlers/teacher-test-publish.js",
-    "api/teacher/_handlers/teacher-admin.js",
     "api/teacher/[route].js",
-    "teacher/js/teacher-admin.js",
     "teacher/js/teacher-test.js",
     "teacher/js/teacher-create.js",
   ];
@@ -415,7 +366,7 @@ test("Phase 7 UI hygiene: zero syntax errors, strict CSP, zero inline scripts, s
     execFileSync(process.execPath, ["--check", path.join(root, rel)], { stdio: "pipe" });
   }
 
-  for (const page of ["teacher/admin.html", "teacher/test.html"]) {
+  for (const page of ["teacher/test.html"]) {
     const html = fs.readFileSync(path.join(root, page), "utf8");
     assert.ok(html.includes('http-equiv="Content-Security-Policy"'));
     assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), false);

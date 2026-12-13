@@ -196,7 +196,7 @@ function seedPublishedTest({ now = 1_800_000_000_000, opensAtOffset = -60_000, c
   });
 }
 
-test("Uniform 404 for unknown/disabled/suspended share codes + schedule states", async () => {
+test("Uniform 404 for unknown/disabled/archived share codes + schedule states", async () => {
   const now = 1_800_000_000_000;
   const db = seedPublishedTest({ now });
 
@@ -206,11 +206,11 @@ test("Uniform 404 for unknown/disabled/suspended share codes + schedule states",
   assert.equal(badFmt.status, 404);
   assert.equal(unknown.body.error, badFmt.body.error);
 
-  // Teacher suspended -> uniform 404
-  await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc("teacher_1").set({ status: "suspended" }, { merge: true });
-  const susp = await runTestJoin({ db, query: { code: "SHARE98765" }, nowMs: now });
-  assert.equal(susp.status, 404);
-  assert.equal(susp.body.error, unknown.body.error);
+  // Disabled link -> uniform 404
+  await db.collection(TEACHER_COLLECTIONS.TESTS).doc("test_p5_1").set({ linkEnabled: false }, { merge: true });
+  const disabledRes = await runTestJoin({ db, query: { code: "SHARE98765" }, nowMs: now });
+  assert.equal(disabledRes.status, 404);
+  assert.equal(disabledRes.body.error, unknown.body.error);
 
   // Restore approved teacher & test not_open_yet / closed states
   const dbFuture = seedPublishedTest({ now, opensAtOffset: 600_000, closesAtOffset: 7200_000 });

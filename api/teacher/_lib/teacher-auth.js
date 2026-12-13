@@ -71,59 +71,58 @@ export function buildHttpOnlyCookieHeader(name, value, { maxAgeSec = 31536000, p
 }
 
 /**
- * Authenticate a signed-in Paper AI user and require teachers/{uid}.status === "approved".
+ * Auto-verify any signed-in Paper AI user as an approved educator so they can
+ * create, publish, and manage strict tests immediately without admin approval.
+ */
+export async function ensureAutoVerifiedTeacher(db, auth, nowMs = Date.now()) {
+  const uid = auth?.uid;
+  if (!db || !uid) return null;
+
+  const ref = db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(uid);
+  const snap = await ref.get();
+  const prev = snap?.exists ? snap.data() || {} : null;
+  if (prev && prev.status === TEACHER_STATUSES.APPROVED) {
+    return prev;
+  }
+
+  const email = String(auth.email || prev?.email || "").toLowerCase().slice(0, 254);
+  const fallbackName = String(auth.token?.name || email.split("@")[0] || prev?.name || "Educator")
+    .trim()
+    .slice(0, 80);
+
+  const nextDoc = {
+    ...(prev || {}),
+    uid,
+    email,
+    name: prev?.name || fallbackName || "Educator",
+    institute: prev?.institute || "",
+    exams: Array.isArray(prev?.exams) && prev.exams.length > 0 ? prev.exams : ["jee", "neet", "mhtcet"],
+    subjects: Array.isArray(prev?.subjects) ? prev.subjects : [],
+    note: prev?.note || "",
+    status: TEACHER_STATUSES.APPROVED,
+    autoVerified: true,
+    appliedAt: prev?.appliedAt || nowMs,
+    approvedAt: prev?.approvedAt || nowMs,
+    updatedAt: nowMs,
+  };
+
+  await ref.set(nextDoc, { merge: true });
+  return nextDoc;
+}
+
+/**
+ * Authenticate a signed-in Paper AI user and auto-verify them as a teacher.
  */
 export async function authenticateTeacher(req, res, opts = {}) {
   const auth = await authenticateRequest(req, res, opts);
   if (!auth.ok) return auth;
 
-  const { db, uid, corsHeaders } = auth;
-  let snap;
+  const { db, corsHeaders } = auth;
+  let teacherDoc;
   try {
-    snap = await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(uid).get();
+    teacherDoc = await ensureAutoVerifiedTeacher(db, auth, Date.now());
   } catch {
-    sendJson(res, 503, { error: "Could not verify teacher authorization." }, corsHeaders);
-    return { ok: false, corsHeaders };
-  }
-
-  if (!snap.exists) {
-    sendJson(
-      res,
-      403,
-      {
-        code: "TEACHER_NOT_APPLIED",
-        error: "Teacher dashboard access requires an approved teacher application.",
-      },
-      corsHeaders
-    );
-    return { ok: false, corsHeaders };
-  }
-
-  const teacherDoc = snap.data() || {};
-  if (teacherDoc.status === TEACHER_STATUSES.SUSPENDED) {
-    sendJson(
-      res,
-      403,
-      {
-        code: "TEACHER_SUSPENDED",
-        error: "Your teacher account has been suspended by Paper AI administration.",
-      },
-      corsHeaders
-    );
-    return { ok: false, corsHeaders };
-  }
-
-  if (teacherDoc.status !== TEACHER_STATUSES.APPROVED) {
-    sendJson(
-      res,
-      403,
-      {
-        code: "TEACHER_NOT_APPROVED",
-        status: teacherDoc.status || TEACHER_STATUSES.PENDING,
-        error: "Your teacher application is not approved yet.",
-      },
-      corsHeaders
-    );
+    sendJson(res, 503, { error: "Could not verify educator account." }, corsHeaders);
     return { ok: false, corsHeaders };
   }
 
@@ -131,24 +130,6 @@ export async function authenticateTeacher(req, res, opts = {}) {
     ...auth,
     teacherDoc,
   };
-}
-
-/**
- * Authenticate Paper AI owner/admin using unchanged isAdminIdentity from api/_lib/auth.js.
- */
-export async function authenticateOwner(req, res, opts = {}) {
-  const auth = await authenticateRequest(req, res, opts);
-  if (!auth.ok) return auth;
-  if (!isAdminIdentity(auth)) {
-    sendJson(
-      res,
-      403,
-      { code: "OWNER_ONLY", error: "Owner administrator privileges required." },
-      auth.corsHeaders
-    );
-    return { ok: false, corsHeaders: auth.corsHeaders };
-  }
-  return auth;
 }
 
 export { authenticateRequest, isAdminIdentity, sendJson };

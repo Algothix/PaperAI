@@ -13,7 +13,7 @@ import {
   formatShortDateTime,
   buildGuestShareUrl,
   copyShareUrl,
-  renderTeacherApprovalGate,
+  renderTeacherAccessDenied,
 } from "/teacher/js/teacher-ui-helpers.js";
 import { buildQrSvgString, downloadQrPng } from "/teacher/js/teacher-qr.js";
 import {
@@ -245,7 +245,7 @@ function renderBankSubmissionsPanel() {
   }
 
   const labelMap = {
-    pending_review: { cls: "teacher-status-pending", text: "In Admin Review Queue" },
+    pending_review: { cls: "teacher-status-pending", text: "Blind-Verified & Queued" },
     pending_verification: { cls: "teacher-status-pending", text: "Awaiting Blind Verification" },
     rejected_verification: { cls: "teacher-status-rejected", text: "Failed Blind Solve Check" },
     approved: { cls: "teacher-status-approved", text: "Approved in Bank" },
@@ -540,7 +540,7 @@ async function reloadHubData() {
   } catch (err) {
     if (err?.status === 403) {
       setHubSection("gate");
-      renderTeacherApprovalGate(document.getElementById("testHubApprovalGate"), err);
+      renderTeacherAccessDenied(document.getElementById("testHubApprovalGate"), err);
       return;
     }
     setHubSection("error");

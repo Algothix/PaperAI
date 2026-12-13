@@ -16,7 +16,6 @@ export function renderTeacherShell({
   activeTab = "dashboard",
   maxWidthClass = "max-w-6xl",
   showSidebar = true,
-  isAdmin = false,
 } = {}) {
   const headerHost = document.getElementById("teacherHeader");
   const navHost = document.getElementById("teacherNav");
@@ -74,9 +73,6 @@ export function renderTeacherShell({
     }).join("");
 
     const isApplyActive = activeTab === "apply";
-    const ownerLinkHtml = isAdmin || activeTab === "admin"
-      ? `<a href="/teacher/admin.html" class="block hover:text-ink hover:underline uppercase text-examred font-semibold">Owner Review Queues</a>`
-      : "";
 
     navHost.innerHTML = `
       <aside id="teacherDesktopSidebar" aria-label="Teacher sidebar" class="hidden ${showSidebar ? "lg:flex " : ""}fixed left-0 top-0 bottom-0 bg-paper border-r-2 border-ink flex-col justify-between p-md z-20 no-print">
@@ -85,8 +81,7 @@ export function renderTeacherShell({
           ${sidebarLinks}
         </nav>
         <div class="border-t border-gridline pt-sm space-y-1 font-label text-[10px] text-pencil">
-          ${ownerLinkHtml}
-          <a href="/teacher/apply.html" ${isApplyActive ? 'aria-current="page"' : ""} class="block hover:text-ink hover:underline uppercase ${isApplyActive ? "text-ink font-bold underline" : ""}">Teacher Application</a>
+          <a href="/teacher/apply.html" ${isApplyActive ? 'aria-current="page"' : ""} class="block hover:text-ink hover:underline uppercase ${isApplyActive ? "text-ink font-bold underline" : ""}">Educator Setup</a>
           <a href="/index.html" class="block hover:text-ink hover:underline uppercase">Student App &rarr;</a>
         </div>
       </aside>

@@ -7,7 +7,8 @@ The Teacher Platform is built as a strictly isolated add-on on branch `feature/t
 - **Default-deny Firestore rules:** Every new collection (`teachers`, `teacherTests`, `testPapers`, `shareCodes`, `bankSubmissions`, `teacherExamSessions`, `teacherExamKeys`, `teacherInvites`, `teacherRateLimits`, `teacherResetAudit`, `teacherDraftQuotas`) has zero client read/write access under unchanged `firestore.rules`. All access passes through authenticated Firebase Admin SDK handlers, and queries use single-field equality filters so zero new `firestore.indexes.json` composite indexes are required.
 
 ## 2. Endpoints (`api/teacher/[route].js`)
-- **Educator & Moderation:** `teacher-apply`, `teacher-admin`, `teacher-tests-list`, `teacher-test-update`, `teacher-test-delete`, `teacher-draft-save`, `teacher-draft-load`, `teacher-generate`, `teacher-test-publish`, `teacher-invites`, `teacher-results`, `teacher-reset-attempt`, `teacher-bank-submit`, `teacher-purge-expired`, `teacher-export-data`, `teacher-delete-account-data`.
+- **Educator & Data Controls:** `teacher-apply` (self-service educator profile setup), `teacher-tests-list`, `teacher-test-update`, `teacher-test-delete`, `teacher-draft-save`, `teacher-draft-load`, `teacher-generate`, `teacher-test-publish`, `teacher-invites`, `teacher-results`, `teacher-reset-attempt`, `teacher-bank-submit`, `teacher-purge-expired`, `teacher-export-data`, `teacher-delete-account-data`.
+- **Teacher Onboarding:** Every signed-in Google user is automatically verified as a teacher on first visit (`ensureAutoVerifiedTeacher`), allowing instant access to `/teacher/` and `/teacher/create.html` with zero admin approval queue.
 - **Guest Assessment:** `test-join`, `teacher-exam-start`, `teacher-exam-sync`, `teacher-exam-submit`, `result-view`.
 
 ## 3. Zero-Trust Invariants & Honest Limits
@@ -27,9 +28,9 @@ The Teacher Platform is built as a strictly isolated add-on on branch `feature/t
 
 ## 5. Question Bank Sharing Pipeline
 - Opt-in is off by default and requires explicit author consent at publish time or from `/teacher/test.html`.
-- Submitted items enter `bankSubmissions/{id}`, run Paper AI's blind-solve verifier (`runBlindSolveBatch`), and verified items wait in `/teacher/admin.html` for owner review/editing/approval.
+- Submitted items enter `bankSubmissions/{id}` and run Paper AI's blind-solve verifier (`runBlindSolveBatch`); accepted items enter `pending_review` (handled via `promoteSubmissionToBank`), while mismatched answers are rejected (`rejected_verification`).
 - Approved items are written via unchanged [`saveVerifiedQuestions`](../api/_lib/bank.js) with `source: "teacher"`, deduplicated by `hashQuestion`, and **never** expose the author's name or UID to student test pools.
-- Teachers may `withdraw` unapproved submissions directly or submit `request_removal` on approved bank questions for admin removal.
+- Teachers may `withdraw` unapproved submissions directly or submit `request_removal` on approved bank questions.
 
 ## 6. Firebase Spark Free-Tier Budget Estimate
 Firebase Spark daily limits: **50,000 reads**, **20,000 writes**, **20,000 deletes** per 24 hours.

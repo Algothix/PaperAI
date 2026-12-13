@@ -8,8 +8,8 @@ Per the isolation contract, **none** of the changes below have been applied to e
 - **`profile.html`**: Add an optional `"Teacher Portal"` card linking signed-in users to `/teacher/apply.html` (or `/teacher/index.html`) so educators can discover the Teacher Platform without modifying existing quota/BYOK/account cards.
 - **`js/ui.js` (`renderBottomNav` desktop sidebar footer)**: Optionally add a single link `"Teacher Portal →"` to `/teacher/index.html` alongside `"About Paper AI"`.
 
-## 2. Owner Admin Portal Link
-- **`admin.html`**: Optionally add a secondary link/button `"Open Teacher Governance →"` pointing to `/teacher/admin.html` (`Teacher Applications`, `Bank Review`, `Reset & Status Audit`).
+## 2. Teacher Setup & Creation Shortcut
+- Every signed-in Paper AI user is automatically verified as an educator without an admin queue (`/teacher/admin.html` has been removed). Optionally link `/teacher/create.html` directly from the dashboard CTA inside `profile.html`.
 
 ## 3. Existing Account Deletion & Data Export Hooks
 - **`api/delete-account.js` (`deleteAccountWithDeps`)**: Call `await deleteTeacherAccountDataWithDeps({ db, uid, payload: { confirm: true } })` from [`api/teacher/_handlers/teacher-delete-account-data.js`](../api/teacher/_handlers/teacher-delete-account-data.js) inside `delete_user_tree` cleanup so deleting a student+teacher account removes `teachers/{uid}`, `teacherDraftQuotas/{uid}`, owned tests/results, pending `bankSubmissions`, and anonymizes approved bank submissions in one atomic flow. *(See [`docs/OPEN_QUESTIONS.md`](./OPEN_QUESTIONS.md) #3 regarding unreleased student result windows.)*

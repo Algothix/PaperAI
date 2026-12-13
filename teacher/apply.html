@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';" />
-  <title>Teacher Application — Paper AI</title>
-  <meta name="description" content="Apply for educator access on Paper AI to create strict JEE, NEET, and MHT-CET mock tests." />
+  <title>Educator Profile Setup — Paper AI</title>
+  <meta name="description" content="Verify your Paper AI educator profile and start creating strict JEE, NEET, and MHT-CET mock tests immediately." />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/js/tailwind-config.js"></script>
@@ -26,9 +26,9 @@
     <section id="applySignedOut" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
       <div id="signedOutMascot" class="flex justify-center"></div>
       <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">TEACHER PLATFORM ACCESS</span>
-      <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-ink">Sign in to apply as a Paper AI educator</h1>
+      <h1 class="font-display text-display-lg-mobile sm:text-headline-lg text-ink">Sign in to start teaching on Paper AI</h1>
       <p class="font-body text-body-md text-graphite">
-        Approved teachers can build AI-assisted or manual mock tests for JEE, NEET, and MHT-CET with strict exam controls and class analytics.
+        Every signed-in user is verified automatically to build AI-assisted or manual mock tests for JEE, NEET, and MHT-CET with strict exam controls.
       </p>
       <button id="signInMainBtn" type="button" class="paper-btn-primary">Continue with Google</button>
     </section>
@@ -53,9 +53,9 @@
     <div id="applyWorkspace" class="hidden space-y-xl">
       <section class="border-b-2 border-ink pb-lg space-y-xs">
         <span class="font-label text-label-md text-pencil uppercase tracking-widest">EDUCATOR ONBOARDING</span>
-        <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">Teacher Application</h1>
+        <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">Educator Profile Setup</h1>
         <p class="font-body text-body-md text-graphite max-w-2xl">
-          Apply once for owner verification. Approved teachers still keep full access to their regular Paper AI student account.
+          Your signed-in account is verified for instant Teacher Dashboard access. Customize your display name, institute, and subjects below, or jump straight to creating tests.
         </p>
       </section>
 
@@ -63,15 +63,19 @@
         <div id="applyStatusMascot" class="shrink-0"></div>
         <div class="flex-1 space-y-xs">
           <div class="flex flex-wrap items-center gap-sm">
-            <span id="applyStatusChip" class="teacher-status-badge">PENDING</span>
+            <span id="applyStatusChip" class="teacher-status-badge teacher-status-approved">VERIFIED EDUCATOR</span>
           </div>
           <h2 id="applyStatusHeading" class="font-display text-headline-md text-ink"></h2>
           <p id="applyStatusBody" class="font-body text-sm text-graphite"></p>
           <p id="applyReviewNote" class="hidden font-mono text-xs border-l-2 border-ink bg-paper px-sm py-xs text-ink"></p>
-          <div id="applyDashboardCta" class="hidden pt-xs">
+          <div id="applyDashboardCta" class="flex flex-wrap gap-sm pt-xs">
             <a href="/teacher/index.html" class="paper-btn-primary text-xs">
               <span>Open Teacher Dashboard</span>
               <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="/teacher/create.html" class="paper-btn-secondary text-xs">
+              <span>Create Test Now</span>
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">edit_document</span>
             </a>
           </div>
         </div>
@@ -127,9 +131,9 @@
         <p id="applyFormError" role="alert" class="hidden border-l-2 border-examred pl-md font-mono text-xs text-examred"></p>
 
         <div class="flex flex-wrap items-center justify-between gap-md pt-xs border-t border-gridline">
-          <span class="font-mono text-[11px] text-pencil">Reviewed manually by the Paper AI owner.</span>
+          <span class="font-mono text-[11px] text-pencil">Instant verification — no admin approval required.</span>
           <button id="applySubmitBtn" type="submit" class="paper-btn-primary text-xs">
-            <span id="applySubmitLabel">Submit Application</span>
+            <span id="applySubmitLabel">Save Educator Profile</span>
             <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
           </button>
         </div>

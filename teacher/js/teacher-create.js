@@ -10,7 +10,7 @@ import { getByokStatus } from "/js/byok.js";
 import { teacherApiGet, teacherApiPost } from "/teacher/js/teacher-api.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "/teacher/js/teacher-shell.js";
 import {
-  renderTeacherApprovalGate,
+  renderTeacherAccessDenied,
   buildGuestShareUrl,
   copyShareUrl,
   formatShortDateTime,
@@ -1182,7 +1182,7 @@ async function bootCreateWizard() {
   } catch (err) {
     if (err?.status === 403) {
       setStateSection("gate");
-      renderTeacherApprovalGate(document.getElementById("createApprovalGate"), err);
+      renderTeacherAccessDenied(document.getElementById("createApprovalGate"), err);
       return;
     }
     setStateSection("error");

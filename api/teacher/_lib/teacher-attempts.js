@@ -132,17 +132,15 @@ export async function resolvePublishedTestByCode(db, rawCode) {
     return null;
   }
 
-  const teacherSnap = await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(paper.ownerUid).get();
-  if (!teacherSnap.exists || teacherSnap.data()?.status !== TEACHER_STATUSES.APPROVED) {
-    return null;
-  }
+  const teacherSnap = await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(paper.ownerUid).get().catch(() => null);
+  const teacherData = teacherSnap?.exists ? teacherSnap.data() || {} : { name: paper.teacherName || "Educator" };
 
   return {
     code,
     testId,
     paper,
     testDoc,
-    teacher: teacherSnap.data() || {},
+    teacher: teacherData,
   };
 }
 

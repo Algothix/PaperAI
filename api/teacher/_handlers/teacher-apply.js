@@ -1,14 +1,15 @@
-import { authenticateRequest, sendJson } from "../_lib/teacher-auth.js";
+import { authenticateRequest, ensureAutoVerifiedTeacher, sendJson } from "../_lib/teacher-auth.js";
 import { TEACHER_COLLECTIONS, TEACHER_RATE_LIMITS, TEACHER_STATUSES } from "../_lib/teacher-config.js";
 import { enforceTeacherRateLimit } from "../_lib/teacher-rate-limit.js";
 import { validateTeacherApplicationPayload } from "../_lib/teacher-validators.js";
 
 function sanitizeTeacherProfileView(docData = null) {
   if (!docData) {
-    return { status: TEACHER_STATUSES.NONE };
+    return { status: TEACHER_STATUSES.APPROVED, autoVerified: true };
   }
   return {
-    status: docData.status || TEACHER_STATUSES.PENDING,
+    status: TEACHER_STATUSES.APPROVED,
+    autoVerified: true,
     name: docData.name || "",
     institute: docData.institute || "",
     exams: Array.isArray(docData.exams) ? docData.exams : [],
@@ -16,8 +17,7 @@ function sanitizeTeacherProfileView(docData = null) {
     note: docData.note || "",
     appliedAt: docData.appliedAt || null,
     approvedAt: docData.approvedAt || null,
-    reviewedAt: docData.reviewedAt || null,
-    reviewNote: docData.reviewNote || "",
+    updatedAt: docData.updatedAt || null,
   };
 }
 
@@ -25,6 +25,7 @@ export async function runTeacherApply({
   db,
   uid,
   email = "",
+  token = {},
   method = "GET",
   body = {},
   nowMs = Date.now(),
@@ -37,12 +38,12 @@ export async function runTeacherApply({
   const ref = db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(uid);
 
   if (method === "GET") {
-    const snap = await ref.get();
+    const teacherDoc = await ensureAutoVerifiedTeacher(db, { uid, email, token }, nowMs);
     return {
       status: 200,
       body: {
         ok: true,
-        application: sanitizeTeacherProfileView(snap.exists ? snap.data() || {} : null),
+        application: sanitizeTeacherProfileView(teacherDoc),
       },
     };
   }
@@ -58,7 +59,7 @@ export async function runTeacherApply({
     return {
       status: 429,
       body: {
-        error: "Too many application updates. Please wait a little before submitting again.",
+        error: "Too many profile updates. Please wait a little before saving again.",
         retryAfterSec: rl.retryAfterSec,
       },
     };
@@ -73,43 +74,19 @@ export async function runTeacherApply({
     const snap = await tx.get(ref);
     const prev = snap.exists ? snap.data() || {} : null;
 
-    if (prev?.status === TEACHER_STATUSES.APPROVED) {
-      return {
-        status: 409,
-        body: {
-          code: "ALREADY_APPROVED",
-          error: "Your teacher application is already approved.",
-          application: sanitizeTeacherProfileView(prev),
-        },
-      };
-    }
-
-    if (prev?.status === TEACHER_STATUSES.SUSPENDED) {
-      return {
-        status: 403,
-        body: {
-          code: "TEACHER_SUSPENDED",
-          error: "Your teacher access is currently suspended. Contact Paper AI support.",
-          application: sanitizeTeacherProfileView(prev),
-        },
-      };
-    }
-
     const nextDoc = {
       uid,
-      email: String(email || "").toLowerCase().slice(0, 254),
-      status: TEACHER_STATUSES.PENDING,
+      email: String(email || prev?.email || "").toLowerCase().slice(0, 254),
+      status: TEACHER_STATUSES.APPROVED,
+      autoVerified: true,
       name: validated.data.name,
       institute: validated.data.institute,
       exams: validated.data.exams,
       subjects: validated.data.subjects,
       note: validated.data.note,
-      appliedAt: prev?.appliedAt && prev?.status === TEACHER_STATUSES.PENDING ? prev.appliedAt : nowMs,
+      appliedAt: prev?.appliedAt || nowMs,
+      approvedAt: prev?.approvedAt || nowMs,
       updatedAt: nowMs,
-      approvedAt: null,
-      reviewedAt: null,
-      reviewedBy: null,
-      reviewNote: "",
     };
 
     tx.set(ref, nextDoc, { merge: false });
@@ -132,7 +109,7 @@ export default async function handler(req, res) {
   });
   if (!auth.ok) return;
 
-  const { db, uid, email, method, body, corsHeaders } = auth;
-  const out = await runTeacherApply({ db, uid, email, method, body: body || {} });
+  const { db, uid, email, token, method, body, corsHeaders } = auth;
+  const out = await runTeacherApply({ db, uid, email, token, method, body: body || {} });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

@@ -16,5 +16,5 @@ Items intentionally left open or deferred (P2) without altering `main` files or 
 
 4. **P2 Optional Student & Assessment Features (Deferred Pending Core Rollout):**
    - `Google Sign-In Required` student access mode (using Firebase Auth strictly to bind 1 Google UID per test attempt).
-   - `Report this test` flag link on `/t/index.html` feeding the owner moderation queue on `/teacher/admin.html`.
+   - `Report this test` flag link on `/t/index.html`.
    - `Delete my result` self-service action for guests holding their private `/t/result/?k=<token>` token.

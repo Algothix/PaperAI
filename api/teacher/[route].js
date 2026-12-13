@@ -1,6 +1,5 @@
 import { sendJson } from "../_lib/http.js";
 import teacherApply from "./_handlers/teacher-apply.js";
-import teacherAdmin from "./_handlers/teacher-admin.js";
 import teacherTestsList from "./_handlers/teacher-tests-list.js";
 import teacherTestUpdate from "./_handlers/teacher-test-update.js";
 import teacherTestDelete from "./_handlers/teacher-test-delete.js";
@@ -27,7 +26,6 @@ export const config = {
 
 export const TEACHER_ROUTES = {
   "teacher-apply": teacherApply,
-  "teacher-admin": teacherAdmin,
   "teacher-tests-list": teacherTestsList,
   "teacher-test-update": teacherTestUpdate,
   "teacher-test-delete": teacherTestDelete,

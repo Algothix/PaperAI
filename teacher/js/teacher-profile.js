@@ -9,7 +9,7 @@ import {
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
 import { showToast } from "/js/ui.js";
 import { teacherApiGet, teacherApiPost } from "./teacher-api.js";
-import { formatShortDateTime, renderTeacherApprovalGate } from "./teacher-ui-helpers.js";
+import { formatShortDateTime, renderTeacherAccessDenied } from "./teacher-ui-helpers.js";
 
 renderTeacherShell({ activeTab: "profile", maxWidthClass: "max-w-4xl", showSidebar: true });
 
@@ -116,7 +116,7 @@ async function loadTeacherProfile() {
   } catch (err) {
     loadingEl?.classList.add("hidden");
     if (Number(err?.status) === 403) {
-      renderTeacherApprovalGate(gateEl, err);
+      renderTeacherAccessDenied(gateEl, err);
     } else {
       errorMsgEl.textContent = err?.message || "Could not load educator profile.";
       errorEl?.classList.remove("hidden");

@@ -7,9 +7,8 @@ import { execFileSync } from "node:child_process";
 import { runIsolationCheck } from "../../scripts/check-isolation.mjs";
 import { TEACHER_COLLECTIONS, TEACHER_STATUSES } from "../../api/teacher/_lib/teacher-config.js";
 import { validateTeacherApplicationPayload } from "../../api/teacher/_lib/teacher-validators.js";
-import { sha256Hex, timingSafeHashEqual, authenticateTeacher } from "../../api/teacher/_lib/teacher-auth.js";
+import { sha256Hex, timingSafeHashEqual, authenticateTeacher, ensureAutoVerifiedTeacher } from "../../api/teacher/_lib/teacher-auth.js";
 import { runTeacherApply } from "../../api/teacher/_handlers/teacher-apply.js";
-import { runTeacherAdmin } from "../../api/teacher/_handlers/teacher-admin.js";
 import teacherRouterHandler, { resolveTeacherRouteSlug } from "../../api/teacher/[route].js";
 
 function createTeacherMockDb(initial = {}) {
@@ -144,12 +143,12 @@ test("Existing unchanged firestore.rules denies direct client access to all new 
   }
 });
 
-test("Teacher router resolves slugs cleanly and returns 404 for unknown routes", async () => {
+test("Teacher router resolves slugs cleanly and returns 404 for unknown or removed routes", async () => {
   assert.equal(resolveTeacherRouteSlug({ query: { route: "teacher-apply" } }), "teacher-apply");
-  assert.equal(resolveTeacherRouteSlug({ url: "/api/teacher/teacher-admin?view=applications" }), "teacher-admin");
+  assert.equal(resolveTeacherRouteSlug({ url: "/api/teacher/teacher-tests-list" }), "teacher-tests-list");
 
   const r404 = createMockRes();
-  await teacherRouterHandler({ method: "GET", url: "/api/teacher/not-a-route", headers: {} }, r404);
+  await teacherRouterHandler({ method: "GET", url: "/api/teacher/teacher-admin", headers: {} }, r404);
   assert.equal(r404.statusCode, 404);
   assert.equal(r404.headers["Cache-Control"], "no-store");
 });
@@ -194,16 +193,33 @@ test("Teacher application validation rejects HTML/URLs/unknown fields and passes
   assert.deepEqual(good.data.exams, ["jee", "mhtcet"]);
 });
 
-test("Teacher apply + owner moderation workflow enforces RBAC, status transitions, and audit logs", async () => {
+test("Auto-verification workflow verifies every signed-in user immediately without admin approval", async () => {
   const db = createTeacherMockDb();
   const t0 = Date.parse("2026-12-11T08:00:00Z");
 
-  // 1. User checks initial state -> none
-  const initGet = await runTeacherApply({ db, uid: "u_t1", email: "prof@school.in", method: "GET", nowMs: t0 });
-  assert.equal(initGet.status, 200);
-  assert.equal(initGet.body.application.status, TEACHER_STATUSES.NONE);
+  // 1. Any signed-in user calling ensureAutoVerifiedTeacher gets immediate status="approved"
+  const autoDoc = await ensureAutoVerifiedTeacher(
+    db,
+    { uid: "u_auto", email: "newteacher@school.in", token: { name: "Prof. Auto" } },
+    t0
+  );
+  assert.equal(autoDoc.status, TEACHER_STATUSES.APPROVED);
+  assert.equal(autoDoc.autoVerified, true);
+  assert.equal(autoDoc.name, "Prof. Auto");
 
-  // 2. Submit application -> pending
+  // 2. GET /api/teacher/teacher-apply auto-verifies & returns approved status right away
+  const initGet = await runTeacherApply({
+    db,
+    uid: "u_t1",
+    email: "prof@school.in",
+    token: { name: "Prof. Kulkarni" },
+    method: "GET",
+    nowMs: t0,
+  });
+  assert.equal(initGet.status, 200);
+  assert.equal(initGet.body.application.status, TEACHER_STATUSES.APPROVED);
+
+  // 3. Updating educator profile saves immediately with status="approved" (zero admin approval)
   const subRes = await runTeacherApply({
     db,
     uid: "u_t1",
@@ -219,35 +235,10 @@ test("Teacher apply + owner moderation workflow enforces RBAC, status transition
     },
   });
   assert.equal(subRes.status, 200);
-  assert.equal(subRes.body.application.status, TEACHER_STATUSES.PENDING);
+  assert.equal(subRes.body.application.status, TEACHER_STATUSES.APPROVED);
 
-  // 3. Non-owner calling teacher-admin -> 403
-  const nonAdminRes = await runTeacherAdmin({
-    db,
-    auth: { ok: true, uid: "u_t1", email: "prof@school.in", token: { email_verified: true } },
-    method: "GET",
-  });
-  assert.equal(nonAdminRes.status, 403);
-
-  // 4. Owner approves teacher -> approved + audit entry
-  const ownerAuth = { ok: true, uid: "owner1", email: "paperaitestgenerator@gmail.com", token: { admin: true } };
-  const listRes = await runTeacherAdmin({ db, auth: ownerAuth, method: "GET", query: { status: "pending" } });
-  assert.equal(listRes.status, 200);
-  assert.equal(listRes.body.applications.length, 1);
-
-  const approveRes = await runTeacherAdmin({
-    db,
-    auth: ownerAuth,
-    method: "POST",
-    nowMs: t0 + 5000,
-    body: { action: "approve", targetUid: "u_t1", note: "Verified institution" },
-  });
-  assert.equal(approveRes.status, 200);
-  assert.equal(approveRes.body.application.status, TEACHER_STATUSES.APPROVED);
-  assert.equal([...db.store.keys()].filter((k) => k.startsWith("teacherResetAudit/")).length, 1);
-
-  // 5. Already approved teacher cannot re-submit application (409)
-  const dupApply = await runTeacherApply({
+  // 4. Verified teacher can update their educator profile again cleanly
+  const updateRes = await runTeacherApply({
     db,
     uid: "u_t1",
     email: "prof@school.in",
@@ -255,40 +246,14 @@ test("Teacher apply + owner moderation workflow enforces RBAC, status transition
     nowMs: t0 + 6000,
     body: {
       name: "Prof. Kulkarni",
-      institute: "Pune Science College",
-      exams: ["mhtcet"],
-      subjects: ["Physics"],
-      note: "Updated note with enough characters.",
+      institute: "Pune Science College & Lab",
+      exams: ["jee", "mhtcet"],
+      subjects: ["Physics", "Maths"],
+      note: "Updated bio cleanly without admin review.",
     },
   });
-  assert.equal(dupApply.status, 409);
-
-  // 6. Owner suspends teacher -> status suspended & re-apply blocked (403)
-  const suspendRes = await runTeacherAdmin({
-    db,
-    auth: ownerAuth,
-    method: "POST",
-    nowMs: t0 + 9000,
-    body: { action: "suspend", targetUid: "u_t1", note: "Policy review" },
-  });
-  assert.equal(suspendRes.status, 200);
-  assert.equal(suspendRes.body.application.status, TEACHER_STATUSES.SUSPENDED);
-
-  const suspApply = await runTeacherApply({
-    db,
-    uid: "u_t1",
-    email: "prof@school.in",
-    method: "POST",
-    nowMs: t0 + 10_000,
-    body: {
-      name: "Prof. Kulkarni",
-      institute: "Pune Science College",
-      exams: ["mhtcet"],
-      subjects: ["Physics"],
-      note: "Trying to reapply while suspended.",
-    },
-  });
-  assert.equal(suspApply.status, 403);
+  assert.equal(updateRes.status, 200);
+  assert.equal(updateRes.body.application.institute, "Pune Science College & Lab");
 });
 
 test("Constant-time hash comparison & Phase 1 teacher HTML/JS syntax & CSP compliance", () => {
@@ -298,7 +263,7 @@ test("Constant-time hash comparison & Phase 1 teacher HTML/JS syntax & CSP compl
   assert.equal(timingSafeHashEqual(h, "short"), false);
   assert.equal(typeof authenticateTeacher, "function");
 
-  for (const rel of ["teacher/apply.html", "teacher/admin.html"]) {
+  for (const rel of ["teacher/apply.html"]) {
     const html = fs.readFileSync(path.resolve(rel), "utf8");
     assert.ok(html.includes('http-equiv="Content-Security-Policy"'), `${rel} missing CSP meta`);
     const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/gi)];
@@ -315,14 +280,12 @@ test("Constant-time hash comparison & Phase 1 teacher HTML/JS syntax & CSP compl
     "teacher/js/teacher-api.js",
     "teacher/js/teacher-shell.js",
     "teacher/js/teacher-apply.js",
-    "teacher/js/teacher-admin.js",
     "api/teacher/[route].js",
     "api/teacher/_lib/teacher-config.js",
     "api/teacher/_lib/teacher-validators.js",
     "api/teacher/_lib/teacher-auth.js",
     "api/teacher/_lib/teacher-rate-limit.js",
     "api/teacher/_handlers/teacher-apply.js",
-    "api/teacher/_handlers/teacher-admin.js",
   ]) {
     execFileSync("node", ["--check", path.resolve(jsFile)]);
   }
