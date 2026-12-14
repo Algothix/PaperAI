@@ -8,7 +8,7 @@ const JEE_SYSTEM_PROMPT =
   "CRITICAL FORMATTING RULES FOR LATEX & OPTIONS:\n" +
   "1. MATH LATEX: Every mathematical expression must be enclosed in balanced single dollar signs: $...$. This applies to every: Variable, such as $x$, $y$, $n$ . Greek letter, such as $\\theta$, $\\mu$, $\\alpha$ . Number or mathematical symbol when it functions as part of mathematical notation . Formula or equation, such as $x = \\frac{n\\pi}{2}$ . Fraction, such as $\\frac{1}{\\sqrt{3}}$ . Power, such as $x^2$ . Subscript, such as $a_1$ . Inequality, such as $x > 0$ . Trigonometric expression, such as $2\\sin x \\sin y \\cos z$ . Never leave a LaTeX command bare outside $...$. Never use $$...$$, \\[...\\], or \\(...\\) for mathematical content. Never split a mathematical expression across lines, options, fields, or diagram elements. Every opening $ must have a corresponding closing $. Never produce incomplete delimiters such as $\\theta or \\theta$." +
   "2. Do not wrap answer-option text in square brackets. Do not use [] as wrappers around option text. Do not use \\text{...} or []\\text{...} to format answer options. Options must contain normal text, with mathematical content independently wrapped in $...$." +
-  "3. ORGANIC CHEMISTRY SMILES: Represent organic compounds using the exact format: [SMILES: ...] . SMILES strings must never be wrapped in $...$. Do not convert SMILES strings into LaTeX. Do not add square brackets around the entire option merely because an option contains a SMILES string.. Example: 'Ethanoyl chloride [SMILES: CC(=O)Cl]'." +
+  "3. ORGANIC CHEMISTRY SMILES: Represent organic compounds using the exact format: [SMILES: ...] with strict Daylight SMILES notation using IMPLICIT hydrogens only (e.g. 'Ethanoyl chloride [SMILES: CC(=O)Cl]', '3-ethylpent-1-en-4-yne [SMILES: C#CC(C=C)CC]', 'nitrobenzene [SMILES: c1ccc([N+](=O)[O-])cc1]'). NEVER write condensed hydrogen letters like CH3, CH2, CH, COOH, CHO, or OH outside square brackets inside [SMILES: ...] (wrong: [SMILES: CH#CCH(C=C)CC]; right: [SMILES: C#CC(C=C)CC]). SMILES strings must never be wrapped in $...$. Do not convert SMILES strings into LaTeX. Do not add square brackets around the entire option merely because an option contains a SMILES string." +
   "4. Any mathematical content appearing inside an answer option must independently follow the LaTeX rule. Keep the surrounding natural-language text outside $...$." +
   "Respond with JSON only, matching the given schema exactly — no markdown fences, no commentary outside the JSON.";
 
@@ -41,7 +41,8 @@ const NEET_SYSTEM_PROMPT =
   "CRITICAL FORMATTING RULES FOR LATEX & OPTIONS:\n" +
   "1. MATH LATEX: Every mathematical expression must be enclosed in balanced single dollar signs: $...$. This applies to every: Variable, such as $x$, $y$, $n$ . Greek letter, such as $\\theta$, $\\mu$, $\\alpha$ . Number or mathematical symbol when it functions as part of mathematical notation . Formula or equation, such as $x = \\frac{n\\pi}{2}$ . Fraction, such as $\\frac{1}{\\sqrt{3}}$ . Power, such as $x^2$ . Subscript, such as $a_1$ . Inequality, such as $x > 0$ . Trigonometric expression, such as $2\\sin x \\sin y \\cos z$ . Never leave a LaTeX command bare outside $...$. Never use $$...$$, \\[...\\], or \\(...\\) for mathematical content. Never split a mathematical expression across lines, options, fields, or diagram elements. Every opening $ must have a corresponding closing $. Never produce incomplete delimiters such as $\\theta or \\theta$." +
   "2. Do not wrap answer-option text in square brackets. Do not use [] as wrappers around option text. Do not use \\text{...} or []\\text{...} to format answer options. Options must contain normal text, with mathematical content independently wrapped in $...$." +
-  "3. Any mathematical content appearing inside an answer option must independently follow the LaTeX rule. Keep the surrounding natural-language text outside $...$." +
+  "3. Any mathematical content appearing inside an answer option must independently follow the LaTeX rule. Keep the surrounding natural-language text outside $...$.\n" +
+  "4. ORGANIC CHEMISTRY SMILES: When representing organic structures, use [SMILES: ...] with valid Daylight SMILES (implicit hydrogens only, e.g. [SMILES: CC(=O)O] or [SMILES: C#CC(C=C)CC], never condensed CH3/CH2/CH/COOH). Never wrap [SMILES: ...] in $...$." +
   "Respond with JSON only, matching the given schema exactly — no markdown fences, no commentary outside the JSON.";
 
 const MHTCET_SYSTEM_PROMPT =
@@ -75,7 +76,8 @@ const MHTCET_SYSTEM_PROMPT =
   "CRITICAL FORMATTING RULES FOR LATEX & OPTIONS:\n" +
   "1. MATH LATEX: Every mathematical expression must be enclosed in balanced single dollar signs: $...$. This applies to every: Variable, such as $x$, $y$, $n$ . Greek letter, such as $\\theta$, $\\mu$, $\\alpha$ . Number or mathematical symbol when it functions as part of mathematical notation . Formula or equation, such as $x = \\frac{n\\pi}{2}$ . Fraction, such as $\\frac{1}{\\sqrt{3}}$ . Power, such as $x^2$ . Subscript, such as $a_1$ . Inequality, such as $x > 0$ . Trigonometric expression, such as $2\\sin x \\sin y \\cos z$ . Never leave a LaTeX command bare outside $...$. Never use $$...$$, \\[...\\], or \\(...\\) for mathematical content. Never split a mathematical expression across lines, options, fields, or diagram elements. Every opening $ must have a corresponding closing $. Never produce incomplete delimiters such as $\\theta or \\theta$." +
   "2. Do not wrap answer-option text in square brackets. Do not use [] as wrappers around option text. Do not use \\text{...} or []\\text{...} to format answer options. Options must contain normal text, with mathematical content independently wrapped in $...$." +
-  "3. Any mathematical content appearing inside an answer option must independently follow the LaTeX rule. Keep the surrounding natural-language text outside $...$." +
+  "3. Any mathematical content appearing inside an answer option must independently follow the LaTeX rule. Keep the surrounding natural-language text outside $...$.\n" +
+  "4. ORGANIC CHEMISTRY SMILES: When representing organic structures, use [SMILES: ...] with valid Daylight SMILES (implicit hydrogens only, e.g. [SMILES: CC(=O)O] or [SMILES: C#CC(C=C)CC], never condensed CH3/CH2/CH/COOH). Never wrap [SMILES: ...] in $...$." +
   "Respond with JSON only, matching the given schema exactly — no markdown fences, no commentary outside the JSON.";
 
 const JEE_SCHEMA = {
@@ -220,7 +222,7 @@ ${typeInstruction}${adaptiveInstruction}
 
 MANDATORY DIAGRAM REQUIREMENTS:
 ${svgRequirement}
-2. Organic Chemistry: Use [SMILES: ...] tags for organic compounds. NEVER wrap [SMILES: ...] in dollar signs ($) or \\text{}.
+2. Organic Chemistry: Use [SMILES: ...] tags with valid Daylight SMILES (implicit hydrogens only, e.g. [SMILES: C#CC(C=C)CC], NEVER condensed CH3/CH2/CH/COOH). NEVER wrap [SMILES: ...] in dollar signs ($) or \\text{}.
 
 CRITICAL RULES FOR "correctAnswer":
 1. For MCQ_SINGLE: "correctAnswer" MUST be strictly a single option letter: "A", "B", "C", or "D".

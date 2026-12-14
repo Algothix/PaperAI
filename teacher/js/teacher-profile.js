@@ -1,9 +1,9 @@
 import { onAuth, signInWithGoogle, signOutUser } from "/js/firebase-init.js";
-import { getByokStatus } from "/js/byok.js";
 import { renderMascot } from "/js/mascot.js";
 import {
   TEACHER_MAX_ACTIVE_TESTS,
-  TEACHER_AI_DRAFT_LIMIT,
+  TEACHER_WEEKLY_TEST_LIMIT,
+  TEACHER_WEEKLY_AI_GEN_LIMIT,
   TEACHER_RESULT_RETENTION_DAYS,
 } from "./teacher-config.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
@@ -86,7 +86,9 @@ document.getElementById("tProfDeleteDataBtn")?.addEventListener("click", async (
 function renderProfile(data) {
   const t = data?.teacher || {};
   const s = data?.summary || {};
-  const byok = getByokStatus();
+  const q = data?.quota || {};
+  const testsQ = q.testsCreated || { used: 0, limit: TEACHER_WEEKLY_TEST_LIMIT, remaining: TEACHER_WEEKLY_TEST_LIMIT };
+  const aiQ = q.aiGenerations || { used: 0, limit: TEACHER_WEEKLY_AI_GEN_LIMIT, remaining: TEACHER_WEEKLY_AI_GEN_LIMIT };
   const activeCount = Math.max(0, (s.total || 0) - (s.archived || 0));
 
   document.getElementById("tProfName").textContent = t.name || currentUser?.displayName || "Educator";
@@ -96,9 +98,8 @@ function renderProfile(data) {
   document.getElementById("tProfSubjects").textContent = Array.isArray(t.subjects) && t.subjects.length ? t.subjects.join(", ") : "—";
   document.getElementById("tProfApprovedAt").textContent = formatShortDateTime(t.approvedAt);
   document.getElementById("tProfActiveTests").textContent = `${activeCount} / ${TEACHER_MAX_ACTIVE_TESTS} active tests`;
-  document.getElementById("tProfAiQuota").textContent = byok.active
-    ? `Using your personal Gemini key (${byok.model})`
-    : `Shared key (${TEACHER_AI_DRAFT_LIMIT} AI drafts per 6 hours)`;
+  document.getElementById("tProfAiQuota").textContent =
+    `${testsQ.used}/${testsQ.limit} tests created this week (${testsQ.remaining} left) · ${aiQ.used}/${aiQ.limit} AI generations used (${aiQ.remaining} left)`;
   document.getElementById("tProfRetention").textContent = `${TEACHER_RESULT_RETENTION_DAYS} days auto-retention`;
 }
 

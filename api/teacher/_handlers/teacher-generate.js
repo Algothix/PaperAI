@@ -1,21 +1,19 @@
 /**
  * POST /api/teacher/teacher-generate
- * Generates an editable AI draft question batch for an approved teacher.
- * - Uses teacher's BYOK Gemini key + model when X-User-Gemini-Key is provided (never falls back to shared key)
- * - Otherwise enforces TEACHER_AI_DRAFT_LIMIT (10 drafts per 6 hours) in teacherDraftQuotas/{uid}
- *   plus global Gemini budget protection, without touching student quotas or writing to questionBank.
+ * Generates an editable AI draft question batch for a verified teacher.
+ * - Strict server-side limit: TEACHER_WEEKLY_AI_GEN_LIMIT (5 batches per 7-day week)
+ *   stored atomically in teacherDraftQuotas/{uid}, plus global Gemini budget protection.
+ * - No personal BYOK option/bypass for teachers.
  */
 import { authenticateTeacher, sendJson } from "../_lib/teacher-auth.js";
 import {
-  TEACHER_COLLECTIONS,
   TEACHER_ALLOWED_EXAMS,
-  TEACHER_AI_DRAFT_LIMIT,
-  TEACHER_AI_DRAFT_WINDOW_MS,
+  TEACHER_WEEKLY_AI_GEN_LIMIT,
 } from "../_lib/teacher-config.js";
+import { consumeTeacherWeeklyQuota } from "../_lib/teacher-weekly-quota.js";
 import { cleanPlainText, hasRejectedMarkupOrUrl } from "../_lib/teacher-validators.js";
 import { sanitizeDraftQuestion } from "../_lib/teacher-questions.js";
 import { callGemini, GeminiError } from "../../_lib/gemini.js";
-import { extractByokHeaders } from "../../_lib/byok.js";
 import { consumeGlobalGeminiBudget } from "../../_lib/quotas.js";
 import {
   getSystemPrompt,
@@ -89,50 +87,6 @@ function normalizeSubjectCounts(rawCounts, subjects = [], totalCount = 10) {
   return sum === totalCount && sum > 0 ? out : null;
 }
 
-async function consumeTeacherDraftQuota(db, uid, nowMs = Date.now()) {
-  const ref = db.collection(TEACHER_COLLECTIONS.DRAFT_QUOTAS).doc(uid);
-  return db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const data = snap.exists ? snap.data() || {} : {};
-    const prevReset = Number(data.resetAtMs) || 0;
-    const windowExpired = !prevReset || nowMs >= prevReset;
-    const used = windowExpired ? 0 : Math.max(0, Number(data.used) || 0);
-    const resetAtMs = windowExpired ? nowMs + TEACHER_AI_DRAFT_WINDOW_MS : prevReset;
-
-    if (used >= TEACHER_AI_DRAFT_LIMIT) {
-      return {
-        allowed: false,
-        used,
-        limit: TEACHER_AI_DRAFT_LIMIT,
-        remaining: 0,
-        resetAtMs,
-        retryAfterSec: Math.max(1, Math.ceil((resetAtMs - nowMs) / 1000)),
-      };
-    }
-
-    const nextUsed = used + 1;
-    tx.set(
-      ref,
-      {
-        uid,
-        used: nextUsed,
-        limit: TEACHER_AI_DRAFT_LIMIT,
-        resetAtMs,
-        updatedAt: new Date(nowMs).toISOString(),
-      },
-      { merge: true }
-    );
-
-    return {
-      allowed: true,
-      used: nextUsed,
-      limit: TEACHER_AI_DRAFT_LIMIT,
-      remaining: Math.max(0, TEACHER_AI_DRAFT_LIMIT - nextUsed),
-      resetAtMs,
-    };
-  });
-}
-
 function redactSecret(text, secret) {
   const s = String(text || "AI generation failed.");
   if (!secret) return s;
@@ -182,48 +136,29 @@ export async function runTeacherGenerate({
       ? "Balanced mix (~30% Easy, ~50% Moderate, ~20% Hard)"
       : difficulty;
 
-  const byok = extractByokHeaders({ headers });
-  const keyMode = byok.hasKeyHeader ? "byok" : "shared";
+  // Strict server-side limit (5 AI generations per week, no BYOK bypass allowed)
+  const keyMode = "shared";
+  const quota = await consumeTeacherWeeklyQuota(db, uid, "ai_generate", nowMs);
+  if (!quota.allowed) {
+    return {
+      status: 429,
+      body: {
+        code: "TEACHER_DRAFT_QUOTA_EXCEEDED",
+        error: `Weekly AI generation limit reached (${TEACHER_WEEKLY_AI_GEN_LIMIT} batches per week). Write questions manually or wait until your weekly quota resets.`,
+        quota,
+      },
+    };
+  }
 
-  if (keyMode === "byok") {
-    if (!byok.keyValid) {
-      return {
-        status: 401,
-        body: {
-          code: "INVALID_BYOK_KEY",
-          error: "Your Gemini API key format is invalid. Check it in Profile -> AI Settings.",
-        },
-      };
-    }
-    if (byok.hasModelHeader && !byok.modelValid) {
-      return {
-        status: 400,
-        body: { error: "Selected Gemini model identifier is invalid." },
-      };
-    }
-  } else {
-    const quota = await consumeTeacherDraftQuota(db, uid, nowMs);
-    if (!quota.allowed) {
-      return {
-        status: 429,
-        body: {
-          code: "TEACHER_DRAFT_QUOTA_EXCEEDED",
-          error: `Shared AI draft limit reached (${TEACHER_AI_DRAFT_LIMIT} batches per 6 hours). Add your own Gemini key in Profile or write questions manually.`,
-          quota,
-        },
-      };
-    }
-
-    const globalBudget = await consumeGlobalBudgetFn(db, { units: 1, nowMs });
-    if (!globalBudget?.allowed) {
-      return {
-        status: 429,
-        body: {
-          code: "GLOBAL_BUDGET_REACHED",
-          error: "Paper AI's shared daily Gemini limit has been reached. Try again later or use your own Gemini key in Profile.",
-        },
-      };
-    }
+  const globalBudget = await consumeGlobalBudgetFn(db, { units: 1, nowMs });
+  if (!globalBudget?.allowed) {
+    return {
+      status: 429,
+      body: {
+        code: "GLOBAL_BUDGET_REACHED",
+        error: "Paper AI's shared daily Gemini limit has been reached. Try again later or write questions manually.",
+      },
+    };
   }
 
   const subjects = Object.keys(topicRes.topicsBySubject);
@@ -246,9 +181,7 @@ export async function runTeacherGenerate({
   };
 
   const genOpts = {
-    keyMode,
-    apiKey: keyMode === "byok" ? byok.userKey : undefined,
-    model: keyMode === "byok" ? byok.model : undefined,
+    keyMode: "shared",
     systemInstruction: getSystemPrompt(exam),
     temperature: getDefaultTemperature(exam),
     timeoutMs: 32000,
@@ -261,12 +194,12 @@ export async function runTeacherGenerate({
     generated = await generateFn(prompt, getResponseSchema(exam), genOpts);
   } catch (err) {
     const status = err instanceof GeminiError ? err.statusCode : 502;
-    const msg = redactSecret(err?.message || "Failed to generate questions with Gemini.", keyMode === "byok" ? byok.userKey : "");
+    const rawHeaderKey = String(headers?.["x-user-gemini-key"] || headers?.["X-User-Gemini-Key"] || "");
+    const msg = redactSecret(err?.message || "Failed to generate questions with Gemini.", rawHeaderKey);
     return {
       status,
       body: {
         error: msg,
-        ...(err?.invalidKey ? { code: "INVALID_BYOK_KEY" } : {}),
       },
     };
   }
@@ -327,6 +260,7 @@ export async function runTeacherGenerate({
     body: {
       ok: true,
       keyMode,
+      quota,
       verifiedCount: sanitizedQuestions.filter((q) => q.verified).length,
       questions: sanitizedQuestions,
     },

@@ -3,7 +3,9 @@ import {
   TEACHER_COLLECTIONS,
   TEACHER_TEST_STATUSES,
   TEACHER_MAX_ACTIVE_TESTS,
+  TEACHER_WEEKLY_TEST_LIMIT,
 } from "../_lib/teacher-config.js";
+import { consumeTeacherWeeklyQuota } from "../_lib/teacher-weekly-quota.js";
 import {
   SAFE_TEST_ID_RE,
   computeResultsReleaseAt,
@@ -59,6 +61,17 @@ export async function runTeacherTestUpdate({ db, uid, body = {}, nowMs = Date.no
       return {
         status: 429,
         body: { error: `Maximum ${TEACHER_MAX_ACTIVE_TESTS} active tests reached. Archive or delete an older test first.` },
+      };
+    }
+    const weeklyQuota = await consumeTeacherWeeklyQuota(db, uid, "test_create", nowMs);
+    if (!weeklyQuota.allowed) {
+      return {
+        status: 429,
+        body: {
+          code: "TEACHER_WEEKLY_TEST_LIMIT_EXCEEDED",
+          error: `Weekly limit reached (${TEACHER_WEEKLY_TEST_LIMIT} tests per week). Wait until your weekly quota resets before creating another test.`,
+          quota: weeklyQuota,
+        },
       };
     }
 

@@ -26,7 +26,6 @@ import {
   hashLivePin,
 } from "../_lib/teacher-invites.js";
 import { queueBankSubmissionsForTest } from "../_lib/teacher-bank.js";
-import { extractByokHeaders } from "../../_lib/byok.js";
 
 const ACCESS_SET = new Set(Object.values(TEACHER_ACCESS_MODES));
 
@@ -290,7 +289,6 @@ export async function runTeacherTestPublish({
 
   let bankSummary = null;
   if (saveToBank) {
-    const byok = extractByokHeaders({ headers });
     bankSummary = await queueBankSubmissionsForTest({
       db,
       uid,
@@ -300,7 +298,7 @@ export async function runTeacherTestPublish({
       consentAt: testPatch.bankConsentAt || nowMs,
       nowMs,
       verifyFn,
-      byok: byok?.hasKeyHeader && byok?.keyValid ? byok : null,
+      byok: null,
     });
   }
 

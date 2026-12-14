@@ -5,11 +5,13 @@ import {
   TEACHER_ALLOWED_EXAMS,
   TEACHER_ACCESS_MODES,
   TEACHER_MAX_ACTIVE_TESTS,
+  TEACHER_WEEKLY_TEST_LIMIT,
   TEACHER_MAX_QUESTIONS_PER_TEST,
   TEACHER_MIN_DURATION_MIN,
   TEACHER_MAX_DURATION_MIN,
   TEACHER_DEFAULT_TIMEZONE,
 } from "../_lib/teacher-config.js";
+import { consumeTeacherWeeklyQuota, readTeacherWeeklyQuota } from "../_lib/teacher-weekly-quota.js";
 import { cleanPlainText, hasRejectedMarkupOrUrl } from "../_lib/teacher-validators.js";
 import {
   SAFE_TEST_ID_RE,
@@ -66,6 +68,7 @@ export async function runTeacherDraftSave({ db, uid, body = {}, nowMs = Date.now
   let existingDoc = null;
   let existingQById = new Map();
 
+  let createdQuota = null;
   if (isNew) {
     const activeCount = await countTeacherOwnedTests(db, uid);
     if (activeCount >= TEACHER_MAX_ACTIVE_TESTS) {
@@ -74,6 +77,18 @@ export async function runTeacherDraftSave({ db, uid, body = {}, nowMs = Date.now
         body: { error: `Maximum ${TEACHER_MAX_ACTIVE_TESTS} active tests reached. Archive or delete an old test first.` },
       };
     }
+    const weeklyQuota = await consumeTeacherWeeklyQuota(db, uid, "test_create", nowMs);
+    if (!weeklyQuota.allowed) {
+      return {
+        status: 429,
+        body: {
+          code: "TEACHER_WEEKLY_TEST_LIMIT_EXCEEDED",
+          error: `Weekly limit reached (${TEACHER_WEEKLY_TEST_LIMIT} tests per week). You can still edit existing drafts or wait until next week.`,
+          quota: weeklyQuota,
+        },
+      };
+    }
+    createdQuota = weeklyQuota;
     const newId = generateTestId();
     testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(newId);
   } else {
@@ -241,12 +256,15 @@ export async function runTeacherDraftSave({ db, uid, body = {}, nowMs = Date.now
     }
   }
 
+  const quotaSnapshot = await readTeacherWeeklyQuota(db, uid, nowMs);
   return {
     status: 200,
     body: {
       ok: true,
       test: formatTeacherTestSummary(testRef.id, testPayload, nowMs),
       questions: finalQuestions,
+      quota: quotaSnapshot,
+      ...(createdQuota ? { createdQuota } : {}),
     },
   };
 }

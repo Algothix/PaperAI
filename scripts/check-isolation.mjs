@@ -18,10 +18,18 @@ const ALLOWED_NEW_PREFIXES = [
 
 const ALLOWED_EXACT_FILES = new Set([
   "index.html", // User-approved Teacher Platform home spotlight & Student Dashboard League/Most Missed cards
-  "js/ui.js", // User-approved League tab in primary navbar & bottom nav
+  "js/ui.js", // User-approved League tab & SMILES rendering/repair fixes
   "js/gamification-config.js", // User-approved computeLeagueTopOnePercentStats helper
+  "css/paper.css", // Shared SMILES & diagram layout rules
   "league.html", // User-approved activeTab: "league" highlight
+  "jee-generator.html", // Valid HTML question container wrapping SMILES cleanly
+  "neet-generator.html", // SmilesDrawer v2.4.1 & valid HTML question container
+  "mht-cet-generator.html", // SmilesDrawer v2.4.1 & valid HTML question container
+  "notebook.html", // SmilesDrawer v2.4.1 alignment
+  "top-questions.html", // SmilesDrawer v2.4.1 alignment
+  "api/_lib/prompts.js", // Strict Daylight SMILES prompt instruction
   "tests/dashboard-league-missed.test.js", // Unit tests for League nav, Top 1% XP helper & Most Missed card
+  "tests/smiles-rendering.test.js", // Unit tests for SMILES extraction, condensed repair & generator script tags
   "scripts/check-isolation.mjs",
   "docs/TEACHER_PLATFORM.md",
   "docs/TEACHER_INTEGRATION_POINTS.md",

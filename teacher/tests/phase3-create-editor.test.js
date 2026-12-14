@@ -22,6 +22,9 @@ import { parseQuestionsCsv } from "../js/teacher-csv.js";
 import {
   TEACHER_AI_DRAFT_LIMIT,
   TEACHER_AI_DRAFT_WINDOW_MS,
+  TEACHER_WEEKLY_TEST_LIMIT,
+  TEACHER_WEEKLY_AI_GEN_LIMIT,
+  TEACHER_WEEKLY_QUOTA_WINDOW_MS,
   TEACHER_MAX_ACTIVE_TESTS,
 } from "../../api/teacher/_lib/teacher-config.js";
 
@@ -298,9 +301,59 @@ test("teacher-draft-save & load enforce ownership, attempt lock, and active test
   }
   const capRes = await runTeacherDraftSave({ db: fullDb, uid: "teacher_cap", body: { title: "Overflow" } });
   assert.equal(capRes.status, 429);
+
+  // Strict 5/week limit on creating new tests; editing existing draft allowed; deleting cannot bypass; resets after 7 days
+  const wkDb = createPhase3MockDb();
+  const wkStart = 1_800_000_000_000;
+  let firstCreatedId = "";
+  for (let i = 0; i < TEACHER_WEEKLY_TEST_LIMIT; i++) {
+    const r = await runTeacherDraftSave({
+      db: wkDb,
+      uid: "teacher_wk",
+      nowMs: wkStart + i * 1000,
+      body: { title: `Weekly Test ${i + 1}`, exam: "jee" },
+    });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.quota.testsCreated.used, i + 1);
+    assert.equal(r.body.quota.testsCreated.remaining, TEACHER_WEEKLY_TEST_LIMIT - (i + 1));
+    if (i === 0) firstCreatedId = r.body.test.id;
+  }
+
+  // Deleting an existing draft does NOT free a weekly slot
+  await wkDb.collection("teacherTests").doc(firstCreatedId).delete();
+  const sixthNew = await runTeacherDraftSave({
+    db: wkDb,
+    uid: "teacher_wk",
+    nowMs: wkStart + 10_000,
+    body: { title: "Sixth Test Blocked" },
+  });
+  assert.equal(sixthNew.status, 429);
+  assert.equal(sixthNew.body.code, "TEACHER_WEEKLY_TEST_LIMIT_EXCEEDED");
+
+  // Editing an existing test still works even when 5/5 weekly creation slots are used
+  const existingTests = [...wkDb._store.keys()].filter((k) => k.startsWith("teacherTests/"));
+  const keepId = existingTests[0].split("/")[1];
+  const editExisting = await runTeacherDraftSave({
+    db: wkDb,
+    uid: "teacher_wk",
+    nowMs: wkStart + 11_000,
+    body: { testId: keepId, title: "Updated Existing Draft" },
+  });
+  assert.equal(editExisting.status, 200);
+  assert.equal(editExisting.body.test.title, "Updated Existing Draft");
+
+  // Resets after 7-day weekly window elapses
+  const nextWeekSave = await runTeacherDraftSave({
+    db: wkDb,
+    uid: "teacher_wk",
+    nowMs: wkStart + TEACHER_WEEKLY_QUOTA_WINDOW_MS + 1000,
+    body: { title: "Next Week Test 1" },
+  });
+  assert.equal(nextWeekSave.status, 200);
+  assert.equal(nextWeekSave.body.quota.testsCreated.used, 1);
 });
 
-test("teacher-generate enforces quotas, BYOK isolation without fallback, key redaction, and prompt-injection guards", async () => {
+test("teacher-generate enforces strict 5/week limit (no BYOK option/bypass), key redaction, and prompt-injection guards", async () => {
   const db = createPhase3MockDb();
   const baseNow = 1_700_000_000_000;
 
@@ -372,6 +425,9 @@ test("teacher-generate enforces quotas, BYOK isolation without fallback, key red
   assert.equal(genRes.status, 200);
   assert.equal(calls, 2);
   assert.equal(genRes.body.keyMode, "shared");
+  assert.equal(genRes.body.quota.used, 1);
+  assert.equal(genRes.body.quota.limit, TEACHER_WEEKLY_AI_GEN_LIMIT);
+  assert.equal(genRes.body.quota.remaining, TEACHER_WEEKLY_AI_GEN_LIMIT - 1);
   assert.equal(genRes.body.verifiedCount, 1);
   assert.equal(genRes.body.questions[0].verified, true);
   assert.equal(genRes.body.questions[0].origin, "ai_verified");
@@ -380,39 +436,45 @@ test("teacher-generate enforces quotas, BYOK isolation without fallback, key red
   // Never touches questionBank or student users/{uid}
   assert.equal([...db._store.keys()].some((k) => k.startsWith("questionBank/") || k.startsWith("users/")), false);
 
-  // 3. Exhaust 10/6h quota on shared key, then BYOK still works cleanly
+  // 3. Exhaust strict 5/week limit; sending personal x-user-gemini-key header CANNOT bypass (no BYOK for teachers)
   await db.collection("teacherDraftQuotas").doc("t1").set({
     uid: "t1",
-    used: TEACHER_AI_DRAFT_LIMIT,
-    limit: TEACHER_AI_DRAFT_LIMIT,
-    resetAtMs: baseNow + TEACHER_AI_DRAFT_WINDOW_MS,
+    used: TEACHER_WEEKLY_AI_GEN_LIMIT,
+    aiUsed: TEACHER_WEEKLY_AI_GEN_LIMIT,
+    limit: TEACHER_WEEKLY_AI_GEN_LIMIT,
+    resetAtMs: baseNow + TEACHER_WEEKLY_QUOTA_WINDOW_MS,
+    aiResetAtMs: baseNow + TEACHER_WEEKLY_QUOTA_WINDOW_MS,
   });
 
   const quotaHit = await runTeacherGenerate({
     db,
     uid: "t1",
     nowMs: baseNow + 1000,
-    body: { exam: "neet", topicsBySubject: { Physics: ["Optics"] }, count: 2 },
-    consumeGlobalBudgetFn: async () => ({ allowed: true }),
-    generateFn: async () => ({ questions: [] }),
-  });
-  assert.equal(quotaHit.status, 429);
-  assert.equal(quotaHit.body.code, "TEACHER_DRAFT_QUOTA_EXCEEDED");
-
-  // 4. BYOK skips shared teacher quota & global budget and uses user key + model
-  let observedOpts = null;
-  const byokRes = await runTeacherGenerate({
-    db,
-    uid: "t1",
-    nowMs: baseNow + 2000,
     headers: {
       "x-user-gemini-key": "AIzaSyTeacherSecretKey_123456789012345",
       "x-user-gemini-model": "gemini-2.5-flash",
     },
-    body: { exam: "neet", topicsBySubject: { Physics: ["Optics"] }, count: 1 },
-    consumeGlobalBudgetFn: async () => {
-      throw new Error("Global shared budget MUST NOT be charged in BYOK mode");
+    body: { exam: "neet", topicsBySubject: { Physics: ["Optics"] }, count: 2 },
+    consumeGlobalBudgetFn: async () => ({ allowed: true }),
+    generateFn: async () => {
+      throw new Error("Upstream generate MUST NOT run after 5/week limit reached");
     },
+  });
+  assert.equal(quotaHit.status, 429);
+  assert.equal(quotaHit.body.code, "TEACHER_DRAFT_QUOTA_EXCEEDED");
+
+  // 4. After 7-day window elapses, teacher can generate again on shared engine (never uses x-user-gemini-key)
+  let observedOpts = null;
+  const resetRes = await runTeacherGenerate({
+    db,
+    uid: "t1",
+    nowMs: baseNow + TEACHER_WEEKLY_QUOTA_WINDOW_MS + 1000,
+    headers: {
+      "x-user-gemini-key": "AIzaSyIgnoredHeaderKey_123456789012345",
+      "x-user-gemini-model": "gemini-2.5-flash",
+    },
+    body: { exam: "neet", topicsBySubject: { Physics: ["Optics"] }, count: 1 },
+    consumeGlobalBudgetFn: async () => ({ allowed: true }),
     generateFn: async (_p, schema, opts) => {
       if (!schema.required?.includes("results")) {
         observedOpts = opts;
@@ -432,19 +494,21 @@ test("teacher-generate enforces quotas, BYOK isolation without fallback, key red
       return { results: [{ index: 0, solvedAnswer: "B", verdict: "accept" }] };
     },
   });
-  assert.equal(byokRes.status, 200);
-  assert.equal(byokRes.body.keyMode, "byok");
-  assert.equal(observedOpts.keyMode, "byok");
-  assert.equal(observedOpts.apiKey, "AIzaSyTeacherSecretKey_123456789012345");
-  assert.equal(observedOpts.model, "gemini-2.5-flash");
+  assert.equal(resetRes.status, 200);
+  assert.equal(resetRes.body.keyMode, "shared");
+  assert.equal(observedOpts.keyMode, "shared");
+  assert.equal(observedOpts.apiKey, undefined);
+  assert.equal(resetRes.body.quota.used, 1);
 
-  // 5. Bad BYOK key never leaks in error or falls back to shared key
+  // 5. Upstream error never echoes header secret
   const secretStr = "AIzaSyLeakyKey99999999999999999999999";
   const errLeakRes = await runTeacherGenerate({
     db,
     uid: "t1",
+    nowMs: baseNow + TEACHER_WEEKLY_QUOTA_WINDOW_MS + 2000,
     headers: { "x-user-gemini-key": secretStr },
     body: { exam: "mhtcet", topicsBySubject: { Maths: ["Matrices"] }, count: 1 },
+    consumeGlobalBudgetFn: async () => ({ allowed: true }),
     generateFn: async () => {
       throw new Error(`Upstream rejected ${secretStr}`);
     },
@@ -479,6 +543,7 @@ test("Phase 3 UI hygiene: zero syntax errors, strict CSP, zero inline scripts, a
     "teacher/js/teacher-create.js",
     "api/teacher/_lib/teacher-scoring.js",
     "api/teacher/_lib/teacher-questions.js",
+    "api/teacher/_lib/teacher-weekly-quota.js",
     "api/teacher/_handlers/teacher-draft-save.js",
     "api/teacher/_handlers/teacher-draft-load.js",
     "api/teacher/_handlers/teacher-generate.js",

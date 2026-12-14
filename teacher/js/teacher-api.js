@@ -1,10 +1,9 @@
 import { getCurrentIdToken } from "/js/firebase-init.js";
-import { getByokRequestHeaders } from "/js/byok.js";
 import { ApiError } from "/js/api.js";
 
 /**
  * Authenticated fetch wrapper for /api/teacher/* endpoints.
- * Attaches Firebase ID token and optionally forwards BYOK headers on teacher-generate.
+ * Attaches Firebase ID token cleanly (personal BYOK keys are disabled for Teacher Portal).
  */
 export function resolveTeacherApiUrl(rawPath) {
   const s = String(rawPath || "").trim();
@@ -14,17 +13,15 @@ export function resolveTeacherApiUrl(rawPath) {
 
 export async function teacherApiRequest(
   path,
-  { method = "POST", body = null, signal = null, includeByok = false } = {}
+  { method = "POST", body = null, signal = null } = {}
 ) {
   const url = resolveTeacherApiUrl(path);
   let token = await getCurrentIdToken(false);
-  const byokHeaders = includeByok ? getByokRequestHeaders() : {};
 
   const send = async (idToken) => {
     const res = await fetch(url, {
       method,
       headers: {
-        ...byokHeaders,
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`,
       },

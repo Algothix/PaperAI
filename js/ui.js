@@ -131,13 +131,110 @@ export function sanitizeSvgMarkup(rawSvg) {
 
 export function sanitizeSmiles(smiles) {
   if (!smiles) return "";
-  return String(smiles)
-    .trim()
-    .replace(/^\[SMILES:\s*/i, "")
-    .replace(/\]$/, "")
-    .replace(/["']/g, "")
+  let s = String(smiles).trim();
+  if (/^\[SMILES:/i.test(s)) {
+    s = s.replace(/^\[SMILES:\s*/i, "").replace(/\]$/, "");
+  }
+  return s
+    .replace(/["'`]/g, "")
+    .replace(/[−–—]/g, "-")
+    .replace(/═/g, "=")
+    .replace(/≡/g, "#")
     .replace(/\s+/g, "")
     .trim();
+}
+
+/**
+ * Repair common condensed-formula mistakes LLMs emit inside [SMILES: ...] tags
+ * (e.g. CH#CCH(C=C)CC -> C#CC(C=C)CC, CH3-COOH -> C-C(=O)O, C6H5-OH -> c1ccccc1-O),
+ * while preserving valid bracketed SMILES tokens ([NH4+], [O-], [C@H], etc.) untouched.
+ */
+export function repairCondensedSmiles(smiles) {
+  const cleaned = sanitizeSmiles(smiles);
+  if (!cleaned) return "";
+
+  const segments = cleaned.split(/(\[[^\]]*\])/g);
+  const fixedSegments = segments.map((seg, idx) => {
+    // Odd indices are inside square brackets [...] — preserve exact valid SMILES atom specs
+    if (idx % 2 === 1) return seg;
+
+    let out = seg;
+    // Condensed phenyl / benzene formulas
+    out = out.replace(/C6H6/g, "c1ccccc1");
+    out = out.replace(/C6H5/g, "c1ccccc1");
+    // Common condensed functional groups outside brackets
+    out = out.replace(/HOOC(?=$|[A-Za-z0-9()=\-#])/g, "OC(=O)");
+    out = out.replace(/COOH(?=$|[)\]=#-])/g, "C(=O)O");
+    out = out.replace(/NO2(?=$|[)\]=#-A-Za-z0-9])/g, "[N+](=O)[O-]");
+    out = out.replace(/SO3H(?=$|[)\]=#-])/g, "S(=O)(=O)O");
+    // Terminal/branch aldehyde condensed -CHO (avoid rewriting O=CH-C in the middle of chains)
+    out = out.replace(/(?<=^|[A-Za-z0-9()=\-#])CHO(?=$|[)\]])/g, "C=O");
+    // Leading condensed H (e.g. HO-CH2-CH3 -> O-C-C)
+    out = out.replace(/^H[0-9]*(?=[CNOSPcnosp(=#-])/g, "");
+    // Explicit hydrogens attached to organic-subset atoms outside brackets (never Cl/Br)
+    out = out.replace(/([CNOSPcnosp])H[0-9]*/g, "$1");
+    // Handle reversed condensed H like H3C- or H2N- at chain/branch boundaries
+    out = out.replace(/(^|[(=#\-])H[0-9]*([CNOSPcnosp])/g, "$1$2");
+    return out;
+  });
+
+  return fixedSegments.join("");
+}
+
+export function buildSmilesCandidates(rawSmiles) {
+  const base = sanitizeSmiles(rawSmiles);
+  if (!base) return [];
+  const candidates = [base];
+  const repaired = repairCondensedSmiles(base);
+  if (repaired && repaired !== base) {
+    candidates.push(repaired);
+  }
+  // If repaired still left stray bare 'H' outside brackets (e.g. CHCH edge cases), strip remaining bare H
+  const stripped = repaired
+    .split(/(\[[^\]]*\])/g)
+    .map((seg, idx) => (idx % 2 === 1 ? seg : seg.replace(/H[0-9]*/g, "")))
+    .join("");
+  if (stripped && !candidates.includes(stripped)) {
+    candidates.push(stripped);
+  }
+  return candidates;
+}
+
+/**
+ * Extract [SMILES: ...] tags supporting balanced nested brackets (e.g. [N+](=O)[O-], [CH], [NH4+]).
+ */
+function replaceBalancedSmilesTags(input, replacer) {
+  const src = String(input || "");
+  const tagRe = /\[SMILES:\s*/gi;
+  let out = "";
+  let cursor = 0;
+  let match;
+
+  while ((match = tagRe.exec(src)) !== null) {
+    const startIdx = match.index;
+    const contentStart = startIdx + match[0].length;
+    let depth = 1;
+    let i = contentStart;
+    while (i < src.length && depth > 0 && i - contentStart < 400) {
+      const ch = src[i];
+      if (ch === "\n" || ch === "\r") break;
+      if (ch === "[") depth += 1;
+      else if (ch === "]") depth -= 1;
+      if (depth === 0) break;
+      i += 1;
+    }
+
+    if (depth === 0) {
+      out += src.slice(cursor, startIdx);
+      const inner = src.slice(contentStart, i);
+      out += replacer(inner);
+      cursor = i + 1;
+      tagRe.lastIndex = cursor;
+    }
+  }
+
+  out += src.slice(cursor);
+  return out;
 }
 
 export function formatMathText(str) {
@@ -187,22 +284,28 @@ export function formatMathText(str) {
     .replace(/\\N(?![a-zA-Z])/g, "\\mathbb{N}")
     .replace(/\\Z(?![a-zA-Z])/g, "\\mathbb{Z}");
 
-  formatted = formatted.replace(/\\text\s*\{\s*\[SMILES:\s*([\s\S]*?)\]\s*\}/gi, "[SMILES: $1]");
-  formatted = formatted.replace(/\$([^$]*?\[SMILES:[\s\S]*?\][^$]*?)\$/gi, "$1");
+  // Unwrap \text{[SMILES: ...]} and $[SMILES: ...]$ safely even when SMILES contains [...] atom brackets
+  formatted = formatted.replace(/\\text\s*\{\s*(\[SMILES:)/gi, "$1");
+  formatted = replaceBalancedSmilesTags(formatted, (smilesCode) => {
+    const cleanSmiles = sanitizeSmiles(smilesCode);
+    if (!cleanSmiles) {
+      return pushPH(`<span class="font-mono text-xs text-pencil bg-paper px-2 py-1 border border-gridline inline-block">[Structure omitted]</span>`);
+    }
+    return pushPH(
+      `<span class="smiles-container my-2 flex justify-center bg-white p-2 border border-gridline">` +
+        `<canvas class="smiles-canvas" data-smiles="${escapeHtml(cleanSmiles)}" width="300" height="180"></canvas></span>`
+    );
+  });
+  // Strip wrapping $ or \text{...} closing brace left around a SMILES placeholder
+  formatted = formatted.replace(/\$\s*(@@PH\d+@@)\s*\$/g, "$1");
+  formatted = formatted.replace(/(@@PH\d+@@)\s*\}/g, "$1");
+
   formatted = formatted.replace(/\$([^$]*?\[SVG:[\s\S]*?\][^$]*?)\$/gi, "$1");
 
   formatted = formatted
     .replace(/\[\]\s*\\text\s*\{/gi, "")
     .replace(/\}\s*\\to\s*\\text\s*\{([^}]+)\}\s*\[\/\]/gi, " — $1")
     .replace(/\\\/\s*\]/gi, "");
-
-  formatted = formatted.replace(/\[SMILES:\s*([^\]]+)\]/gi, (_m, smilesCode) => {
-    const cleanSmiles = sanitizeSmiles(smilesCode);
-    return pushPH(
-      `<div class="smiles-container my-2 flex justify-center bg-white p-2 border border-gridline">` +
-        `<canvas class="smiles-canvas" data-smiles="${escapeHtml(cleanSmiles)}" width="300" height="180"></canvas></div>`
-    );
-  });
 
   formatted = formatted.replace(/\[SVG:\s*(<svg[\s\S]*?<\/svg>)\]/gi, (_m, svgCode) => {
     const cleanSvg = sanitizeSvgMarkup(svgCode);
@@ -265,83 +368,122 @@ export function formatMathText(str) {
   return formatted;
 }
 
-export function renderSmilesInContainer(container) {
+async function waitForSmilesEngine(timeoutMs = 2500) {
+  if (typeof window === "undefined") return null;
+  const existing = window.SmilesDrawer || window.SmiDrawer;
+  if (existing) return existing;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 50));
+    const found = window.SmilesDrawer || window.SmiDrawer;
+    if (found) return found;
+  }
+  return null;
+}
+
+function parseSmilesWithEngine(SmilesEngine, smiles) {
+  return new Promise((resolve, reject) => {
+    try {
+      SmilesEngine.parse(
+        smiles,
+        (tree) => resolve(tree),
+        (err) => reject(err)
+      );
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+function renderPubChemFallback(canvas, preferredSmiles, rawSmiles) {
+  const parent = canvas.parentElement;
+  if (!parent) return;
+  const targetSmiles = preferredSmiles || rawSmiles;
+  const encodedSmiles = encodeURIComponent(String(targetSmiles).trim());
+  const pubchemUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/${encodedSmiles}/PNG?record_type=2d&image_size=300x180`;
+
+  parent.textContent = "";
+  const wrap = document.createElement("span");
+  wrap.className = "flex flex-col items-center justify-center p-2";
+  const img = document.createElement("img");
+  img.alt = `Structure: ${targetSmiles}`;
+  img.className = "max-h-44 max-w-full object-contain";
+  img.src = pubchemUrl;
+  img.addEventListener("error", () => {
+    wrap.textContent = "";
+    const badge = document.createElement("span");
+    badge.className = "font-mono text-xs text-pencil bg-paper px-3 py-1.5 border border-gridline inline-block";
+    badge.textContent = `Structure: ${targetSmiles}`;
+    wrap.appendChild(badge);
+  });
+  wrap.appendChild(img);
+  parent.appendChild(wrap);
+  parent.dataset.rendered = "true";
+}
+
+export async function renderSmilesInContainer(container) {
   if (!container) return;
-  const SmilesEngine = window.SmilesDrawer || window.SmiDrawer;
-  const canvases = container.querySelectorAll(".smiles-canvas");
+  const canvases = [...container.querySelectorAll(".smiles-canvas")];
+  if (canvases.length === 0) return;
 
-  canvases.forEach((canvas) => {
+  const SmilesEngine = await waitForSmilesEngine(2500);
+
+  for (const canvas of canvases) {
     const rawSmiles = canvas.getAttribute("data-smiles");
-    if (!rawSmiles || canvas.dataset.rendered) return;
-    let drawn = false;
+    if (!rawSmiles || canvas.dataset.rendered === "true") continue;
 
-    if (SmilesEngine) {
-      try {
-        const DrawerClass = SmilesEngine.Drawer || SmilesEngine;
-        const drawer = new DrawerClass({
-          width: 300,
-          height: 180,
-          bondThickness: 1.5,
-          bondLength: 15,
-          shortBondLength: 0.85,
-          compactDrawing: true,
-        });
+    const candidates = buildSmilesCandidates(rawSmiles);
+    let rendered = false;
 
-        SmilesEngine.parse(
-          rawSmiles,
-          (tree) => {
-            drawer.draw(tree, canvas, "light", false);
-            canvas.dataset.rendered = "true";
-            drawn = true;
-          },
-          (err) => {
-            console.warn("SmilesDrawer parse warning for:", rawSmiles, err);
+    if (SmilesEngine && candidates.length > 0) {
+      const DrawerClass = SmilesEngine.Drawer || SmilesEngine;
+      const drawer = new DrawerClass({
+        width: 300,
+        height: 180,
+        bondThickness: 1.5,
+        bondLength: 16,
+        shortBondLength: 0.85,
+        compactDrawing: false,
+      });
+
+      let lastErr = null;
+      for (const candidate of candidates) {
+        try {
+          const tree = await parseSmilesWithEngine(SmilesEngine, candidate);
+          const ctx = canvas.getContext ? canvas.getContext("2d") : null;
+          if (ctx) {
+            ctx.clearRect(0, 0, canvas.width || 300, canvas.height || 180);
           }
-        );
-      } catch (e) {
-        console.error("SmilesDrawer execution exception:", e);
+          drawer.draw(tree, canvas, "light", false);
+          // Prevent SmilesDrawer inline style="width: 300px; height: 180px;" from overflowing narrow containers or squishing aspect ratio
+          canvas.style.maxWidth = "100%";
+          canvas.style.height = "auto";
+          canvas.style.display = "block";
+          canvas.dataset.rendered = "true";
+          canvas.dataset.resolvedSmiles = candidate;
+          rendered = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+
+      if (!rendered && lastErr) {
+        console.warn("SmilesDrawer could not parse structure:", rawSmiles, lastErr?.message || lastErr);
       }
     }
 
-    setTimeout(() => {
-      if (!canvas.dataset.rendered || !drawn) {
-        const parent = canvas.parentElement;
-        if (parent) {
-          const encodedSmiles = encodeURIComponent(rawSmiles.trim());
-          const pubchemUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/${encodedSmiles}/PNG?record_type=2d&image_size=300x180`;
-          const cactusUrl = `https://cactus.nci.nih.gov/chemical/structure/${encodedSmiles}/image?format=gif&width=300&height=180`;
-
-          parent.textContent = "";
-          const wrap = document.createElement("div");
-          wrap.className = "flex flex-col items-center justify-center p-2";
-          const img = document.createElement("img");
-          img.alt = `Structure: ${rawSmiles}`;
-          img.className = "max-h-44 object-contain";
-          img.src = pubchemUrl;
-          let triedCactus = false;
-          img.addEventListener("error", () => {
-            if (!triedCactus) {
-              triedCactus = true;
-              img.src = cactusUrl;
-            } else {
-              wrap.textContent = "";
-              const badge = document.createElement("span");
-              badge.className = "font-mono text-xs text-pencil bg-paper px-3 py-1.5 border border-gridline inline-block";
-              badge.textContent = `Structure: ${rawSmiles}`;
-              wrap.appendChild(badge);
-            }
-          });
-          wrap.appendChild(img);
-          parent.appendChild(wrap);
-        }
-      }
-    }, 120);
-  });
+    if (!rendered) {
+      // Best-effort network PNG using the repaired SMILES string cleanly
+      const bestCandidate = candidates[candidates.length - 1] || rawSmiles;
+      renderPubChemFallback(canvas, bestCandidate, rawSmiles);
+    }
+  }
 }
 
 export async function renderScienceContentInContainer(container) {
   if (!container) return;
-  renderSmilesInContainer(container);
+  const smilesPromise = renderSmilesInContainer(container);
   if (window.MathJax && window.MathJax.typesetPromise) {
     try {
       await window.MathJax.typesetPromise([container]);
@@ -356,6 +498,7 @@ export async function renderScienceContentInContainer(container) {
       }
     });
   }
+  await smilesPromise;
 }
 
 /**

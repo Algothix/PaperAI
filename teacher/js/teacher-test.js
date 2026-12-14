@@ -921,8 +921,7 @@ function bindEvents() {
     try {
       const res = await teacherApiPost(
         "teacher-bank-submit",
-        { testId, action: "submit", bankConsent: true },
-        { includeByok: true }
+        { testId, action: "submit", bankConsent: true }
       );
       const s = res?.summary || {};
       showToast(`Queued ${s.queuedForReview || 0} verified item(s) for owner review.`, "success", 3200);

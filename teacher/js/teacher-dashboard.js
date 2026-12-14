@@ -3,6 +3,7 @@ import { escapeHtml } from "/js/ui.js";
 import { renderMascot } from "/js/mascot.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
 import { teacherApiGet } from "./teacher-api.js";
+import { TEACHER_WEEKLY_TEST_LIMIT, TEACHER_WEEKLY_AI_GEN_LIMIT } from "./teacher-config.js";
 import {
   examBadgeMeta,
   testStatusBadgeHtml,
@@ -44,11 +45,21 @@ document.getElementById("dashRetryBtn")?.addEventListener("click", () => {
 function renderDashboard(data) {
   const s = data?.summary || {};
   const t = data?.teacher || {};
+  const q = data?.quota || {};
+  const testsQ = q.testsCreated || { used: 0, limit: TEACHER_WEEKLY_TEST_LIMIT, remaining: TEACHER_WEEKLY_TEST_LIMIT };
+  const aiQ = q.aiGenerations || { used: 0, limit: TEACHER_WEEKLY_AI_GEN_LIMIT, remaining: TEACHER_WEEKLY_AI_GEN_LIMIT };
   const recent = Array.isArray(data?.recentActivity) ? data.recentActivity : [];
   const tests = Array.isArray(data?.tests) ? data.tests : [];
 
   document.getElementById("dashWelcomeSub").textContent =
     t.institute ? `${t.name || "Educator"} · ${t.institute}` : `${t.name || "Approved Educator"} · Teacher Workspace`;
+
+  const quotaLineEl = document.getElementById("dashWeeklyQuotaLine");
+  if (quotaLineEl) {
+    quotaLineEl.textContent =
+      `Weekly limit: ${testsQ.used}/${testsQ.limit} tests created (${testsQ.remaining} left) · ${aiQ.used}/${aiQ.limit} AI generations (${aiQ.remaining} left)`;
+    quotaLineEl.classList.toggle("text-examred", testsQ.remaining === 0);
+  }
 
   document.getElementById("kpiLive").textContent = String(s.live || 0);
   document.getElementById("kpiScheduled").textContent = String(s.scheduled || 0);

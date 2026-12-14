@@ -6,7 +6,6 @@ import { EXAM_CONFIG } from "/js/exam-config.js";
 import { SYLLABUS } from "/js/syllabus.js";
 import { escapeHtml, renderStepper, showToast } from "/js/ui.js";
 import { renderMascot } from "/js/mascot.js";
-import { getByokStatus } from "/js/byok.js";
 import { teacherApiGet, teacherApiPost } from "/teacher/js/teacher-api.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "/teacher/js/teacher-shell.js";
 import {
@@ -17,7 +16,11 @@ import {
 } from "/teacher/js/teacher-ui-helpers.js";
 import { mountQuestionEditor, validateDraftQuestionsClient, createBlankQuestion } from "/teacher/js/teacher-editor.js";
 import { buildQrSvgString, downloadQrPng } from "/teacher/js/teacher-qr.js";
-import { TEACHER_AI_DRAFT_LIMIT, TEACHER_DEFAULT_TIMEZONE } from "/teacher/js/teacher-config.js";
+import {
+  TEACHER_WEEKLY_TEST_LIMIT,
+  TEACHER_WEEKLY_AI_GEN_LIMIT,
+  TEACHER_DEFAULT_TIMEZONE,
+} from "/teacher/js/teacher-config.js";
 
 const WIZARD_STEPS = [
   { label: "EXAM" },
@@ -143,6 +146,7 @@ const state = {
   saving: false,
   lastSavedAt: null,
   saveError: "",
+  weeklyQuota: null,
 };
 
 let currentUser = null;
@@ -245,6 +249,7 @@ async function saveDraft({ silent = false, flushLatest = true } = {}) {
         },
       };
       const res = await teacherApiPost("teacher-draft-save", payload);
+      if (res?.quota) state.weeklyQuota = res.quota;
       if (res?.test?.id) {
         state.testId = res.test.id;
         const url = new URL(window.location.href);
@@ -269,12 +274,20 @@ async function saveDraft({ silent = false, flushLatest = true } = {}) {
         state.dirty = true;
       }
       updateSaveIndicator();
+      renderWizardHeader();
       if (!silent && state.currentStep === 6) renderStepBody();
       return true;
     } catch (err) {
+      if (err?.data?.quota && typeof err.data.quota === "object") {
+        state.weeklyQuota = {
+          ...(state.weeklyQuota || {}),
+          testsCreated: err.data.quota,
+        };
+      }
       state.saveError = err?.message || "Could not save draft.";
-      if (!silent) showToast(state.saveError, "error", 3500);
+      if (!silent || Number(err?.status) === 429) showToast(state.saveError, "error", 4200);
       updateSaveIndicator();
+      renderWizardHeader();
       return false;
     } finally {
       state.saving = false;
@@ -340,6 +353,21 @@ function renderWizardHeader() {
   const lockBanner = document.getElementById("createLockedBanner");
   if (lockBanner) {
     lockBanner.classList.toggle("hidden", !state.lockedForEdit);
+  }
+
+  const quotaBanner = document.getElementById("createWeeklyQuotaBanner");
+  const quotaTextEl = document.getElementById("createWeeklyQuotaText");
+  if (quotaBanner && quotaTextEl && state.weeklyQuota) {
+    const testsQ = state.weeklyQuota.testsCreated || { used: 0, limit: TEACHER_WEEKLY_TEST_LIMIT, remaining: TEACHER_WEEKLY_TEST_LIMIT };
+    const aiQ = state.weeklyQuota.aiGenerations || { used: 0, limit: TEACHER_WEEKLY_AI_GEN_LIMIT, remaining: TEACHER_WEEKLY_AI_GEN_LIMIT };
+    const blockedNew = !state.testId && Number(testsQ.remaining) === 0;
+    quotaBanner.classList.remove("hidden");
+    quotaBanner.classList.toggle("border-examred", blockedNew);
+    quotaBanner.classList.toggle("border-ink", !blockedNew);
+    quotaTextEl.classList.toggle("text-examred", blockedNew);
+    quotaTextEl.textContent = blockedNew
+      ? `Weekly test limit reached (${testsQ.used}/${testsQ.limit} tests created this week). Existing drafts can still be edited & published.`
+      : `This week: ${testsQ.used}/${testsQ.limit} new tests created (${testsQ.remaining} left) · ${aiQ.used}/${aiQ.limit} AI generations (${aiQ.remaining} left)`;
   }
 }
 
@@ -545,10 +573,8 @@ function renderStepBody() {
       });
     });
   } else if (state.currentStep === 3) {
-    const byok = getByokStatus();
-    const keyNote = byok.active
-      ? `Using your personal Gemini key (${byok.model}). Unlimited drafts.`
-      : `Using Paper AI shared key (up to ${TEACHER_AI_DRAFT_LIMIT} AI draft batches per 6 hours).`;
+    const aiQ = state.weeklyQuota?.aiGenerations || { used: 0, limit: TEACHER_WEEKLY_AI_GEN_LIMIT, remaining: TEACHER_WEEKLY_AI_GEN_LIMIT };
+    const keyNote = `Strict ${aiQ.limit} AI generations per week & ${TEACHER_WEEKLY_TEST_LIMIT} tests/week (${aiQ.remaining}/${aiQ.limit} AI left).`;
 
     host.innerHTML = `
       <div class="space-y-md">
@@ -581,7 +607,7 @@ function renderStepBody() {
               Author custom questions from scratch with live LaTeX and SMILES chemical rendering, or import a prepared CSV spreadsheet.
             </p>
             <div class="font-mono text-[10px] border px-2 py-1 inline-block teacher-card-badge border-gridline">
-              No AI quota used &middot; Instant authoring
+              No AI quota used &middot; Counts toward ${TEACHER_WEEKLY_TEST_LIMIT}/week tests limit
             </div>
           </button>
         </div>
@@ -601,7 +627,8 @@ function renderStepBody() {
     });
   } else if (state.currentStep === 4) {
     const topics = getAllSelectedTopics();
-    const byok = getByokStatus();
+    const aiQ = state.weeklyQuota?.aiGenerations || { used: 0, limit: TEACHER_WEEKLY_AI_GEN_LIMIT, remaining: TEACHER_WEEKLY_AI_GEN_LIMIT };
+    const aiLimitReached = Number(aiQ.remaining) === 0;
     host.innerHTML = `
       <div class="space-y-lg">
         <div>
@@ -618,7 +645,7 @@ function renderStepBody() {
               </h3>
               <p class="font-body text-xs text-pencil">${
                 topics.length > 0
-                  ? `${topics.length} syllabus topic(s) selected &middot; ${byok.active ? `Using your key (${byok.model})` : `Shared key (${TEACHER_AI_DRAFT_LIMIT}/6h limit)`}`
+                  ? `${topics.length} syllabus topic(s) selected &middot; Strict ${aiQ.limit}/week limit (${aiQ.remaining} AI batch${aiQ.remaining === 1 ? "" : "es"} remaining)`
                   : "Go back to Step 3 to pick at least one syllabus topic before generating."
               }</p>
             </div>
@@ -638,10 +665,10 @@ function renderStepBody() {
                 <option value="Hard" ${state.aiDifficulty === "Hard" ? "selected" : ""}>Hard</option>
               </select>
             </label>
-            <button id="aiGenRunBtn" type="button" ${locked || topics.length === 0 || state.aiGenerating ? "disabled" : ""}
+            <button id="aiGenRunBtn" type="button" ${locked || topics.length === 0 || state.aiGenerating || aiLimitReached ? "disabled" : ""}
               class="paper-btn-primary py-2 px-md text-xs justify-center">
               <span class="material-symbols-outlined text-sm" aria-hidden="true">auto_awesome</span>
-              <span>${state.aiGenerating ? "Generating & Verifying..." : "Generate AI Questions"}</span>
+              <span>${state.aiGenerating ? "Generating & Verifying..." : aiLimitReached ? "Weekly AI Limit Reached (5/5)" : "Generate AI Questions"}</span>
             </button>
           </div>
         </section>
@@ -670,9 +697,15 @@ function renderStepBody() {
             count: state.aiCount,
             difficulty: state.aiDifficulty,
             startOrder: state.questions.length,
-          },
-          { includeByok: true }
+          }
         );
+        if (res?.quota) {
+          state.weeklyQuota = {
+            ...(state.weeklyQuota || {}),
+            aiGenerations: res.quota,
+          };
+          renderWizardHeader();
+        }
         const generated = Array.isArray(res?.questions) ? res.questions : [];
         if (generated.length > 0) {
           state.questions = [...state.questions, ...generated];
@@ -680,6 +713,13 @@ function renderStepBody() {
           showToast(`Added ${generated.length} AI question(s) (${res.verifiedCount || 0} verified).`, "success", 3200);
         }
       } catch (err) {
+        if (err?.data?.quota && typeof err.data.quota === "object") {
+          state.weeklyQuota = {
+            ...(state.weeklyQuota || {}),
+            aiGenerations: err.data.quota,
+          };
+          renderWizardHeader();
+        }
         showToast(err?.message || "Failed to generate questions.", "error", 4500);
       } finally {
         state.aiGenerating = false;
@@ -1118,8 +1158,7 @@ async function publishTestFlow() {
           hardStop: state.hardStop,
           tz: TEACHER_DEFAULT_TIMEZONE,
         },
-      },
-      { includeByok: Boolean(state.saveToBank) }
+      }
     );
 
     if (res?.test?.shareCode) {
@@ -1159,11 +1198,16 @@ async function loadExistingDraftIfPresent() {
   if (mode === "manual") state.method = "manual";
 
   if (!testId) {
-    await teacherApiGet("teacher-tests-list");
+    const listRes = await teacherApiGet("teacher-tests-list");
+    state.weeklyQuota = listRes?.quota || null;
     return;
   }
 
-  const res = await teacherApiGet(`teacher-draft-load?testId=${encodeURIComponent(testId)}`);
+  const [res, listRes] = await Promise.all([
+    teacherApiGet(`teacher-draft-load?testId=${encodeURIComponent(testId)}`),
+    teacherApiGet("teacher-tests-list").catch(() => null),
+  ]);
+  if (listRes?.quota) state.weeklyQuota = listRes.quota;
   const test = res?.test || {};
   state.testId = test.id || testId;
   state.lockedForEdit = Boolean(test.lockedForEdit);

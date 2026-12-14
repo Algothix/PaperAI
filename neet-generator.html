@@ -53,6 +53,9 @@
 </script>
 <script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js"></script>
 
+<!-- SmilesDrawer Engine for Organic Structures -->
+<script src="https://unpkg.com/smiles-drawer@2.4.1/dist/smiles-drawer.min.js"></script>
+
 <style>
   * { box-sizing: border-box; }
   body.dark select {
@@ -1088,7 +1091,7 @@
 
     card.innerHTML = `
       <div class="flex items-start justify-between gap-3 flex-wrap">
-        <p class="font-serif text-[15px] leading-relaxed flex-1 min-w-[200px]"><span class="font-mono font-semibold text-ink mr-2">Q${String(displayNum).padStart(2, "0")}</span>${formatMathText(q.question)}</p>
+        <div class="font-serif text-[15px] leading-relaxed flex-1 min-w-[200px]"><span class="font-mono font-semibold text-ink mr-2">Q${String(displayNum).padStart(2, "0")}</span>${formatMathText(q.question)}</div>
         
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
           ${renderVerifiedBadge(q)}

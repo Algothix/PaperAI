@@ -1,6 +1,7 @@
 import { authenticateTeacher, sendJson } from "../_lib/teacher-auth.js";
 import { TEACHER_COLLECTIONS, TEACHER_TEST_STATUSES } from "../_lib/teacher-config.js";
 import { formatTeacherTestSummary } from "../_lib/teacher-tests.js";
+import { readTeacherWeeklyQuota } from "../_lib/teacher-weekly-quota.js";
 
 export async function runTeacherTestsList({ db, uid, teacherDoc = {}, query = {}, nowMs = Date.now() } = {}) {
   if (!db || !uid) {
@@ -66,6 +67,8 @@ export async function runTeacherTestsList({ db, uid, teacherDoc = {}, query = {}
       updatedAt: t.updatedAt || t.createdAt,
     }));
 
+  const quota = await readTeacherWeeklyQuota(db, uid, nowMs);
+
   return {
     status: 200,
     body: {
@@ -78,6 +81,7 @@ export async function runTeacherTestsList({ db, uid, teacherDoc = {}, query = {}
         subjects: Array.isArray(teacherDoc?.subjects) ? teacherDoc.subjects : [],
         approvedAt: teacherDoc?.approvedAt || null,
       },
+      quota,
       summary: {
         ...counts,
         avgScoreAcrossTests,

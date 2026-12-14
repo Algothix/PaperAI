@@ -1158,7 +1158,7 @@
 
     card.innerHTML = `
       <div class="flex items-start justify-between gap-3 flex-wrap">
-        <p class="font-serif text-[15px] leading-relaxed flex-1 min-w-[200px]"><span class="font-mono font-semibold text-ink mr-2">Q${String(displayNum).padStart(2, "0")}</span>${formatMathText(q.question)}</p>
+        <div class="font-serif text-[15px] leading-relaxed flex-1 min-w-[200px]"><span class="font-mono font-semibold text-ink mr-2">Q${String(displayNum).padStart(2, "0")}</span>${formatMathText(q.question)}</div>
         
         <div class="flex items-center gap-2 shrink-0">
           ${renderVerifiedBadge(q)}

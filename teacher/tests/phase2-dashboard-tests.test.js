@@ -11,7 +11,7 @@ import {
 import { runTeacherTestsList } from "../../api/teacher/_handlers/teacher-tests-list.js";
 import { runTeacherTestUpdate } from "../../api/teacher/_handlers/teacher-test-update.js";
 import { runTeacherTestDelete } from "../../api/teacher/_handlers/teacher-test-delete.js";
-import { TEACHER_MAX_ACTIVE_TESTS } from "../../api/teacher/_lib/teacher-config.js";
+import { TEACHER_MAX_ACTIVE_TESTS, TEACHER_WEEKLY_TEST_LIMIT } from "../../api/teacher/_lib/teacher-config.js";
 
 function createTestsMockDb(initial = {}) {
   const store = new Map();
@@ -108,6 +108,14 @@ function createTestsMockDb(initial = {}) {
           for (const fn of ops) await fn();
         },
       };
+    },
+    async runTransaction(fn) {
+      const tx = {
+        get: (ref) => ref.get(),
+        set: (ref, data, opts) => ref.set(data, opts),
+        delete: (ref) => ref.delete(),
+      };
+      return fn(tx);
     },
   };
 }
@@ -233,6 +241,18 @@ test("teacher-test-update enforces ownership and handles duplicate, close_early,
   }
   const capRes = await runTeacherTestUpdate({ db, uid: "t_cap", body: { testId: "cap_0", action: "duplicate" }, nowMs: now });
   assert.equal(capRes.status, 429);
+
+  // Weekly 5-test creation limit enforced on duplicate
+  db.store.set("teacherTests/wk_src", { ownerUid: "t_wk", status: "draft", title: "Weekly Source" });
+  db.store.set("teacherDraftQuotas/t_wk", {
+    uid: "t_wk",
+    testsUsed: TEACHER_WEEKLY_TEST_LIMIT,
+    testsLimit: TEACHER_WEEKLY_TEST_LIMIT,
+    testsResetAtMs: now + 3 * 86400_000,
+  });
+  const wkDupRes = await runTeacherTestUpdate({ db, uid: "t_wk", body: { testId: "wk_src", action: "duplicate" }, nowMs: now });
+  assert.equal(wkDupRes.status, 429);
+  assert.equal(wkDupRes.body.code, "TEACHER_WEEKLY_TEST_LIMIT_EXCEEDED");
 });
 
 test("teacher-test-delete removes test tree, shareCode, paper, invites, and transient sessions", async () => {
