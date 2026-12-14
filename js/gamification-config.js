@@ -506,3 +506,85 @@ export function getBadgeProgress(badgeId, stats = {}) {
 export function getLeagueTierInfo(tierId = "gold") {
   return LEAGUE_TIERS.find((t) => t.id === tierId) || LEAGUE_TIERS[2];
 }
+
+/**
+ * Compute a student's rank in their weekly league cohort and how much XP is needed
+ * to reach the Top 1% of that cohort.
+ */
+export function computeLeagueTopOnePercentStats({
+  members = [],
+  uid = "",
+  myXpWeek = 0,
+  minGroupSize = GAMIFICATION_CONFIG.LEAGUE_MIN_GROUP_SIZE,
+} = {}) {
+  const list = Array.isArray(members)
+    ? members.map((m) => ({ ...m, xpWeek: Math.max(0, Number(m?.xpWeek) || 0) }))
+    : Object.entries(members || {}).map(([k, m]) => ({
+        ...(m || {}),
+        uid: m?.uid || k,
+        xpWeek: Math.max(0, Number(m?.xpWeek) || 0),
+      }));
+
+  const sorted = [...list].sort((a, b) => b.xpWeek - a.xpWeek);
+  const totalMembers = sorted.length;
+  const idx = uid ? sorted.findIndex((m) => m.uid === uid) : -1;
+
+  if (totalMembers === 0 || idx < 0) {
+    return {
+      joinedCohort: false,
+      totalMembers,
+      minGroupSize,
+      cohortReady: totalMembers >= minGroupSize,
+      rank: null,
+      myXp: Math.max(0, Number(myXpWeek) || 0),
+      top1Count: 1,
+      top1ThresholdXp: totalMembers > 0 ? sorted[0].xpWeek : 0,
+      xpToTop1: null,
+      inTop1: false,
+      progressPct: 0,
+    };
+  }
+
+  const rank = idx + 1;
+  const myXp = Math.max(Number(myXpWeek) || 0, sorted[idx].xpWeek);
+  const top1Count = Math.max(1, Math.ceil(totalMembers * 0.01));
+  const cutoffIdx = top1Count - 1;
+  const top1ThresholdXp = sorted[cutoffIdx].xpWeek;
+
+  let xpToTop1 = 0;
+  let inTop1 = false;
+  if (rank <= top1Count && myXp > 0) {
+    inTop1 = true;
+    xpToTop1 = 0;
+  } else if (top1ThresholdXp === 0) {
+    // Everyone in cohort is at 0 XP; any positive score claims #1
+    inTop1 = false;
+    xpToTop1 = 1;
+  } else if (myXp === top1ThresholdXp && rank > top1Count) {
+    // Tied on XP with the cutoff slot — +1 XP breaks the tie cleanly
+    xpToTop1 = 1;
+  } else {
+    xpToTop1 = Math.max(1, top1ThresholdXp - myXp);
+  }
+
+  const progressPct =
+    inTop1
+      ? 100
+      : top1ThresholdXp > 0
+      ? Math.min(99, Math.max(0, Math.round((myXp / top1ThresholdXp) * 100)))
+      : 0;
+
+  return {
+    joinedCohort: true,
+    totalMembers,
+    minGroupSize,
+    cohortReady: totalMembers >= minGroupSize,
+    rank,
+    myXp,
+    top1Count,
+    top1ThresholdXp,
+    xpToTop1,
+    inTop1,
+    progressPct,
+  };
+}

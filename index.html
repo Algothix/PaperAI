@@ -320,6 +320,94 @@
         </div>
       </section>
 
+      <!-- 2b. Weekly League Position & Most Missed Questions -->
+      <section class="grid lg:grid-cols-12 gap-lg" aria-label="League standing and most missed questions">
+        <!-- Left Card: Weekly League Position & XP to Top 1% -->
+        <article id="dashLeagueCard" class="lg:col-span-6 bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm flex-wrap">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-amber text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">emoji_events</span>
+                <span class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY LEAGUE STANDING</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <span id="dashLeagueTierChip" class="px-2 py-0.5 border border-ink bg-paper font-label text-[10px] uppercase text-ink font-semibold">GOLD LEAGUE</span>
+                <span id="dashLeagueGroupChip" class="px-2 py-0.5 border border-jeeblue bg-white font-label text-[10px] uppercase text-jeeblue">GENERAL</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-md border-2 border-ink bg-paper p-md">
+              <div>
+                <span class="font-label text-[10px] text-pencil uppercase block">YOUR POSITION</span>
+                <div class="flex items-baseline gap-xs mt-0.5">
+                  <span id="dashLeaguePosBig" class="font-headline text-headline-lg text-ink tabular-nums">--</span>
+                  <span id="dashLeagueCohortSize" class="font-label text-xs text-pencil">Weekly cohort</span>
+                </div>
+              </div>
+              <div class="border-l border-gridline pl-md">
+                <span class="font-label text-[10px] text-pencil uppercase block">XP TO REACH TOP 1%</span>
+                <div class="flex items-baseline gap-xs mt-0.5">
+                  <span id="dashLeagueTop1XpBig" class="font-headline text-headline-lg text-jeeblue tabular-nums">-- XP</span>
+                </div>
+                <span id="dashLeagueTop1Meta" class="font-label text-[11px] text-pencil block truncate">Top 1% target updates weekly</span>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between font-label text-[11px] text-pencil">
+                <span id="dashLeagueBarLabel">Progress to Top 1% cutoff</span>
+                <span id="dashLeagueWeeklyXpLabel" class="text-ink font-semibold tabular-nums">0 XP this week</span>
+              </div>
+              <div class="w-full h-2.5 bg-paper border border-ink overflow-hidden">
+                <div id="dashLeagueTop1Bar" class="h-full bg-jeeblue border-r border-ink transition-all duration-500" style="width: 0%;"></div>
+              </div>
+              <p id="dashLeagueStatusFootnote" class="font-body text-xs text-graphite">Complete a mock test or daily challenge to enter this week&apos;s cohort.</p>
+            </div>
+          </div>
+
+          <a href="league.html" class="paper-btn-secondary w-full min-h-[44px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
+            <span>Open Weekly League &rarr;</span>
+          </a>
+        </article>
+
+        <!-- Right Card: Most Missed Questions -->
+        <article id="dashMostMissedCard" class="lg:col-span-6 bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm flex-wrap">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-examred text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">warning</span>
+                <span class="font-label text-label-md text-examred uppercase tracking-widest font-semibold">MOST MISSED QUESTIONS</span>
+              </div>
+              <span class="px-2 py-0.5 border border-examred bg-examred/5 font-label text-[10px] uppercase text-examred font-semibold">NO QUOTA · +10 XP/Q</span>
+            </div>
+
+            <div>
+              <h3 class="font-title text-title-md text-ink">Tackle what trips up other aspirants</h3>
+              <p id="dashMostMissedDesc" class="font-body text-xs sm:text-sm text-graphite mt-0.5">
+                Practise real high-miss JEE, NEET &amp; MHT-CET questions ranked by peer wrong and skip rates — weighted by chapter importance.
+              </p>
+            </div>
+
+            <div id="dashMostMissedList" class="space-y-xs">
+              <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
+                <span class="font-label text-xs text-ink">High-miss questions · +10 XP first solve</span>
+                <span class="font-label text-[10px] text-emerald uppercase font-semibold shrink-0">0 QUOTA USED</span>
+              </div>
+              <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
+                <span class="font-label text-xs text-ink">Ranked by peer wrong &amp; skip score</span>
+                <span class="font-label text-[10px] text-amber uppercase font-semibold shrink-0">UP TO +100 XP/DAY</span>
+              </div>
+            </div>
+          </div>
+
+          <a id="dashMostMissedCta" href="top-questions.html" class="paper-btn-primary w-full min-h-[44px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+            <span>Practise Most Missed Questions &rarr;</span>
+          </a>
+        </article>
+      </section>
+
       <!-- 3. Today's Plan Row (3 Action Cards) -->
       <section class="flex flex-col gap-sm">
         <div class="flex items-center justify-between">
@@ -903,13 +991,17 @@
       DEFAULT_TIMEZONE,
       detectBrowserTimeZone,
       getLocalDateParts,
+      getLocalWeekKey,
       buildWeekendHistoryDisplay,
       getLevelInfo,
       getLeagueTierInfo,
+      computeLeagueTopOnePercentStats,
       resolveWeeklyXp,
     } from "./js/gamification-config.js";
     import {
       EXAM_GOAL_META,
+      LEAGUE_GROUP_LABELS,
+      resolveLeagueGroupForGoals,
       resolvePersonalisedExams,
       classifyOnboardingNeed,
     } from "./js/preferences.js";
@@ -1067,6 +1159,19 @@
             ? "mht-cet-generator.html"
             : "jee-generator.html";
         dcLink.href = `${targetPage}?daily=1`;
+      }
+
+      // Update Most Missed CTA link & live preview when active goal changes
+      const mmCta = document.getElementById("dashMostMissedCta");
+      const mmExam = activeFocusExam || "jee";
+      if (mmCta) {
+        mmCta.href = `top-questions.html?exam=${encodeURIComponent(mmExam)}`;
+      }
+      if (currentAuthUser) {
+        loadDashboardMostMissedPreview(mmExam);
+        if (latestGamDoc) {
+          updateDashboardLeagueCard(currentAuthUser.uid, latestGamDoc, latestPrefsDoc);
+        }
       }
 
       // Filter & reorder Exam Readiness cards and Generator cards cleanly
@@ -1330,6 +1435,7 @@
       onboardingGateChecked = false;
       latestUserDoc = undefined;
       latestPrefsDoc = undefined;
+      dashMostMissedExamLoaded = null;
       if (user) {
         const displayName = user.displayName || user.email.split("@")[0];
 
@@ -1351,6 +1457,7 @@
         listenToUserData(user.uid);
         listenToGamification(user.uid);
         listenToPreferences(user.uid);
+        loadDashboardMostMissedPreview(activeFocusExam || "jee");
 
         if (!isStaticPreviewHost() && !syncInFlight) {
           syncInFlight = true;
@@ -1470,6 +1577,199 @@
       }
     }
 
+    let dashLeagueFetchNonce = 0;
+    let dashMostMissedExamLoaded = null;
+
+    async function updateDashboardLeagueCard(uid, g = {}, prefs = null) {
+      const card = document.getElementById("dashLeagueCard");
+      if (!card || !uid) return;
+
+      const tierChip = document.getElementById("dashLeagueTierChip");
+      const groupChip = document.getElementById("dashLeagueGroupChip");
+      const posEl = document.getElementById("dashLeaguePosBig");
+      const cohortSizeEl = document.getElementById("dashLeagueCohortSize");
+      const top1XpEl = document.getElementById("dashLeagueTop1XpBig");
+      const top1MetaEl = document.getElementById("dashLeagueTop1Meta");
+      const barLabelEl = document.getElementById("dashLeagueBarLabel");
+      const weeklyXpEl = document.getElementById("dashLeagueWeeklyXpLabel");
+      const barEl = document.getElementById("dashLeagueTop1Bar");
+      const footnoteEl = document.getElementById("dashLeagueStatusFootnote");
+
+      if (!FEATURES.league) {
+        if (tierChip) tierChip.textContent = "FREE PRACTICE";
+        if (posEl) posEl.textContent = "OFF";
+        if (top1XpEl) top1XpEl.textContent = "—";
+        if (footnoteEl) footnoteEl.textContent = "Leagues are currently disabled for free practice.";
+        return;
+      }
+
+      const quietMode = !!g.quietMode;
+      const tierId = g.leagueTier || "gold";
+      const tierInfo = getLeagueTierInfo(tierId);
+      const tz = g.streak?.tz || DEFAULT_TIMEZONE;
+      const weekId = getLocalWeekKey(Date.now(), tz);
+      const xpWeek = resolveWeeklyXp(g);
+      const leagueGroup = g.leagueGroup || resolveLeagueGroupForGoals(prefs?.goals || [], prefs?.leagueGroup);
+      const cohortId = g.leagueCohortId || "default";
+      const cohortDocId = `${leagueGroup}_${tierId}_${cohortId}`;
+
+      if (tierChip) tierChip.textContent = `${tierInfo.name.toUpperCase()} LEAGUE`;
+      if (groupChip) groupChip.textContent = `${(LEAGUE_GROUP_LABELS[leagueGroup] || "GENERAL").toUpperCase()} GROUP`;
+      if (weeklyXpEl) weeklyXpEl.textContent = `${xpWeek.toLocaleString()} XP this week`;
+
+      if (quietMode) {
+        if (posEl) posEl.textContent = "Paused";
+        if (cohortSizeEl) cohortSizeEl.textContent = "Quiet Mode";
+        if (top1XpEl) top1XpEl.textContent = "Paused";
+        if (top1MetaEl) top1MetaEl.textContent = "Re-enable in Profile anytime";
+        if (barLabelEl) barLabelEl.textContent = "Quiet Mode active";
+        if (barEl) barEl.style.width = "0%";
+        if (footnoteEl) {
+          footnoteEl.textContent = "Quiet Mode hides weekly leaderboard ranks. Turn it off in Profile to compete for the Top 1%.";
+        }
+        return;
+      }
+
+      const nonce = ++dashLeagueFetchNonce;
+      try {
+        const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", cohortDocId));
+        if (nonce !== dashLeagueFetchNonce) return;
+
+        const membersMap = cohortSnap.exists() ? cohortSnap.data()?.members || {} : {};
+        const stats = computeLeagueTopOnePercentStats({
+          members: membersMap,
+          uid,
+          myXpWeek: xpWeek,
+        });
+
+        if (!stats.joinedCohort) {
+          if (posEl) posEl.textContent = "Unranked";
+          if (cohortSizeEl) {
+            cohortSizeEl.textContent = stats.totalMembers > 0 ? `${stats.totalMembers} active` : "New cohort";
+          }
+          if (top1XpEl) {
+            top1XpEl.textContent = stats.top1ThresholdXp > 0 ? `+${Math.max(1, stats.top1ThresholdXp - xpWeek).toLocaleString()} XP` : "1+ XP";
+          }
+          if (top1MetaEl) {
+            top1MetaEl.textContent = stats.top1ThresholdXp > 0
+              ? `Current Top 1% bar: ${stats.top1ThresholdXp.toLocaleString()} XP`
+              : "Finish any test this week to join";
+          }
+          if (barLabelEl) barLabelEl.textContent = "Weekly leaderboard entry";
+          if (barEl) barEl.style.width = stats.top1ThresholdXp > 0 ? `${Math.min(99, Math.round((xpWeek / stats.top1ThresholdXp) * 100))}%` : "0%";
+          if (footnoteEl) {
+            footnoteEl.textContent = `Finish a mock test, daily challenge, or Most Missed sprint to enter your ${LEAGUE_GROUP_LABELS[leagueGroup] || "weekly"} cohort.`;
+          }
+          return;
+        }
+
+        if (posEl) posEl.textContent = `#${stats.rank}`;
+        if (cohortSizeEl) cohortSizeEl.textContent = `of ${stats.totalMembers} learners`;
+
+        if (stats.inTop1) {
+          if (top1XpEl) {
+            top1XpEl.textContent = "In Top 1%!";
+            top1XpEl.className = "font-headline text-headline-lg text-emerald tabular-nums";
+          }
+          if (top1MetaEl) top1MetaEl.textContent = `Leading with ${stats.myXp.toLocaleString()} XP this week`;
+          if (barLabelEl) barLabelEl.textContent = `Top 1% reached (${tierInfo.name})`;
+          if (barEl) {
+            barEl.className = "h-full bg-emerald border-r border-ink transition-all duration-500";
+            barEl.style.width = "100%";
+          }
+          if (footnoteEl) {
+            footnoteEl.textContent = stats.cohortReady
+              ? `You currently hold Rank #1 (Top 1%) in your ${tierInfo.name} cohort. Keep practising to defend your spot!`
+              : `Rank #${stats.rank} right now · Cohort unlocks full promotion rules at ${stats.minGroupSize} active learners.`;
+          }
+        } else {
+          if (top1XpEl) {
+            top1XpEl.textContent = `+${stats.xpToTop1.toLocaleString()} XP`;
+            top1XpEl.className = "font-headline text-headline-lg text-jeeblue tabular-nums";
+          }
+          if (top1MetaEl) {
+            top1MetaEl.textContent = stats.top1ThresholdXp > 0
+              ? `Top 1% bar: ${stats.top1ThresholdXp.toLocaleString()} XP · You: ${stats.myXp.toLocaleString()} XP`
+              : "Earn +1 XP to claim Rank #1";
+          }
+          if (barLabelEl) barLabelEl.textContent = `Progress to Top 1% (#${stats.top1Count})`;
+          if (barEl) {
+            barEl.className = "h-full bg-jeeblue border-r border-ink transition-all duration-500";
+            barEl.style.width = `${stats.progressPct}%`;
+          }
+          if (footnoteEl) {
+            if (!stats.cohortReady) {
+              footnoteEl.textContent = `${stats.totalMembers}/${stats.minGroupSize} active learners in cohort this week — earn +${stats.xpToTop1.toLocaleString()} XP to lead early.`;
+            } else if (tierInfo.promoteTop > 0 && stats.rank <= tierInfo.promoteTop) {
+              footnoteEl.textContent = `You're in the Top ${tierInfo.promoteTop} promotion zone (${tierInfo.name} → ${tierInfo.nextName || "Top tier"}). +${stats.xpToTop1.toLocaleString()} XP takes Top 1%!`;
+            } else {
+              footnoteEl.textContent = `Earn +${stats.xpToTop1.toLocaleString()} more XP this week to reach Rank #1 (Top 1%) in ${tierInfo.name}.`;
+            }
+          }
+        }
+      } catch {
+        if (posEl) posEl.textContent = xpWeek > 0 ? "Active" : "Unranked";
+        if (top1XpEl) top1XpEl.textContent = "Open League";
+        if (footnoteEl) footnoteEl.textContent = "Open the Weekly League leaderboard to view live cohort standings.";
+      }
+    }
+
+    async function loadDashboardMostMissedPreview(examKey = "jee") {
+      const listEl = document.getElementById("dashMostMissedList");
+      const descEl = document.getElementById("dashMostMissedDesc");
+      const ctaEl = document.getElementById("dashMostMissedCta");
+      if (!listEl) return;
+
+      const normalizedExam = ["jee", "neet", "mhtcet"].includes(String(examKey || "").toLowerCase())
+        ? String(examKey).toLowerCase()
+        : "jee";
+      const examLabel = normalizedExam === "mhtcet" ? "MHT-CET" : normalizedExam.toUpperCase();
+      if (ctaEl) ctaEl.href = `top-questions.html?exam=${encodeURIComponent(normalizedExam)}`;
+      if (descEl) {
+        descEl.textContent = `Practise the trickiest ${examLabel} questions missed or skipped most often by peers — weighted by chapter importance.`;
+      }
+
+      if (isStaticPreviewHost() || !currentAuthUser) return;
+      if (dashMostMissedExamLoaded === `${currentAuthUser.uid}:${normalizedExam}`) return;
+      dashMostMissedExamLoaded = `${currentAuthUser.uid}:${normalizedExam}`;
+
+      try {
+        const res = await apiPost("/api/top-questions", {
+          exam: normalizedExam,
+          limit: 2,
+          tz: detectBrowserTimeZone(),
+        });
+        const items = Array.isArray(res?.questions) ? res.questions.slice(0, 2) : [];
+        if (items.length === 0) return;
+
+        const xpUsed = Number(res?.dailyXpUsed || 0);
+        const xpCap = Number(res?.dailyXpCap || 100);
+        if (descEl) {
+          descEl.textContent = `Top peer-missed ${examLabel} questions ranked by real wrong & skip data · ${xpUsed}/${xpCap} bonus XP earned today.`;
+        }
+
+        listEl.innerHTML = items
+          .map((q, idx) => {
+            const cs = q.communityStats || {};
+            const wrongPct = Number(cs.wrongPct);
+            const skipPct = Number(cs.skipPct);
+            const missLabel = Number.isFinite(wrongPct)
+              ? `${Math.round(wrongPct)}% wrong${Number.isFinite(skipPct) && skipPct > 0 ? ` · ${Math.round(skipPct)}% skip` : ""}`
+              : "High miss rate";
+            const label = q.topic || q.subject || `${examLabel} Question`;
+            const subj = q.subject ? `${q.subject} · ` : "";
+            return `
+              <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
+                <span class="font-label text-xs text-ink truncate">#${idx + 1} · ${escapeHtml(subj)}${escapeHtml(label)}</span>
+                <span class="font-label text-[10px] text-examred uppercase font-semibold shrink-0 tabular-nums">${escapeHtml(missLabel)}</span>
+              </div>`;
+          })
+          .join("");
+      } catch {
+        // Keep clean static informative rows if backend endpoint is unavailable
+      }
+    }
+
     function listenToPreferences(uid) {
       if (unsubscribePreferences) unsubscribePreferences();
       const prefsRef = doc(db, "users", uid, "profile", "preferences");
@@ -1523,6 +1823,7 @@
 
           latestState = { ...latestState, streak, xp: xpWeek, quietMode, visible: true };
           updateHeaderGamification(latestState);
+          updateDashboardLeagueCard(uid, g, latestPrefsDoc);
 
           const freezeEl = document.getElementById("dashFreezeText");
           if (freezeEl) freezeEl.textContent = `${freezes} ${freezes === 1 ? "FREEZE READY" : "FREEZES"}`;

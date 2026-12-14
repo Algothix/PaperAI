@@ -366,6 +366,7 @@ export const NAV_ITEMS = [
   { id: "home", label: "Home", icon: "home", href: "index.html" },
   { id: "practice", label: "Practice", icon: "edit_document", href: "practice.html" },
   { id: "revise", label: "Revise", icon: "style", href: "notebook.html" },
+  { id: "league", label: "League", icon: "emoji_events", href: "league.html" },
   { id: "progress", label: "Progress", icon: "monitoring", href: "progress.html" },
   { id: "profile", label: "Profile", icon: "person", href: "profile.html" },
 ];
@@ -388,11 +389,11 @@ export function renderAppHeader(container, opts = {}) {
   } = opts;
 
   const desktopNavHtml = showNav
-    ? `<nav id="headerDesktopNav" aria-label="Desktop navigation" class="hidden md:flex items-center gap-1 ml-4">
+    ? `<nav id="headerDesktopNav" aria-label="Desktop navigation" class="hidden md:flex items-center gap-1 ml-2 lg:ml-4">
         ${NAV_ITEMS.map((item) => {
           const isActive = item.id === activeTab;
           return `<a href="${item.href}" data-nav-tab="${item.id}" ${isActive ? 'aria-current="page"' : ""}
-            class="px-2.5 py-1.5 font-label text-label-md uppercase inline-flex items-center gap-1.5 border transition-colors ${
+            class="px-2 py-1.5 font-label text-label-md uppercase inline-flex items-center gap-1 border whitespace-nowrap transition-colors ${
               isActive
                 ? "bg-ink text-paper border-ink font-semibold"
                 : "bg-transparent text-pencil border-transparent hover:border-ink hover:text-ink"
@@ -553,7 +554,7 @@ export function renderBottomNav(container, { activeTab = "home", dueCount = 0, h
     </aside>
 
     <nav id="appBottomNav" aria-label="Primary navigation" class="${hidden ? "hidden " : ""}md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
-      <div class="max-w-md mx-auto grid grid-cols-5">
+      <div class="max-w-md mx-auto grid grid-cols-6">
         ${NAV_ITEMS.map((item, idx) => {
           const isActive = item.id === activeTab;
           const borderRight = idx < NAV_ITEMS.length - 1 ? "border-r border-gridline" : "";
@@ -562,12 +563,12 @@ export function renderBottomNav(container, { activeTab = "home", dueCount = 0, h
               ? `<span id="reviseDueDot" class="${dueCount > 0 ? "" : "hidden "}absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-examred" aria-label="Revision due"></span>`
               : "";
           return `<a href="${item.href}" data-nav-tab="${item.id}" ${isActive ? 'aria-current="page"' : ""}
-            class="relative min-h-14 py-xs flex flex-col items-center justify-center gap-0.5 ${borderRight} ${
+            class="relative min-h-14 py-xs px-0.5 flex flex-col items-center justify-center gap-0.5 ${borderRight} ${
               isActive ? "bg-ink text-paper" : "bg-white text-ink hover:bg-paper"
             }">
             ${dueDot}
             <span class="material-symbols-outlined text-[20px]" ${isActive ? 'style="font-variation-settings: \'FILL\' 1;"' : ""} aria-hidden="true">${item.icon}</span>
-            <span class="font-label text-[10px] font-semibold uppercase tracking-wide">${item.label}</span>
+            <span class="font-label text-[9px] sm:text-[10px] font-semibold uppercase tracking-normal sm:tracking-wide truncate max-w-full">${item.label}</span>
           </a>`;
         }).join("")}
       </div>

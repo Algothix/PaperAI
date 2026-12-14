@@ -17,7 +17,11 @@ const ALLOWED_NEW_PREFIXES = [
 ];
 
 const ALLOWED_EXACT_FILES = new Set([
-  "index.html", // User-approved Teacher Platform home spotlight & CTA link
+  "index.html", // User-approved Teacher Platform home spotlight & Student Dashboard League/Most Missed cards
+  "js/ui.js", // User-approved League tab in primary navbar & bottom nav
+  "js/gamification-config.js", // User-approved computeLeagueTopOnePercentStats helper
+  "league.html", // User-approved activeTab: "league" highlight
+  "tests/dashboard-league-missed.test.js", // Unit tests for League nav, Top 1% XP helper & Most Missed card
   "scripts/check-isolation.mjs",
   "docs/TEACHER_PLATFORM.md",
   "docs/TEACHER_INTEGRATION_POINTS.md",
