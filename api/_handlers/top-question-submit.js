@@ -1,4 +1,5 @@
 import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { isValidFirestoreDocId } from "../_lib/http.js";
 import { scoreQuestion } from "../../js/scoring.js";
 import { TOP_Q_XP_PER_CORRECT, TOP_Q_DAILY_XP_CAP } from "../../js/config.js";
 import {
@@ -10,35 +11,55 @@ import {
 } from "../../js/gamification-config.js";
 import { updateBankStatsBatch } from "../_lib/exam-finalize.js";
 import { inferAutoMistakeTag } from "../../js/srs.js";
+import { runWithIdempotency } from "../_lib/idempotency.js";
 
 const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
 
-export async function runTopQuestionSubmit({ db, uid, body = {}, nowMs = Date.now() } = {}) {
+export async function runTopQuestionSubmit({ db, uid, body = {}, headers = {}, nowMs = Date.now() } = {}) {
   if (!db || !uid) {
     return { status: 500, body: { error: "Service unavailable." } };
   }
 
   const bankId = String(body.bankId || "").trim();
-  if (!bankId || bankId.length > 80) {
+  if (!isValidFirestoreDocId(bankId) || bankId.length > 80) {
     return { status: 400, body: { error: "Valid bankId is required." } };
-  }
-
-  const bankRef = db.collection("questionBank").doc(bankId);
-  const bankSnap = await bankRef.get();
-  if (!bankSnap.exists) {
-    return { status: 404, body: { error: "Question not found in question bank." } };
-  }
-
-  const qDoc = bankSnap.data() || {};
-  const resolvedExam = String(qDoc.exam || body.exam || "jee").toLowerCase();
-  if (!VALID_EXAMS.has(resolvedExam)) {
-    return { status: 400, body: { error: "Invalid exam on question." } };
   }
 
   const given = body.given !== undefined && body.given !== null ? String(body.given).trim().slice(0, 64) : "";
   if (!given) {
     return { status: 400, body: { error: "Please select or enter an answer before submitting." } };
   }
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "top-question-submit",
+    headers,
+    body,
+    payloadForHash: { bankId, given, exam: body.exam || "", paper: body.paper || "", group: body.group || "" },
+    nowMs,
+    onReplayFn: async ({ body: cachedBody }) => {
+      const snap = await db.collection("questionBank").doc(bankId).get().catch(() => null);
+      const q = snap?.exists ? snap.data() || {} : {};
+      return {
+        ...cachedBody,
+        correctAnswer: q.correctAnswer ?? "",
+        explanation: q.explanation || "",
+      };
+    },
+    executeFn: async () => {
+      const bankRef = db.collection("questionBank").doc(bankId);
+      const bankSnap = await bankRef.get();
+      if (!bankSnap.exists) {
+        return { status: 404, body: { error: "Question not found in question bank." } };
+      }
+
+      const qDoc = bankSnap.data() || {};
+      const resolvedExam = String(qDoc.exam || body.exam || "jee").toLowerCase();
+      if (!VALID_EXAMS.has(resolvedExam)) {
+        return { status: 400, body: { error: "Invalid exam on question." } };
+      }
 
   const timeSec = Math.max(0, Math.min(3600, Math.round(Number(body.timeSec) || 0)));
   const outcome = scoreQuestion(resolvedExam, qDoc, given, {
@@ -235,6 +256,8 @@ export async function runTopQuestionSubmit({ db, uid, body = {}, nowMs = Date.no
       xpTotal: txResult.xpTotal,
     },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -242,6 +265,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { uid, db, body, corsHeaders } = auth;
-  const out = await runTopQuestionSubmit({ db, uid, body: body || {} });
+  const out = await runTopQuestionSubmit({ db, uid, body: body || {}, headers: req.headers || {} });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

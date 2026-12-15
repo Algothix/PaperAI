@@ -1,4 +1,5 @@
 import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { isValidFirestoreDocId } from "../_lib/http.js";
 import { awardTestRewards } from "../_lib/rewards.js";
 import { getExamBenchmarkSecPerQ } from "../../js/exam-config.js";
 
@@ -32,7 +33,7 @@ export async function resolveIntegrityDecision(
   { sessionId, decision, adminEmail = "", nowMs = Date.now(), awardRewardsFn = awardTestRewards } = {}
 ) {
   const safeId = String(sessionId || "").trim();
-  if (!safeId) return { statusCode: 400, body: { error: "sessionId is required." } };
+  if (!isValidFirestoreDocId(safeId)) return { statusCode: 400, body: { error: "Valid sessionId is required." } };
   if (decision !== "approved" && decision !== "invalidated") {
     return { statusCode: 400, body: { error: "decision must be 'approved' or 'invalidated'." } };
   }
@@ -125,7 +126,7 @@ export async function resolveIntegrityDecision(
 
 export async function setStudentAccommodation(db, { targetUid, extraTimePercent = 0, extraMinutes = 0, adminEmail = "", nowMs = Date.now() } = {}) {
   const safeUid = String(targetUid || "").trim();
-  if (!safeUid || safeUid.length > 128) {
+  if (!isValidFirestoreDocId(safeUid)) {
     return { statusCode: 400, body: { error: "Valid targetUid is required." } };
   }
   const pct = Math.max(0, Math.min(200, Math.round(Number(extraTimePercent) || 0)));

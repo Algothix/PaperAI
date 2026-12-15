@@ -1,4 +1,5 @@
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
+import { isValidFirestoreDocId } from "./_lib/http.js";
 import { finalizeExamSession } from "./_lib/exam-finalize.js";
 
 export async function runExamSubmit(
@@ -10,8 +11,8 @@ export async function runExamSubmit(
   }
 
   const sessionId = String(body.sessionId || "").trim();
-  if (!sessionId) {
-    return { status: 400, body: { error: "sessionId is required." } };
+  if (!isValidFirestoreDocId(sessionId)) {
+    return { status: 400, body: { error: "Valid sessionId is required." } };
   }
 
   const deviceId = String(body.deviceId || "").trim();

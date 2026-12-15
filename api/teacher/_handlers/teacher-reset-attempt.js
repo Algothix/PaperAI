@@ -8,14 +8,16 @@
  */
 import crypto from "node:crypto";
 import { authenticateTeacher, sendJson } from "../_lib/teacher-auth.js";
-import { cleanPlainText } from "../_lib/teacher-validators.js";
+import { cleanPlainText, isValidSafeDocId } from "../_lib/teacher-validators.js";
 import { SAFE_TEST_ID_RE } from "../_lib/teacher-tests.js";
 import { TEACHER_COLLECTIONS } from "../_lib/teacher-config.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
 export async function runTeacherResetAttempt({
   db,
   uid,
   email: actorEmail = "",
+  headers = {},
   body = {},
   nowMs = Date.now(),
 } = {}) {
@@ -36,6 +38,16 @@ export async function runTeacherResetAttempt({
   if (body?.confirm !== true) {
     return { status: 400, body: { error: "Confirmation is required to reset a student's attempt." } };
   }
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: "teacher-reset-attempt",
+    headers,
+    body,
+    payloadForHash: { testId, emailHash, reason, confirm: true },
+    nowMs,
+    executeFn: async () => {
 
   const testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(testId);
   const testSnap = await testRef.get();
@@ -83,7 +95,7 @@ export async function runTeacherResetAttempt({
     const emailStr = String(resultData.email).toLowerCase();
     if (emailStr.startsWith("invite-") && emailStr.endsWith("@guest.local")) {
       const invId = emailStr.slice("invite-".length, -"@guest.local".length);
-      if (invId) {
+      if (invId && isValidSafeDocId(invId)) {
         cleanupOps.push(
           db.collection(TEACHER_COLLECTIONS.INVITES).doc(invId).set({ status: "active", resetAt: nowMs }, { merge: true }).catch(() => {})
         );
@@ -108,14 +120,15 @@ export async function runTeacherResetAttempt({
   const auditRef = db.collection(TEACHER_COLLECTIONS.RESET_AUDIT).doc(auditId);
 
   await db.runTransaction(async (tx) => {
-    const tSnap = await tx.get(testRef);
+    const [tSnap, freshResultSnap] = await Promise.all([tx.get(testRef), tx.get(resultRef)]);
     const tData = tSnap.exists ? tSnap.data() || {} : {};
     const prevCounts = tData.counts || {};
+    const freshResult = freshResultSnap.exists ? freshResultSnap.data() || {} : null;
 
-    if (resultData) {
+    if (freshResult) {
       tx.delete(resultRef);
       const nextSub = Math.max(0, (Number(prevCounts.submitted) || 0) - 1);
-      const nextSum = Math.max(0, Number(((Number(prevCounts.scorePctSum) || 0) - (Number(resultData.scorePct) || 0)).toFixed(2)));
+      const nextSum = Math.max(0, Number(((Number(prevCounts.scorePctSum) || 0) - (Number(freshResult.scorePct) || 0)).toFixed(2)));
       tx.set(
         testRef,
         {
@@ -137,7 +150,7 @@ export async function runTeacherResetAttempt({
       ownerUid: uid,
       actorEmail: actorEmail || "",
       emailHash,
-      studentName: resultData?.name || "Student",
+      studentName: freshResult?.name || resultData?.name || "Student",
       reason,
       createdAt: nowMs,
     });
@@ -154,6 +167,8 @@ export async function runTeacherResetAttempt({
       message: "Attempt reset cleanly. This student can now take one new attempt.",
     },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -161,7 +176,7 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { db, uid, email, body, corsHeaders } = auth;
-  const out = await runTeacherResetAttempt({ db, uid, email, body: body || {}, nowMs: Date.now() });
+  const out = await runTeacherResetAttempt({ db, uid, email, headers: req.headers || {}, body: body || {}, nowMs: Date.now() });
   return sendJson(res, out.status, out.body, {
     ...corsHeaders,
     "Cache-Control": "no-store",

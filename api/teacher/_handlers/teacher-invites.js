@@ -11,7 +11,7 @@ import {
   TEACHER_ACCESS_MODES,
   TEACHER_MAX_ATTEMPTS_PER_TEST,
 } from "../_lib/teacher-config.js";
-import { cleanPlainText, isValidEmail, normalizeEmail, hasRejectedMarkupOrUrl } from "../_lib/teacher-validators.js";
+import { cleanPlainText, isValidEmail, normalizeEmail, hasRejectedMarkupOrUrl, isValidSafeDocId } from "../_lib/teacher-validators.js";
 import { SAFE_TEST_ID_RE } from "../_lib/teacher-tests.js";
 import {
   generateInviteCode,
@@ -19,6 +19,7 @@ import {
   sanitizeLivePin,
   hashLivePin,
 } from "../_lib/teacher-invites.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
 function sanitizeInviteRow(id, d = {}) {
   return {
@@ -37,6 +38,7 @@ export async function runTeacherInvites({
   db,
   uid,
   method = "GET",
+  headers = {},
   query = {},
   body = {},
   nowMs = Date.now(),
@@ -82,6 +84,30 @@ export async function runTeacherInvites({
   }
 
   const action = String(body?.action || "").trim().toLowerCase();
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: `teacher-invites:${action || "post"}`,
+    headers,
+    body,
+    payloadForHash: body,
+    nowMs,
+    sanitizeResultFn: (outBody) => {
+      if (!outBody || typeof outBody !== "object") return outBody;
+      if (Array.isArray(outBody.created)) {
+        return { ...outBody, createdCount: outBody.created.length, created: [] };
+      }
+      if (outBody.invite) {
+        return { ...outBody, invite: { ...outBody.invite, code: undefined } };
+      }
+      return outBody;
+    },
+    onReplayFn: ({ body: cachedBody }) => ({
+      ...cachedBody,
+      duplicateSuppressed: true,
+    }),
+    executeFn: async () => {
 
   if (action === "create") {
     const existingSnap = await invitesCol.where("testId", "==", testId).limit(TEACHER_MAX_ATTEMPTS_PER_TEST + 10).get();
@@ -183,8 +209,8 @@ export async function runTeacherInvites({
 
   if (action === "revoke" || action === "regenerate") {
     const inviteId = cleanPlainText(body?.inviteId || "", { maxLen: 64 });
-    if (!inviteId) {
-      return { status: 400, body: { error: "inviteId is required." } };
+    if (!inviteId || !isValidSafeDocId(inviteId)) {
+      return { status: 400, body: { error: "Valid inviteId is required." } };
     }
     const invRef = invitesCol.doc(inviteId);
     const invSnap = await invRef.get();
@@ -314,6 +340,8 @@ export async function runTeacherInvites({
   }
 
   return { status: 400, body: { error: "Invalid action. Supported: create, revoke, regenerate, set_pin, clear_pin, set_access_mode." } };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -329,6 +357,7 @@ export default async function handler(req, res) {
     db,
     uid,
     method,
+    headers: req.headers || {},
     query: query || {},
     body: body || {},
     nowMs: Date.now(),

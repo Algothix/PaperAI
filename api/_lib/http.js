@@ -1,4 +1,10 @@
 const DEFAULT_MAX_BODY_BYTES = 262144; // 256 KB
+export const SAFE_FIRESTORE_DOC_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
+
+export function isValidFirestoreDocId(rawId) {
+  const s = String(rawId || "").trim();
+  return Boolean(s && SAFE_FIRESTORE_DOC_ID_RE.test(s) && !s.includes("..") && !s.includes("/"));
+}
 
 export function getHeader(req, name) {
   const target = String(name || "").toLowerCase();

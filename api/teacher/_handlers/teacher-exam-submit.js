@@ -24,6 +24,7 @@ import {
   testCookieName,
   validateAndNormalizeAttemptAnswers,
 } from "../_lib/teacher-attempts.js";
+import { isValidSafeDocId } from "../_lib/teacher-validators.js";
 
 export async function runTeacherExamSubmit({
   db,
@@ -43,6 +44,9 @@ export async function runTeacherExamSubmit({
 
   if (!sessionId || !testId || !attemptToken) {
     return { status: 401, body: { error: "Missing session or attempt credentials." } };
+  }
+  if (!isValidSafeDocId(sessionId) || !isValidSafeDocId(testId)) {
+    return { status: 400, body: { error: "Invalid session or test identifier." } };
   }
   if (!Number.isInteger(reqSeq) || reqSeq < 1) {
     return { status: 400, body: { error: "Valid rising sequence number is required." } };

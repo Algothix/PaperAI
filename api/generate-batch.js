@@ -1,9 +1,11 @@
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
+import { isValidFirestoreDocId } from "./_lib/http.js";
 import { callGemini, GeminiError } from "./_lib/gemini.js";
 import { consumeGlobalGeminiBudget } from "./_lib/quotas.js";
 import { stripSecretsFromValue } from "./_lib/exam-engine.js";
 import { extractByokHeaders } from "./_lib/byok.js";
 import { DEFAULT_GEMINI_MODEL } from "../js/config.js";
+import { runWithIdempotency } from "./_lib/idempotency.js";
 import {
   getSystemPrompt,
   getResponseSchema,
@@ -49,15 +51,36 @@ function persistAndBuildResult(config, rawQuestions, batchIndex, batchRef, { bli
 }
 
 export async function runGenerateBatch(
-  { db, uid, body = {}, req = null, nowMs = Date.now() },
+  { db, uid, body = {}, headers = null, req = null, nowMs = Date.now() },
   { callGeminiFn = callGemini, consumeBudgetFn = consumeGlobalGeminiBudget } = {}
 ) {
   const sessionId = String(body?.sessionId || "").trim();
   const batchIndex = Number(body?.batchIndex);
 
-  if (!sessionId || !Number.isInteger(batchIndex) || batchIndex < 0) {
+  if (!isValidFirestoreDocId(sessionId) || !Number.isInteger(batchIndex) || batchIndex < 0) {
     return { status: 400, body: { error: "Valid sessionId and batchIndex are required." } };
   }
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "generate-batch",
+    headers: headers || req?.headers || {},
+    body,
+    payloadForHash: { sessionId, batchIndex },
+    nowMs,
+    onReplayFn: async ({ body: cachedBody }) => {
+      const sessSnap = await db.collection("sessions").doc(sessionId).get().catch(() => null);
+      const bSnap = await db.collection("sessions").doc(sessionId).collection("batches").doc(String(batchIndex)).get().catch(() => null);
+      const blindMode = Boolean(sessSnap?.data()?.blindMode);
+      const qs = Array.isArray(bSnap?.data()?.questions) ? bSnap.data().questions : [];
+      return {
+        ...cachedBody,
+        questions: blindMode ? stripSecretsFromValue(qs) : qs,
+      };
+    },
+    executeFn: async () => {
 
   const sessionRef = db.collection("sessions").doc(sessionId);
   const batchRef = sessionRef.collection("batches").doc(String(batchIndex));
@@ -184,6 +207,8 @@ export async function runGenerateBatch(
     console.error("generate-batch error:", err?.message || "unknown");
     return { status: 500, body: { error: "Failed to generate questions. Please try again." } };
   }
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -191,6 +216,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { uid, db, body, corsHeaders } = auth;
-  const out = await runGenerateBatch({ db, uid, body: body || {}, req });
+  const out = await runGenerateBatch({ db, uid, body: body || {}, headers: req.headers || {}, req });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

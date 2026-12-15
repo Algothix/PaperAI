@@ -7,7 +7,13 @@ import { TEACHER_ALLOWED_EXAMS } from "./teacher-config.js";
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const HTML_TAG_RE = /<[^>]*>/;
 const URL_RE = /(?:https?:\/\/|www\.)/i;
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,24}$/;
+const EMAIL_RE = /^[^\s@/\\]{1,64}@[^\s@/\\]{1,190}\.[A-Za-z]{2,24}$/;
+export const SAFE_DOC_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
+
+export function isValidSafeDocId(id) {
+  const s = String(id || "").trim();
+  return Boolean(s && SAFE_DOC_ID_RE.test(s) && !s.includes(".."));
+}
 
 export function cleanPlainText(raw, { maxLen = 120, singleLine = true } = {}) {
   let s = String(raw ?? "").replace(CONTROL_CHARS_RE, "");

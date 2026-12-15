@@ -1,4 +1,5 @@
 import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { isValidFirestoreDocId } from "../_lib/http.js";
 import {
   VALID_FEEDBACK_STATUSES,
   applyRatingStatsDelta,
@@ -147,7 +148,7 @@ export async function handleAdminFeedbackWithDeps(db, method, { query = {}, body
   if (method === "PATCH") {
     const id = String(body?.id || "").trim();
     const status = String(body?.status || "").trim();
-    if (!id) return { statusCode: 400, body: { error: "Feedback ID is required." } };
+    if (!isValidFirestoreDocId(id)) return { statusCode: 400, body: { error: "Valid Feedback ID is required." } };
     if (!VALID_FEEDBACK_STATUSES.includes(status)) {
       return { statusCode: 400, body: { error: "Invalid feedback status." } };
     }
@@ -162,7 +163,7 @@ export async function handleAdminFeedbackWithDeps(db, method, { query = {}, body
 
   if (method === "DELETE") {
     const id = String(query?.id || body?.id || "").trim();
-    if (!id) return { statusCode: 400, body: { error: "Feedback ID is required." } };
+    if (!isValidFirestoreDocId(id)) return { statusCode: 400, body: { error: "Valid Feedback ID is required." } };
 
     const feedbackRef = db.collection("feedback").doc(id);
     const statsRef = db.collection("stats").doc("feedback");

@@ -1,4 +1,5 @@
 import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { isValidFirestoreDocId } from "../_lib/http.js";
 import { EXAM_GRACE_SEC, VIOLATION_MAX_STRIKES } from "../../js/config.js";
 import {
   sanitizeAnswersMap,
@@ -18,8 +19,8 @@ export async function runExamSync(
 
   const sessionId = String(body.sessionId || "").trim();
   const deviceId = String(body.deviceId || "").trim();
-  if (!sessionId) {
-    return { status: 400, body: { error: "sessionId is required." } };
+  if (!isValidFirestoreDocId(sessionId)) {
+    return { status: 400, body: { error: "Valid sessionId is required." } };
   }
 
   const examSessRef = db.collection("examSessions").doc(sessionId);

@@ -13,6 +13,7 @@ import {
   buildWatermarkMeta,
 } from "../_lib/exam-engine.js";
 import { finalizeExamSession } from "../_lib/exam-finalize.js";
+import { runWithIdempotency } from "../_lib/idempotency.js";
 
 const ALLOWED_MODES = new Set([EXAM_MODES.STRICT, EXAM_MODES.SIMULATOR]);
 
@@ -81,7 +82,7 @@ async function assembleServerPaperQuestions(db, sessionRef, sessionDoc) {
 }
 
 export async function runExamStart(
-  { db, uid, email = "", displayName = "", body = {}, now = Date.now() },
+  { db, uid, email = "", displayName = "", body = {}, headers = {}, now = Date.now() },
   {
     finalizeFn = finalizeExamSession,
     seedGenerator = () => crypto.randomBytes(16).toString("hex"),
@@ -92,7 +93,7 @@ export async function runExamStart(
   }
 
   const sessionId = String(body.sessionId || "").trim();
-  if (!sessionId || sessionId.length > 128) {
+  if (!sessionId || !/^[A-Za-z0-9_.:-]{1,128}$/.test(sessionId) || sessionId.includes("..")) {
     return { status: 400, body: { error: "Valid sessionId is required." } };
   }
 
@@ -103,6 +104,27 @@ export async function runExamStart(
       body: { error: "Invalid exam mode. Supported modes: strict, simulator." },
     };
   }
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "exam-start",
+    headers,
+    body,
+    payloadForHash: { sessionId, mode: requestedMode },
+    nowMs: now,
+    onReplayFn: async ({ body: cachedBody }) => {
+      const snap = await db.collection("examSessions").doc(sessionId).get().catch(() => null);
+      if (!snap || !snap.exists) return cachedBody;
+      const es = snap.data() || {};
+      return stripSecretsFromValue({
+        ...cachedBody,
+        questions: es.questions || [],
+        sectionOrder: es.sectionOrder || [],
+      });
+    },
+    executeFn: async () => {
 
   const deviceId = String(body.deviceId || "").trim().slice(0, 64) || crypto.randomUUID();
   const examSessRef = db.collection("examSessions").doc(sessionId);
@@ -389,6 +411,8 @@ export async function runExamStart(
       watermark,
     }),
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -396,6 +420,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { uid, email, name, db, body, corsHeaders } = auth;
-  const out = await runExamStart({ db, uid, email, displayName: name || "", body: body || {} });
+  const out = await runExamStart({ db, uid, email, displayName: name || "", body: body || {}, headers: req.headers || {} });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

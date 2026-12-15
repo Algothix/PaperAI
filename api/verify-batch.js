@@ -15,6 +15,7 @@ import {
   recordVerificationStats,
 } from "./_lib/bank.js";
 import { stripSecretsFromValue } from "./_lib/exam-engine.js";
+import { runWithIdempotency } from "./_lib/idempotency.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -118,7 +119,7 @@ async function persistVerifiedResult({
 }
 
 export async function runVerifyBatch(
-  { db, uid, body = {}, req = null, nowMs = Date.now(), byokWritesToBank = BYOK_WRITES_TO_BANK },
+  { db, uid, body = {}, headers = null, req = null, nowMs = Date.now(), byokWritesToBank = BYOK_WRITES_TO_BANK },
   {
     callGeminiFn = callGemini,
     saveVerifiedFn = saveVerifiedQuestions,
@@ -129,9 +130,30 @@ export async function runVerifyBatch(
   const sessionId = String(body?.sessionId || "").trim();
   const batchIndex = Number(body?.batchIndex);
 
-  if (!sessionId || !Number.isInteger(batchIndex) || batchIndex < 0) {
+  if (!sessionId || sessionId.length > 128 || sessionId.includes("/") || sessionId.includes("\\") || sessionId.includes("..") || !Number.isInteger(batchIndex) || batchIndex < 0) {
     return { status: 400, body: { error: "Valid sessionId and batchIndex are required." } };
   }
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "verify-batch",
+    headers: headers || req?.headers || {},
+    body,
+    payloadForHash: { sessionId, batchIndex },
+    nowMs,
+    onReplayFn: async ({ body: cachedBody }) => {
+      const sessSnap = await db.collection("sessions").doc(sessionId).get().catch(() => null);
+      const bSnap = await db.collection("sessions").doc(sessionId).collection("batches").doc(String(batchIndex)).get().catch(() => null);
+      const blindMode = Boolean(sessSnap?.data()?.blindMode);
+      const qs = Array.isArray(bSnap?.data()?.verifiedQuestions) ? bSnap.data().verifiedQuestions : [];
+      return {
+        ...cachedBody,
+        questions: blindMode ? stripSecretsFromValue(qs) : qs,
+      };
+    },
+    executeFn: async () => {
 
   const sessionRef = db.collection("sessions").doc(sessionId);
   const batchRef = sessionRef.collection("batches").doc(String(batchIndex));
@@ -257,6 +279,8 @@ export async function runVerifyBatch(
     console.error("verify-batch error:", err?.message || "unknown");
     return { status: 500, body: { error: "Failed to verify questions." } };
   }
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -264,6 +288,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { uid, db, body, corsHeaders } = auth;
-  const out = await runVerifyBatch({ db, uid, body: body || {}, req });
+  const out = await runVerifyBatch({ db, uid, body: body || {}, headers: req.headers || {}, req });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

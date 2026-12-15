@@ -1,5 +1,7 @@
 import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { isValidFirestoreDocId } from "../_lib/http.js";
 import { validateTestimonialInput } from "../../js/feedback-validation.js";
+import { runWithIdempotency } from "../_lib/idempotency.js";
 
 function projectAdminTestimonial(docId, data = {}) {
   return {
@@ -22,7 +24,7 @@ function projectAdminTestimonial(docId, data = {}) {
 export async function handleAdminTestimonialsWithDeps(
   db,
   method,
-  { query = {}, body = {}, adminEmail = "", nowMs = Date.now() } = {}
+  { query = {}, body = {}, adminEmail = "", headers = {}, nowMs = Date.now() } = {}
 ) {
   if (!db) return { statusCode: 500, body: { error: "Database unavailable." } };
 
@@ -43,57 +45,70 @@ export async function handleAdminTestimonialsWithDeps(
   }
 
   if (method === "POST") {
-    const existingSnap = await db.collection("testimonials").orderBy("order", "asc").limit(100).get();
-    const existingDocs = existingSnap?.docs || [];
-    const maxOrder = existingDocs.reduce((max, d) => {
-      const ord = Number(d.data()?.order) || 0;
-      return ord > max ? ord : max;
-    }, 0);
+    const idemOut = await runWithIdempotency({
+      db,
+      collectionName: "idempotencyKeys",
+      uid: adminEmail || "admin",
+      route: "admin-testimonials-post",
+      headers,
+      body: body || {},
+      payloadForHash: body || {},
+      nowMs,
+      executeFn: async () => {
+        const existingSnap = await db.collection("testimonials").orderBy("order", "asc").limit(100).get();
+        const existingDocs = existingSnap?.docs || [];
+        const maxOrder = existingDocs.reduce((max, d) => {
+          const ord = Number(d.data()?.order) || 0;
+          return ord > max ? ord : max;
+        }, 0);
 
-    const payload = {
-      ...body,
-      order: body?.order !== undefined && body?.order !== null && body?.order !== "" ? body.order : maxOrder + 1,
-    };
+        const payload = {
+          ...body,
+          order: body?.order !== undefined && body?.order !== null && body?.order !== "" ? body.order : maxOrder + 1,
+        };
 
-    const validated = validateTestimonialInput(payload);
-    if (!validated.ok) {
-      return { statusCode: 400, body: { error: validated.error } };
-    }
-
-    const docRef = db.collection("testimonials").doc();
-    const record = {
-      id: docRef.id,
-      ...validated.value,
-      createdAt: nowMs,
-      updatedAt: nowMs,
-      updatedBy: adminEmail || null,
-    };
-
-    await docRef.set(record);
-
-    if (validated.value.sourceFeedbackId) {
-      try {
-        const fbRef = db.collection("feedback").doc(validated.value.sourceFeedbackId);
-        const fbSnap = await fbRef.get();
-        if (fbSnap.exists) {
-          await fbRef.update({
-            featuredTestimonialId: docRef.id,
-            status: "read",
-            updatedAt: nowMs,
-          });
+        const validated = validateTestimonialInput(payload);
+        if (!validated.ok) {
+          return { status: 400, body: { error: validated.error } };
         }
-      } catch {
-        // Non-fatal cross-link update
-      }
-    }
 
-    return {
-      statusCode: 201,
-      body: {
-        ok: true,
-        item: projectAdminTestimonial(docRef.id, record),
+        const docRef = db.collection("testimonials").doc();
+        const record = {
+          id: docRef.id,
+          ...validated.value,
+          createdAt: nowMs,
+          updatedAt: nowMs,
+          updatedBy: adminEmail || null,
+        };
+
+        await docRef.set(record);
+
+        if (validated.value.sourceFeedbackId) {
+          try {
+            const fbRef = db.collection("feedback").doc(validated.value.sourceFeedbackId);
+            const fbSnap = await fbRef.get();
+            if (fbSnap.exists) {
+              await fbRef.update({
+                featuredTestimonialId: docRef.id,
+                status: "read",
+                updatedAt: nowMs,
+              });
+            }
+          } catch {
+            // Non-fatal cross-link update
+          }
+        }
+
+        return {
+          status: 201,
+          body: {
+            ok: true,
+            item: projectAdminTestimonial(docRef.id, record),
+          },
+        };
       },
-    };
+    });
+    return { statusCode: idemOut.status, body: idemOut.body };
   }
 
   if (method === "PATCH") {
@@ -107,7 +122,7 @@ export async function handleAdminTestimonialsWithDeps(
       for (const entry of items) {
         const id = String(entry?.id || "").trim();
         const order = Number(entry?.order);
-        if (!id || !Number.isInteger(order) || order < 0 || order > 9999) {
+        if (!isValidFirestoreDocId(id) || !Number.isInteger(order) || order < 0 || order > 9999) {
           return { statusCode: 400, body: { error: "Invalid reorder item ID or order value." } };
         }
         batch.update(db.collection("testimonials").doc(id), { order, updatedAt: nowMs });
@@ -117,7 +132,7 @@ export async function handleAdminTestimonialsWithDeps(
     }
 
     const id = String(body?.id || "").trim();
-    if (!id) return { statusCode: 400, body: { error: "Testimonial ID is required." } };
+    if (!isValidFirestoreDocId(id)) return { statusCode: 400, body: { error: "Valid Testimonial ID is required." } };
 
     const ref = db.collection("testimonials").doc(id);
     const snap = await ref.get();
@@ -184,7 +199,7 @@ export async function handleAdminTestimonialsWithDeps(
 
   if (method === "DELETE") {
     const id = String(query?.id || body?.id || "").trim();
-    if (!id) return { statusCode: 400, body: { error: "Testimonial ID is required." } };
+    if (!isValidFirestoreDocId(id)) return { statusCode: 400, body: { error: "Valid Testimonial ID is required." } };
 
     const ref = db.collection("testimonials").doc(id);
     const snap = await ref.get();
@@ -214,6 +229,7 @@ export default async function handler(req, res) {
       query: query || {},
       body: body || {},
       adminEmail: email || "",
+      headers: req.headers || {},
     });
     return sendJson(res, result.statusCode, result.body, corsHeaders);
   } catch (err) {
