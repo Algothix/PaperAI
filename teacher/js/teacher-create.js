@@ -5,6 +5,16 @@ import { onAuth, signInWithGoogle, signOutUser } from "/js/firebase-init.js";
 import { EXAM_CONFIG } from "/js/exam-config.js";
 import { SYLLABUS } from "/js/syllabus.js";
 import { escapeHtml, renderStepper, showToast } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import {
+  confirmConflictDialog,
+  createIdempotencyKey,
+  createDraftBackupStore,
+  bindBeforeUnloadGuard,
+  startCountdownLock,
+  setButtonBusy,
+  renderNoResultsState,
+} from "/js/ui-states.js";
 import { renderMascot } from "/js/mascot.js";
 import { teacherApiGet, teacherApiPost } from "/teacher/js/teacher-api.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "/teacher/js/teacher-shell.js";
@@ -15,7 +25,7 @@ import {
   formatShortDateTime,
 } from "/teacher/js/teacher-ui-helpers.js";
 import { mountQuestionEditor, validateDraftQuestionsClient, createBlankQuestion } from "/teacher/js/teacher-editor.js";
-import { buildQrSvgString, downloadQrPng } from "/teacher/js/teacher-qr.js";
+import { safeBuildQrSvgString, downloadQrPng } from "/teacher/js/teacher-qr.js";
 import {
   TEACHER_WEEKLY_TEST_LIMIT,
   TEACHER_WEEKLY_AI_GEN_LIMIT,
@@ -143,11 +153,36 @@ const state = {
   markingCustomized: false,
   dirty: false,
   editRev: 0,
+  draftVersion: null,
   saving: false,
   lastSavedAt: null,
   saveError: "",
   weeklyQuota: null,
 };
+
+const TEACHER_DRAFT_BACKUP = createDraftBackupStore("pai_teacher_draft_backup_v1");
+let draftChannel = null;
+const tabClientId =
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? `tab_${crypto.randomUUID().slice(0, 12)}`
+    : (() => {
+        const buf = new Uint8Array(6);
+        crypto.getRandomValues(buf);
+        return `tab_${Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+      })();
+if (typeof BroadcastChannel === "function") {
+  try {
+    draftChannel = new BroadcastChannel("pai_teacher_draft_sync");
+    draftChannel.onmessage = (ev) => {
+      const msg = ev?.data;
+      if (!msg || msg.tabId === tabClientId) return;
+      if (state.testId && msg.testId === state.testId && Number(msg.version) > (state.draftVersion || 0)) {
+        state.saveError = "A newer version was saved in another tab.";
+        updateSaveIndicator();
+      }
+    };
+  } catch {}
+}
 
 let currentUser = null;
 let autosaveTimer = null;
@@ -228,6 +263,7 @@ async function saveDraft({ silent = false, flushLatest = true } = {}) {
     try {
       const payload = {
         testId: state.testId || undefined,
+        expectedVersion: state.testId && state.draftVersion ? state.draftVersion : undefined,
         title: state.title || `${state.exam.toUpperCase()} Test Draft`,
         exam: state.exam,
         paper: state.paper,
@@ -248,7 +284,15 @@ async function saveDraft({ silent = false, flushLatest = true } = {}) {
           tz: TEACHER_DEFAULT_TIMEZONE,
         },
       };
-      const res = await teacherApiPost("teacher-draft-save", payload);
+      TEACHER_DRAFT_BACKUP.save({
+        testId: state.testId || "",
+        title: payload.title,
+        exam: payload.exam,
+        questions: payload.questions,
+        updatedAt: Date.now(),
+      });
+      const saveKey = createIdempotencyKey("tdraft");
+      const res = await teacherApiPost("teacher-draft-save", payload, { idempotencyKey: saveKey });
       if (res?.quota) state.weeklyQuota = res.quota;
       if (res?.test?.id) {
         state.testId = res.test.id;
@@ -258,6 +302,13 @@ async function saveDraft({ silent = false, flushLatest = true } = {}) {
           window.history.replaceState({}, "", url.toString());
         }
       }
+      if (Number.isFinite(Number(res?.test?.version))) {
+        state.draftVersion = Number(res.test.version);
+      }
+      try {
+        draftChannel?.postMessage({ tabId: tabClientId, testId: state.testId, version: state.draftVersion });
+      } catch {}
+      TEACHER_DRAFT_BACKUP.clear();
       if (state.editRev === revAtStart) {
         if (Array.isArray(res?.questions) && state.currentStep !== 4) {
           state.questions = res.questions;
@@ -278,6 +329,32 @@ async function saveDraft({ silent = false, flushLatest = true } = {}) {
       if (!silent && state.currentStep === 6) renderStepBody();
       return true;
     } catch (err) {
+      if (err?.status === 409 && err?.data?.code === "VERSION_CONFLICT") {
+        const decision = await confirmConflictDialog({
+          title: UX_STRINGS.conflict.title,
+          body: UX_STRINGS.conflict.body(state.title || "this draft", err?.data?.serverVersion || ""),
+        });
+        if (decision === "review") {
+          await bootCreateWizard();
+          return false;
+        }
+        if (decision === "keep_mine") {
+          state.draftVersion = Number(err?.data?.serverVersion) || null;
+          state.saving = false;
+          return saveDraft({ silent, flushLatest: false });
+        }
+        if (decision === "save_copy" && state.testId) {
+          const prevTitle = state.title || `${state.exam.toUpperCase()} Test Draft`;
+          state.testId = "";
+          state.draftVersion = null;
+          state.title = `${prevTitle} (Copy)`;
+          state.saving = false;
+          return saveDraft({ silent, flushLatest: false });
+        }
+      }
+      if (err?.status === 401) {
+        showToast(UX_STRINGS.sessionExpired.body, "error", 5000);
+      }
       if (err?.data?.quota && typeof err.data.quota === "object") {
         state.weeklyQuota = {
           ...(state.weeklyQuota || {}),
@@ -326,6 +403,9 @@ function getAvailableSubjects() {
   return chosen.length > 0 ? chosen : Object.keys(syllabusMap);
 }
 
+let activeAiAbort = null;
+let aiCancelBannerMsg = "";
+
 function renderWizardHeader() {
   const stepperEl = document.getElementById("createStepperContainer");
   if (stepperEl) {
@@ -338,7 +418,7 @@ function renderWizardHeader() {
       const active = i === state.currentStep;
       return `<button type="button" data-jump-step="${i}"
         class="px-2.5 py-1.5 border font-label text-[10px] uppercase tracking-wider cursor-pointer ${
-          active ? "border-ink bg-ink text-paper font-bold" : "border-gridline bg-paper text-ink hover:border-ink"
+          active ? "border-ink bg-ink text-paper font-bold" : "border-control-aa bg-paper text-ink hover:border-ink"
         }">${i + 1}. ${escapeHtml(st.label)}</button>`;
     }).join("");
 
@@ -487,6 +567,10 @@ function renderStepBody() {
     const syllabusMap = getSyllabusForExamAndClass(state.exam, state.classLevel);
     const filterQ = state.topicFilter.trim().toLowerCase();
     const totalPicked = getAllSelectedTopics().length;
+    const subjectEntries = Object.entries(syllabusMap);
+    const anyTopicsMatch = subjectEntries.some(([, list]) =>
+      list.some((t) => !filterQ || t.toLowerCase().includes(filterQ))
+    );
 
     host.innerHTML = `
       <div class="space-y-md">
@@ -498,11 +582,15 @@ function renderStepBody() {
           <input id="wizardTopicSearch" type="search" value="${escapeHtml(state.topicFilter)}" placeholder="Filter chapters..."
             class="border border-ink bg-paper px-3 py-1.5 font-body text-xs text-ink w-full sm:w-64" />
         </div>
-        <div class="space-y-md">
-          ${Object.entries(syllabusMap)
+        ${
+          !anyTopicsMatch && filterQ
+            ? `<div id="wizardTopicsNoResults"></div>`
+            : `<div class="space-y-md">
+          ${subjectEntries
             .map(([subj, list]) => {
               const pickedSet = new Set(state.topicsBySubject[subj] || []);
               const filtered = list.filter((t) => !filterQ || t.toLowerCase().includes(filterQ));
+              if (filterQ && filtered.length === 0) return "";
               return `
               <div class="bg-white border-2 border-ink p-md space-y-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gridline pb-2">
@@ -522,7 +610,7 @@ function renderStepBody() {
                       const on = pickedSet.has(topic);
                       return `
                       <label class="flex items-start gap-2 border px-2.5 py-2 text-xs cursor-pointer ${
-                        on ? "border-ink bg-paper font-semibold" : "border-gridline bg-white"
+                        on ? "border-ink bg-paper font-semibold" : "border-control-aa bg-white"
                       }">
                         <input type="checkbox" data-topic-subj="${escapeHtml(subj)}" value="${escapeHtml(topic)}" ${on ? "checked" : ""} ${locked ? "disabled" : ""}
                           class="mt-0.5 w-4 h-4 accent-ink shrink-0" />
@@ -534,8 +622,21 @@ function renderStepBody() {
               </div>`;
             })
             .join("")}
-        </div>
+        </div>`
+        }
       </div>`;
+
+    if (!anyTopicsMatch && filterQ) {
+      renderNoResultsState("wizardTopicsNoResults", {
+        query: state.topicFilter,
+        title: "No chapters match your search",
+        clearLabel: "Clear search",
+        onClear: () => {
+          state.topicFilter = "";
+          renderStepBody();
+        },
+      });
+    }
 
     document.getElementById("wizardTopicSearch")?.addEventListener("input", (e) => {
       state.topicFilter = e.target.value;
@@ -671,10 +772,37 @@ function renderStepBody() {
               <span>${state.aiGenerating ? "Generating & Verifying..." : aiLimitReached ? "Weekly AI Limit Reached (5/5)" : "Generate AI Questions"}</span>
             </button>
           </div>
+          <div id="teacherAiProgressHost" class="hidden"></div>
+          ${
+            aiCancelBannerMsg
+              ? `<div role="status" class="border border-ink bg-paper p-sm flex items-center justify-between gap-sm text-xs">
+                   <span class="font-body text-ink">${escapeHtml(aiCancelBannerMsg)}</span>
+                   <button type="button" id="dismissAiCancelBtn" class="font-label text-[10px] underline uppercase cursor-pointer">Dismiss</button>
+                 </div>`
+              : ""
+          }
         </section>
 
         <div id="questionsEditorMount"></div>
       </div>`;
+
+    if (state.aiGenerating) {
+      const progHost = document.getElementById("teacherAiProgressHost");
+      if (progHost) {
+        progHost.classList.remove("hidden");
+        renderStepper(progHost, 0, {
+          steps: ["Generating Draft", "Blind Verification"],
+          statusText: `Drafting & verifying ${state.aiCount} ${state.aiDifficulty.toLowerCase()} question(s)...`,
+          noteText: UX_STRINGS.p1.background.keepOpen,
+          onCancel: () => activeAiAbort?.abort(),
+          cancelLabel: "Stop generation",
+        });
+      }
+    }
+    document.getElementById("dismissAiCancelBtn")?.addEventListener("click", () => {
+      aiCancelBannerMsg = "";
+      renderStepBody();
+    });
 
     document.getElementById("aiGenCountInput")?.addEventListener("change", (e) => {
       state.aiCount = Math.max(1, Math.min(20, Math.floor(Number(e.target.value) || 10)));
@@ -684,8 +812,13 @@ function renderStepBody() {
     });
     document.getElementById("aiGenRunBtn")?.addEventListener("click", async () => {
       if (state.aiGenerating || locked) return;
+      aiCancelBannerMsg = "";
+      activeAiAbort?.abort();
+      activeAiAbort = new AbortController();
       state.aiGenerating = true;
       renderStepBody();
+      const genBtn = document.getElementById("aiGenRunBtn");
+      const genKey = createIdempotencyKey("tgen");
       try {
         const res = await teacherApiPost(
           "teacher-generate",
@@ -697,7 +830,8 @@ function renderStepBody() {
             count: state.aiCount,
             difficulty: state.aiDifficulty,
             startOrder: state.questions.length,
-          }
+          },
+          { idempotencyKey: genKey, timeoutMs: 60000, signal: activeAiAbort.signal }
         );
         if (res?.quota) {
           state.weeklyQuota = {
@@ -713,15 +847,26 @@ function renderStepBody() {
           showToast(`Added ${generated.length} AI question(s) (${res.verifiedCount || 0} verified).`, "success", 3200);
         }
       } catch (err) {
-        if (err?.data?.quota && typeof err.data.quota === "object") {
-          state.weeklyQuota = {
-            ...(state.weeklyQuota || {}),
-            aiGenerations: err.data.quota,
-          };
-          renderWizardHeader();
+        if (err?.name === "AbortError" || activeAiAbort?.signal?.aborted) {
+          aiCancelBannerMsg = UX_STRINGS.p1.cancelled.bodyQuotaUsed;
+        } else {
+          if (err?.status === 429 && genBtn) {
+            const sec = Number(err?.data?.retryAfterSec);
+            if (Number.isFinite(sec) && sec > 0) {
+              startCountdownLock(genBtn, { retryAfterSec: sec, readyText: "Generate AI Questions" });
+            }
+          }
+          if (err?.data?.quota && typeof err.data.quota === "object") {
+            state.weeklyQuota = {
+              ...(state.weeklyQuota || {}),
+              aiGenerations: err.data.quota,
+            };
+            renderWizardHeader();
+          }
+          showToast(err?.message || "Failed to generate questions.", "error", 4500);
         }
-        showToast(err?.message || "Failed to generate questions.", "error", 4500);
       } finally {
+        activeAiAbort = null;
         state.aiGenerating = false;
         renderStepBody();
       }
@@ -1012,8 +1157,9 @@ function renderStepBody() {
           shareUrl
             ? `<section class="bg-white border-2 border-emerald p-lg paper-card-shadow grid grid-cols-1 md:grid-cols-3 gap-lg items-center">
                  <div class="md:col-span-2 space-y-sm">
-                   <span class="teacher-status-badge teacher-status-approved">Test Published &amp; Link Live</span>
+                   <span class="teacher-status-badge teacher-status-approved">${escapeHtml(UX_STRINGS.p2.completion.wizardTitle)}</span>
                    <h3 class="font-display text-headline-md text-ink">Share with Your Students</h3>
+                   <p class="font-body text-xs text-graphite">${escapeHtml(UX_STRINGS.p2.completion.wizardBody)}</p>
                    <div class="flex flex-wrap gap-2">
                      <input type="text" readonly value="${escapeHtml(shareUrl)}" class="flex-1 min-w-[200px] border border-ink bg-paper px-3 py-2 font-mono text-xs text-ink" />
                      <button type="button" id="pubCopyLinkBtn" class="paper-btn-primary py-2 px-md text-xs">Copy Link</button>
@@ -1027,7 +1173,14 @@ function renderStepBody() {
                    </div>
                  </div>
                  <div class="flex flex-col items-center gap-2 border border-ink bg-white p-sm">
-                   <div id="pubQrPreview">${buildQrSvgString(shareUrl, { sizePx: 168 })}</div>
+                   <div id="pubQrPreview">${
+                     (() => {
+                       const qRes = safeBuildQrSvgString(shareUrl, { sizePx: 168 });
+                       return qRes.ok
+                         ? qRes.svg
+                         : `<p class="font-body text-[11px] text-pencil p-sm max-w-[168px]">${escapeHtml(UX_STRINGS.p1.download.qrTooLarge)}</p>`;
+                     })()
+                   }</div>
                    <button type="button" id="pubDownloadQrBtn" class="font-label text-[10px] text-ink hover:underline uppercase cursor-pointer">
                      <span class="material-symbols-outlined text-xs align-middle" aria-hidden="true">download</span> Download QR PNG
                    </button>
@@ -1106,8 +1259,12 @@ function renderStepBody() {
     document.getElementById("reviewSaveDraftBtn")?.addEventListener("click", () => saveDraft({ silent: false }));
     document.getElementById("reviewPublishBtn")?.addEventListener("click", publishTestFlow);
     document.getElementById("pubCopyLinkBtn")?.addEventListener("click", () => copyShareUrl(state.publishedShareCode));
-    document.getElementById("pubDownloadQrBtn")?.addEventListener("click", () => {
-      if (shareUrl) downloadQrPng(shareUrl, `paper-ai-${state.publishedShareCode}.png`);
+    document.getElementById("pubDownloadQrBtn")?.addEventListener("click", async () => {
+      if (!shareUrl) return;
+      const qrOutcome = await downloadQrPng(shareUrl, `paper-ai-${state.publishedShareCode}.png`);
+      if (qrOutcome && qrOutcome.ok === false) {
+        showToast(UX_STRINGS.p1.download.qrTooLarge, "info", 3800);
+      }
     });
     document.getElementById("pubShareBtn")?.addEventListener("click", async () => {
       if (!shareUrl) return;
@@ -1137,35 +1294,45 @@ async function publishTestFlow() {
       throw new Error(state.saveError || "Could not save draft before publishing.");
     }
 
-    const res = await teacherApiPost(
-      "teacher-test-publish",
-      {
-        testId: state.testId,
-        title: state.title || `${state.exam.toUpperCase()} Test`,
-        instructions: state.instructions || "",
-        durationMin: Number(state.durationMinutes) || 60,
-        examMode: state.examMode,
-        releaseAnswerKey: state.releaseAnswerKey,
-        accessMode: state.accessMode,
-        livePin: state.livePin || undefined,
-        pinDeadlineAt: state.pinDeadlineAt || state.closesAt,
-        saveToBank: state.saveToBank,
-        bankConsent: state.bankConsent,
-        marking: state.marking,
-        window: {
-          opensAt: state.opensAt,
-          closesAt: state.closesAt,
-          hardStop: state.hardStop,
-          tz: TEACHER_DEFAULT_TIMEZONE,
+    const pubBtn = document.getElementById("reviewPublishBtn");
+    const restorePub = pubBtn ? setButtonBusy(pubBtn, true, UX_STRINGS.common.saving) : () => {};
+    try {
+      const res = await teacherApiPost(
+        "teacher-test-publish",
+        {
+          testId: state.testId,
+          title: state.title || `${state.exam.toUpperCase()} Test`,
+          instructions: state.instructions || "",
+          durationMin: Number(state.durationMinutes) || 60,
+          examMode: state.examMode,
+          releaseAnswerKey: state.releaseAnswerKey,
+          accessMode: state.accessMode,
+          livePin: state.livePin || undefined,
+          pinDeadlineAt: state.pinDeadlineAt || state.closesAt,
+          saveToBank: state.saveToBank,
+          bankConsent: state.bankConsent,
+          marking: state.marking,
+          window: {
+            opensAt: state.opensAt,
+            closesAt: state.closesAt,
+            hardStop: state.hardStop,
+            tz: TEACHER_DEFAULT_TIMEZONE,
+          },
         },
-      }
-    );
+        { idempotencyKey: createIdempotencyKey("tpub") }
+      );
 
-    if (res?.test?.shareCode) {
-      state.publishedShareCode = res.test.shareCode;
-      state.hasSavedPin = Boolean(res.test.hasPin);
-      state.livePin = "";
-      showToast("Test published! Student link & QR code ready.", "success", 3200);
+      if (res?.test?.shareCode) {
+        state.publishedShareCode = res.test.shareCode;
+        state.hasSavedPin = Boolean(res.test.hasPin);
+        state.livePin = "";
+        if (Number.isFinite(Number(res?.test?.version))) {
+          state.draftVersion = Number(res.test.version);
+        }
+        showToast("Test published! Student link & QR code ready.", "success", 3200);
+      }
+    } finally {
+      restorePub();
     }
   } catch (err) {
     showToast(err?.message || "Failed to publish test.", "error", 4500);
@@ -1210,6 +1377,7 @@ async function loadExistingDraftIfPresent() {
   if (listRes?.quota) state.weeklyQuota = listRes.quota;
   const test = res?.test || {};
   state.testId = test.id || testId;
+  state.draftVersion = Number(test.version) || 1;
   state.lockedForEdit = Boolean(test.lockedForEdit);
   state.publishedShareCode = test.shareCode || "";
   state.title = test.title || "";
@@ -1261,6 +1429,7 @@ async function bootCreateWizard() {
 
 function initCreatePage() {
   renderTeacherShell({ activeTab: "create", showSidebar: true });
+  bindBeforeUnloadGuard(() => Boolean(state.dirty && !state.lockedForEdit));
 
   const mascotSlot = document.getElementById("createSignedOutMascot");
   if (mascotSlot) renderMascot(mascotSlot, "idle", { size: 72 });

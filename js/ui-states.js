@@ -371,10 +371,14 @@ export function confirmConflictDialog({
  * Generate a client idempotency key safe for API headers & bodies.
  */
 export function createIdempotencyKey(prefix = "req") {
-  const rand =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+  let rand = "";
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    rand = crypto.randomUUID();
+  } else {
+    const buf = new Uint8Array(12);
+    crypto.getRandomValues(buf);
+    rand = Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
   return `${String(prefix || "req").replace(/[^a-z0-9_-]/gi, "")}_${rand}`.slice(0, 100);
 }
 

@@ -4,15 +4,24 @@
  * AI Verified / Edited / Manual origin badges, option reordering, and CSV import.
  */
 import { escapeHtml, formatMathText, renderScienceContentInContainer, showToast } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import { showUndoToast } from "/js/ui-states.js";
 import { parseQuestionsCsv } from "/teacher/js/teacher-csv.js";
 import { TEACHER_MAX_QUESTIONS_PER_TEST } from "/teacher/js/teacher-config.js";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
-const SVG_BLOCK_RE = /\[SVG:\s*<svg[\s\S]*?<\/svg>\]/gi;
+function genQuestionId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `tq_${crypto.randomUUID().slice(0, 12)}`;
+  }
+  const buf = new Uint8Array(6);
+  crypto.getRandomValues(buf);
+  return `tq_${Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export function createBlankQuestion({ subject = "Physics", topic = "General" } = {}) {
   return {
-    id: `tq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    id: genQuestionId(),
     subject: subject || "Physics",
     topic: topic || "General",
     type: "MCQ_SINGLE",
@@ -127,6 +136,7 @@ export function mountQuestionEditor({
 
   const previewOpenSet = new Set();
   let csvDrawerOpen = false;
+  let lastCsvReport = null;
 
   function computeTotalMarks(questions) {
     const scheme = getDefaultMarking();
@@ -168,7 +178,9 @@ export function mountQuestionEditor({
             .map((q, idx) => {
               const type = String(q.type || "MCQ_SINGLE").toUpperCase();
               const opts = Array.isArray(q.options) ? q.options : [];
-              const hasAiSvg = /\[SVG:\s*<svg[\s\S]*?<\/svg>\]/i.test(q.question || "");
+              const rawQText = String(q.question || "").slice(0, 12000);
+              const lowQ = rawQText.toLowerCase();
+              const hasAiSvg = lowQ.includes("[svg:") && lowQ.includes("</svg>]");
               const previewOpen = previewOpenSet.has(q.id);
               const subjList = subjects.includes(q.subject) ? subjects : [q.subject, ...subjects].filter(Boolean);
               const selectedAns = String(q.correctAnswer || "")
@@ -374,6 +386,22 @@ export function mountQuestionEditor({
           : ""
       }
 
+      ${
+        lastCsvReport
+          ? `<div role="status" class="border-2 ${lastCsvReport.skippedCount > 0 ? "border-examred bg-examred/5" : "border-emerald bg-emerald-tint"} p-sm space-y-1 text-xs">
+               <div class="flex items-center justify-between gap-sm">
+                 <strong class="font-display text-ink">${escapeHtml(UX_STRINGS.p1.partialSuccess.csvSummary(lastCsvReport.addedCount, lastCsvReport.skippedCount))}</strong>
+                 <button type="button" id="dismissCsvReportBtn" class="font-label text-[10px] underline uppercase cursor-pointer">Dismiss</button>
+               </div>
+               ${
+                 lastCsvReport.warnings.length > 0
+                   ? `<ul class="list-disc pl-4 font-mono text-[11px] text-examred space-y-0.5">${lastCsvReport.warnings.slice(0, 6).map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>`
+                   : ""
+               }
+             </div>`
+          : ""
+      }
+
       <div class="space-y-md">${cardsHtml}</div>
     `;
 
@@ -414,6 +442,11 @@ export function mountQuestionEditor({
       if (area) area.value = text;
     });
 
+    document.getElementById("dismissCsvReportBtn")?.addEventListener("click", () => {
+      lastCsvReport = null;
+      render();
+    });
+
     document.getElementById("editorImportCsvRunBtn")?.addEventListener("click", () => {
       const raw = document.getElementById("editorCsvTextarea")?.value || "";
       const subjects = getSubjectChoices();
@@ -422,16 +455,35 @@ export function mountQuestionEditor({
         defaultSubject: subjects[0] || "Physics",
         defaultTopic: topics[0] || "General",
       });
-      if (parsed.length === 0) {
-        showToast(warnings[0] || "No valid rows found in CSV.", "error", 3500);
+      const existing = getQuestions();
+      const capacityLeft = Math.max(0, TEACHER_MAX_QUESTIONS_PER_TEST - existing.length);
+      const accepted = parsed.slice(0, capacityLeft);
+      const overflowCount = Math.max(0, parsed.length - accepted.length);
+      const fullWarnings = [...warnings];
+      if (overflowCount > 0) {
+        fullWarnings.push(`Skipped ${overflowCount} row(s) because each test allows up to ${TEACHER_MAX_QUESTIONS_PER_TEST} questions.`);
+      }
+      const skippedCount = fullWarnings.length;
+
+      if (accepted.length === 0) {
+        lastCsvReport = { addedCount: 0, skippedCount: Math.max(1, skippedCount), warnings: fullWarnings.length ? fullWarnings : ["No valid CSV rows found."] };
+        showToast(lastCsvReport.warnings[0], "error", 3500);
+        render();
         return;
       }
-      const combined = [...getQuestions(), ...parsed].slice(0, TEACHER_MAX_QUESTIONS_PER_TEST);
-      setQuestions(combined);
+
+      setQuestions([...existing, ...accepted]);
+      lastCsvReport = { addedCount: accepted.length, skippedCount, warnings: fullWarnings };
       csvDrawerOpen = false;
       onMutate();
       render();
-      showToast(`Imported ${parsed.length} question(s) from CSV.`, "success", 3000);
+      showToast(
+        skippedCount > 0
+          ? UX_STRINGS.p1.partialSuccess.csvSummary(accepted.length, skippedCount)
+          : `Imported ${accepted.length} question(s) from CSV.`,
+        skippedCount > 0 ? "info" : "success",
+        3600
+      );
     });
 
     container.querySelectorAll("[data-q-field]").forEach((el) => {
@@ -522,12 +574,27 @@ export function mountQuestionEditor({
           return;
         }
         if (act === "del") {
-          list.splice(idx, 1);
+          const [removedQ] = list.splice(idx, 1);
           setQuestions(list);
+          onMutate();
+          render();
+          showUndoToast({
+            message: UX_STRINGS.p2.undo.deleteQuestionMsg(idx + 1),
+            durationMs: 6000,
+            onUndo: () => {
+              const cur = [...getQuestions()];
+              cur.splice(Math.min(idx, cur.length), 0, removedQ);
+              setQuestions(cur);
+              onMutate();
+              render();
+            },
+          });
+          return;
+        } else if (act === "dup") {
         } else if (act === "dup") {
           const copy = {
             ...q,
-            id: `tq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            id: genQuestionId(),
             options: Array.isArray(q.options) ? [...q.options] : [],
             origin: "manual",
             verified: false,

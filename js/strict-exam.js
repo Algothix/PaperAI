@@ -11,6 +11,16 @@
  */
 import { renderMascot } from "./mascot.js";
 import { escapeHtml } from "./ui.js";
+import { UX_STRINGS } from "./ux-strings.js";
+import {
+  openAccessibleModal,
+  showAccessibleActionModal,
+  renderStatusBanner,
+  createSyncStatusController,
+  createIdempotencyKey,
+  createDraftBackupStore,
+  bindBeforeUnloadGuard,
+} from "./ui-states.js";
 import { createQuestionTimeTracker } from "./timetrack.js";
 import {
   EXAM_MODES,
@@ -20,9 +30,9 @@ import {
   VIOLATION_DEBOUNCE_MS,
 } from "./config.js";
 
-async function defaultApiPost(url, payload) {
+async function defaultApiPost(url, payload, opts = {}) {
   const { apiPost } = await import("./api.js");
-  return apiPost(url, payload);
+  return apiPost(url, payload, opts);
 }
 
 const DEVICE_STORAGE_KEY = "paperai_device_id";
@@ -32,15 +42,20 @@ export function getOrCreateTabDeviceId() {
   try {
     let id = window.sessionStorage?.getItem(DEVICE_STORAGE_KEY);
     if (!id) {
-      id =
-        (typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`);
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        id = crypto.randomUUID();
+      } else {
+        const buf = new Uint8Array(16);
+        crypto.getRandomValues(buf);
+        id = `tab_${Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+      }
       window.sessionStorage?.setItem(DEVICE_STORAGE_KEY, id);
     }
     return id;
   } catch {
-    return `tab_${Date.now().toString(36)}`;
+    return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `tab_${Date.now().toString(36)}`;
   }
 }
 
@@ -228,10 +243,10 @@ export function renderVerificationPendingBanner(containerEl, integrity = null) {
   }
   containerEl.classList.remove("hidden");
   containerEl.innerHTML = `
-    <div class="border-2 border-amber-500 bg-amber-500/10 px-4 py-3 mb-4 flex items-start gap-3">
-      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 2h14M5 22h14M7 2v4a5 5 0 0 0 5 5 5 5 0 0 0 5-5V2M7 22v-4a5 5 0 0 1 5-5 5 5 0 0 1 5 5v4"/></svg>
+    <div class="border-2 border-ink bg-white px-4 py-3 mb-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-ink shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 2h14M5 22h14M7 2v4a5 5 0 0 0 5 5 5 5 0 0 0 5-5V2M7 22v-4a5 5 0 0 1 5-5 5 5 0 0 1 5 5v4"/></svg>
       <div class="text-xs font-mono text-ink leading-relaxed">
-        <strong class="uppercase tracking-wider block text-amber-600">Verification pending</strong>
+        <strong class="uppercase tracking-wider block text-ink">Verification pending</strong>
         <span>${escapeHtml(
           integrity.message ||
             "Your score has been recorded. XP and leaderboard eligibility are pending a quick verification check."
@@ -250,31 +265,39 @@ export function showStrikeWarningModal(
   const titleEl = cautionModalEl.querySelector("h3");
   const resumeBtn = cautionModalEl.querySelector("#resumeFullscreenBtn");
   const exitBtn = cautionModalEl.querySelector("#exitSubmitBtn");
+  const maxReached = total >= maxStrikes;
 
   if (titleEl) {
     titleEl.textContent = `Strike ${Math.min(maxStrikes, total)} of ${maxStrikes}`;
   }
   if (reasonText) {
-    reasonText.textContent =
-      total >= maxStrikes
-        ? `Reason: ${reason}. Violation limit reached — auto-submitting your exam now.`
-        : `Reason: ${reason}. Timer keeps running — after ${maxStrikes} strikes your test auto-submits.`;
+    reasonText.textContent = maxReached
+      ? `Reason: ${reason}. Violation limit reached — auto-submitting your exam now.`
+      : `Reason: ${reason}. Timer keeps running — after ${maxStrikes} strikes your test auto-submits.`;
   }
+  const closeModal = openAccessibleModal(cautionModalEl, {
+    role: "alertdialog",
+    ariaLabelledBy: titleEl?.id || "",
+    initialFocusSelector: maxReached ? "#exitSubmitBtn" : "#resumeFullscreenBtn",
+    closeOnEscape: false,
+    closeOnBackdrop: false,
+  });
+
   if (resumeBtn) {
-    resumeBtn.classList.toggle("hidden", total >= maxStrikes);
+    resumeBtn.classList.toggle("hidden", maxReached);
     resumeBtn.onclick = async () => {
-      cautionModalEl.classList.add("hidden");
+      closeModal();
       if (typeof onReturnFullscreen === "function") await onReturnFullscreen();
     };
   }
   if (exitBtn) {
-    exitBtn.classList.toggle("hidden", total >= maxStrikes);
+    exitBtn.classList.remove("hidden");
+    exitBtn.textContent = maxReached ? "COMPLETE / RETRY AUTO-SUBMIT" : "END & SUBMIT TEST NOW";
     exitBtn.onclick = () => {
-      cautionModalEl.classList.add("hidden");
+      closeModal();
       if (typeof onForceSubmit === "function") onForceSubmit();
     };
   }
-  cautionModalEl.classList.remove("hidden");
 }
 
 export function showSessionMovedModal(cautionModalEl, message = "") {
@@ -297,7 +320,13 @@ export function showSessionMovedModal(cautionModalEl, message = "") {
       window.location.href = "practice.html";
     };
   }
-  cautionModalEl.classList.remove("hidden");
+  openAccessibleModal(cautionModalEl, {
+    role: "alertdialog",
+    ariaLabelledBy: titleEl?.id || "",
+    initialFocusSelector: "#exitSubmitBtn",
+    closeOnEscape: false,
+    closeOnBackdrop: false,
+  });
 }
 
 /**
@@ -387,6 +416,8 @@ export function createGeneratorStrictBridge({
   let activeCtrl = null;
   let resumedTimeSeed = {};
   let cachedRenderedPaper = null;
+  let closeConsentModalFn = null;
+  let unbindUnloadGuard = null;
 
   function ensureStatusBannerHost() {
     if (!paperSurfaceEl) return null;
@@ -431,13 +462,27 @@ export function createGeneratorStrictBridge({
       page: typeof window !== "undefined" ? window.location.pathname : "",
     });
 
-    // Hydrate saved state when resuming (or empty for fresh session)
+    // Hydrate saved state when resuming (merge newer local draft answers if offline changes exist)
+    const draftStore = createDraftBackupStore(`paperai_strict_draft_${sessionId}`);
+    const localDraft = draftStore.load();
     const nextAnswers = examRes.answers && typeof examRes.answers === "object" ? { ...examRes.answers } : {};
+    if (localDraft?.answers && typeof localDraft.answers === "object") {
+      Object.entries(localDraft.answers).forEach(([k, v]) => {
+        if ((nextAnswers[k] === undefined || nextAnswers[k] === "") && v !== undefined && v !== "") {
+          nextAnswers[k] = v;
+        }
+      });
+    }
     setAnswers(nextAnswers);
     const reviewSet = getReviewSet();
     reviewSet.clear();
     if (examRes.markedForReview && typeof examRes.markedForReview === "object") {
       Object.entries(examRes.markedForReview).forEach(([k, v]) => {
+        if (v) reviewSet.add(Number(k));
+      });
+    }
+    if (localDraft?.markedForReview && typeof localDraft.markedForReview === "object") {
+      Object.entries(localDraft.markedForReview).forEach(([k, v]) => {
         if (v) reviewSet.add(Number(k));
       });
     }
@@ -499,6 +544,9 @@ export function createGeneratorStrictBridge({
     if (activeCtrl) activeCtrl.destroy();
 
     const handleFinalized = async (serverRes) => {
+      unbindUnloadGuard?.();
+      unbindUnloadGuard = null;
+      draftStore.clear();
       cautionModalEl?.classList.add("hidden");
       const currentTracker = getTimeTracker();
       const timeRecords = currentTracker ? currentTracker.finalize() : [];
@@ -539,6 +587,52 @@ export function createGeneratorStrictBridge({
     };
 
     const bannerHost = ensureStatusBannerHost();
+    unbindUnloadGuard?.();
+    unbindUnloadGuard = bindBeforeUnloadGuard(() => Boolean(activeCtrl));
+
+    async function handleSubmitFailureDialog(err, { autoSubmitted = false, autoReason = "" } = {}) {
+      const isTimeout = Boolean(err?.data?.isTimeout || err?.status === 408 || err?.status === 504);
+      const choice = await showAccessibleActionModal({
+        id: "strictSubmitRecoverModal",
+        role: "alertdialog",
+        icon: isTimeout ? "schedule" : "error",
+        tone: "examred",
+        title: isTimeout ? UX_STRINGS.timeout.title : "Could not submit your exam",
+        body: isTimeout
+          ? UX_STRINGS.timeout.examBody
+          : err?.message || "Your answers are saved on this device. Check connection and try again.",
+        actions: [
+          {
+            id: isTimeout ? "check_status" : "retry",
+            label: isTimeout ? UX_STRINGS.timeout.actionCheck : UX_STRINGS.common.retry,
+            variant: "primary",
+          },
+          { id: "dismiss", label: UX_STRINGS.common.close, variant: "secondary" },
+        ],
+        closeOnEscape: false,
+      });
+      if (choice === "check_status") {
+        try {
+          const syncCheck = await apiPostFn("/api/exam-sync", { sessionId, deviceId }, { timeoutMs: 15000 });
+          if (syncCheck?.alreadySubmitted || syncCheck?.finalized) {
+            const finalized = await activeCtrl?.submitExam({ autoSubmitted, autoReason });
+            return finalized;
+          }
+          return await activeCtrl?.submitExam({ autoSubmitted, autoReason });
+        } catch (retryErr) {
+          return handleSubmitFailureDialog(retryErr, { autoSubmitted, autoReason });
+        }
+      }
+      if (choice === "retry") {
+        try {
+          return await activeCtrl?.submitExam({ autoSubmitted, autoReason });
+        } catch (retryErr) {
+          return handleSubmitFailureDialog(retryErr, { autoSubmitted, autoReason });
+        }
+      }
+      return null;
+    }
+
     activeCtrl = createStrictExamController({
       sessionId,
       mode: modeUsed,
@@ -547,6 +641,7 @@ export function createGeneratorStrictBridge({
       deviceId,
       paperSurfaceEl,
       statusBannerHostEl: bannerHost,
+      draftStore,
       getAnswers: () => getAnswers(),
       getMarked: () => {
         const out = {};
@@ -568,7 +663,7 @@ export function createGeneratorStrictBridge({
         try {
           await activeCtrl?.submitExam({ autoSubmitted: true, autoReason: "time_expired" });
         } catch (err) {
-          console.error("Auto-submit failed on expiry:", err);
+          await handleSubmitFailureDialog(err, { autoSubmitted: true, autoReason: "time_expired" });
         }
       },
       onViolationStrike: ({ type, reason, total, maxStrikes }) => {
@@ -577,10 +672,19 @@ export function createGeneratorStrictBridge({
           maxStrikes,
           reason,
           onReturnFullscreen: () => requestExamFullscreen(),
-          onForceSubmit: () => activeCtrl?.submitExam({ autoSubmitted: true, autoReason: "manual_exit_caution" }),
+          onForceSubmit: async () => {
+            try {
+              await activeCtrl?.submitExam({ autoSubmitted: true, autoReason: "manual_exit_caution" });
+            } catch (err) {
+              await handleSubmitFailureDialog(err, { autoSubmitted: true, autoReason: "manual_exit_caution" });
+            }
+          },
         });
       },
       onMoved: (movedRes) => {
+        unbindUnloadGuard?.();
+        unbindUnloadGuard = null;
+        draftStore.clear();
         onSetTestFlags({ active: false, submitted: true });
         showSessionMovedModal(cautionModalEl, movedRes?.message);
       },
@@ -601,9 +705,23 @@ export function createGeneratorStrictBridge({
       questionCount,
       resumed: false,
     });
+    closeConsentModalFn = openAccessibleModal(startModalEl, {
+      role: "dialog",
+      initialFocusSelector: "#strictRulesConsentCheckbox",
+      closeOnEscape: true,
+      closeOnBackdrop: false,
+    });
     if (startBtn) {
       startBtn.onclick = async () => {
         if (!pendingMeta) return;
+        if (window.__paperMaintenanceActive?.maintenance) {
+          closeConsentModalFn?.();
+          if (formErrorEl) {
+            formErrorEl.innerHTML = `Planned maintenance is active — new strict exams are paused cleanly until maintenance ends. <a href="/maintenance.html" class="underline font-bold">View maintenance window</a>`;
+            formErrorEl.classList.remove("hidden");
+          }
+          return;
+        }
         startBtn.disabled = true;
         startBtn.textContent = "STARTING STRICT EXAM…";
         try {
@@ -613,8 +731,8 @@ export function createGeneratorStrictBridge({
             mode: examMode,
             deviceId: getOrCreateTabDeviceId(),
             durationSec: pendingMeta.durationSec,
-          });
-          startModalEl?.classList.add("hidden");
+          }, { idempotencyKey: createIdempotencyKey("exstart") });
+          closeConsentModalFn?.();
           await launchOrResumeExamSession(examRes, pendingMeta.meta);
         } catch (err) {
           startBtn.disabled = false;
@@ -626,11 +744,10 @@ export function createGeneratorStrictBridge({
             formErrorEl.textContent = err?.message || "Could not start strict exam session.";
             formErrorEl.classList.remove("hidden");
           }
-          startModalEl?.classList.add("hidden");
+          closeConsentModalFn?.();
         }
       };
     }
-    startModalEl?.classList.remove("hidden");
   }
 
   async function tryResumeOnLoad() {
@@ -669,9 +786,22 @@ export function createGeneratorStrictBridge({
     notifyChange: (opts) => activeCtrl?.notifyAnswerOrSectionChange(opts),
     submitNow: async (opts) => {
       if (!activeCtrl) return null;
-      return activeCtrl.submitExam(opts);
+      try {
+        return await activeCtrl.submitExam(opts);
+      } catch (err) {
+        if (err?.data?.code === "SESSION_MOVED") {
+          onSetTestFlags({ active: false, submitted: true });
+          showSessionMovedModal(cautionModalEl, err.message);
+          return null;
+        }
+        throw err;
+      }
     },
-    destroy: () => activeCtrl?.destroy(),
+    destroy: () => {
+      unbindUnloadGuard?.();
+      unbindUnloadGuard = null;
+      activeCtrl?.destroy();
+    },
   };
 }
 
@@ -687,6 +817,7 @@ export function createStrictExamController({
   deviceId = getOrCreateTabDeviceId(),
   paperSurfaceEl = null,
   statusBannerHostEl = null,
+  draftStore = null,
   getAnswers = () => ({}),
   getMarked = () => ({}),
   getPerQuestionTimeSec = () => ({}),
@@ -710,6 +841,7 @@ export function createStrictExamController({
   let expiredTriggered = false;
   let movedDetected = false;
   let lastSyncedAnswersSig = "";
+  let reconnectAttempt = 0;
 
   const fsSupported = supportsFullscreenApi();
 
@@ -717,20 +849,33 @@ export function createStrictExamController({
     return Date.now() + serverOffsetMs;
   }
 
+  let networkBannerEl = null;
+  let syncRowEl = null;
+  if (statusBannerHostEl) {
+    statusBannerHostEl.innerHTML = `<div id="strictNetworkHost"></div><div id="strictSyncRowHost" class="flex justify-end mt-1"></div>`;
+    networkBannerEl = statusBannerHostEl.querySelector("#strictNetworkHost");
+    syncRowEl = statusBannerHostEl.querySelector("#strictSyncRowHost");
+  }
+  const syncStatusCtrl = syncRowEl
+    ? createSyncStatusController(syncRowEl, { onRetry: () => syncNow({ force: true }) })
+    : null;
+
   function updateStatusBanner(type, text) {
     if (!statusBannerHostEl) return;
     if (!text) {
-      statusBannerHostEl.classList.add("hidden");
-      statusBannerHostEl.innerHTML = "";
+      if (networkBannerEl) renderStatusBanner(networkBannerEl, { visible: false });
+      statusBannerHostEl.classList.toggle("hidden", !syncRowEl || syncRowEl.classList.contains("hidden"));
       return;
     }
-    const isWarn = type === "warn" || type === "offline";
     statusBannerHostEl.classList.remove("hidden");
-    statusBannerHostEl.innerHTML = `
-      <div class="border-2 ${isWarn ? "border-amber-500 bg-amber-500/10" : "border-ink bg-white"} px-3 py-2 font-mono text-xs text-ink flex items-center justify-between gap-2">
-        <span>${escapeHtml(text)}</span>
-      </div>
-    `;
+    const isOffline = type === "offline";
+    renderStatusBanner(networkBannerEl, {
+      visible: true,
+      kind: isOffline ? "offline" : "reconnecting",
+      text,
+      actionLabel: isOffline ? "Retry sync" : "Retry now",
+      onAction: () => syncNow({ force: true }),
+    });
   }
 
   // Countdown tick (never pauses on blur or caution!)
@@ -761,7 +906,13 @@ export function createStrictExamController({
 
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       offlineQueue.push(...eventsToSend);
-      updateStatusBanner("offline", "Offline — clock continues running. Answers are queued and will sync automatically.");
+      draftStore?.save({
+        answers,
+        markedForReview: getMarked() || {},
+        perQuestionTimeSec: getPerQuestionTimeSec() || {},
+      });
+      syncStatusCtrl?.setState("local");
+      updateStatusBanner("offline", UX_STRINGS.offline.examStrictBanner);
       return null;
     }
 
@@ -775,9 +926,11 @@ export function createStrictExamController({
         perQuestionTimeSec: getPerQuestionTimeSec() || {},
         currentQuestion: getCurrentQuestion() || 0,
         violationsDelta: eventsToSend.length > 0 ? { events: eventsToSend } : undefined,
-      });
+      }, { timeoutMs: 15000 });
 
+      reconnectAttempt = 0;
       lastSyncedAnswersSig = answersSig;
+      syncStatusCtrl?.setState("synced");
       updateStatusBanner("", "");
 
       if (res.serverNow) {
@@ -807,7 +960,12 @@ export function createStrictExamController({
       return res;
     } catch (err) {
       offlineQueue.unshift(...eventsToSend);
-      updateStatusBanner("offline", "Connection hiccup — answers queued locally and retrying on next sync.");
+      reconnectAttempt = Math.min(5, reconnectAttempt + 1);
+      syncStatusCtrl?.setState("failed");
+      updateStatusBanner(
+        "reconnecting",
+        UX_STRINGS.reconnecting.attempt(reconnectAttempt, 5)
+      );
       return null;
     } finally {
       syncInFlight = false;
@@ -823,6 +981,12 @@ export function createStrictExamController({
   let answerDebounceHandle = null;
   function notifyAnswerOrSectionChange({ immediate = false } = {}) {
     if (destroyed || movedDetected || submitting) return;
+    draftStore?.save({
+      answers: getAnswers() || {},
+      markedForReview: getMarked() || {},
+      perQuestionTimeSec: getPerQuestionTimeSec() || {},
+    });
+    syncStatusCtrl?.setState("local");
     if (immediate) {
       if (answerDebounceHandle) clearTimeout(answerDebounceHandle);
       syncNow({ force: true });
@@ -898,7 +1062,8 @@ export function createStrictExamController({
     syncNow({ force: true });
   };
   const onOffline = () => {
-    updateStatusBanner("offline", "You are offline — timer stays running and answers are queued locally.");
+    syncStatusCtrl?.setState("local");
+    updateStatusBanner("offline", UX_STRINGS.offline.examStrictBanner);
   };
 
   document.addEventListener("visibilitychange", onVisibility);
@@ -949,6 +1114,7 @@ export function createStrictExamController({
     window.clearInterval(syncIntervalHandle);
     if (answerDebounceHandle) clearTimeout(answerDebounceHandle);
     document.body?.classList?.remove("strict-exam-active");
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("paper:exam-ended"));
     if (paperSurfaceEl) paperSurfaceEl.classList.remove("exam-deterred-select");
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("blur", onBlur);

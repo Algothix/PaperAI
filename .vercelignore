@@ -1,0 +1,15 @@
+# Exclude tests, documentation, local audits, git metadata, and legacy Netlify code from Vercel public hosting
+.git
+.gitignore
+.env
+.env.*
+netlify/
+netlify.toml
+tests/
+teacher/tests/
+docs/
+scripts/
+audit/
+*.md
+*.pdf
+stitch_*
