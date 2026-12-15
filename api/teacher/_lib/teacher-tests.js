@@ -101,6 +101,7 @@ export function formatTeacherTestSummary(id, docData = {}, nowMs = Date.now()) {
       avgScorePct,
     },
     saveToBank: Boolean(docData.saveToBank),
+    version: Math.max(1, Number(docData.version) || 1),
     createdAt: docData.createdAt || null,
     updatedAt: docData.updatedAt || null,
     publishedAt: docData.publishedAt || null,

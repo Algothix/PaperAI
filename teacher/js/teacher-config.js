@@ -74,4 +74,5 @@ export const TEACHER_COLLECTIONS = Object.freeze({
   RATE_LIMITS: "teacherRateLimits",
   RESET_AUDIT: "teacherResetAudit",
   DRAFT_QUOTAS: "teacherDraftQuotas",
+  IDEMPOTENCY: "teacherIdempotencyKeys",
 });

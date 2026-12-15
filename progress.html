@@ -68,6 +68,7 @@
 
       <!-- TAB 1: OVERVIEW -->
       <section id="panelOverview" class="hidden space-y-xl">
+        <div id="progressStaleBar" class="hidden"></div>
         <!-- Overview Stats Row -->
         <div class="grid grid-cols-3 gap-sm sm:gap-md">
           <div class="bg-white border-2 border-ink p-md sm:p-lg paper-card-shadow flex flex-col gap-xs">
@@ -138,9 +139,9 @@
           </div>
           <div class="flex flex-wrap gap-xs">
             <button type="button" data-exam="all" class="filter-btn border-2 border-ink bg-ink text-paper px-md py-xs font-display font-bold text-xs cursor-pointer">ALL TESTS</button>
-            <button type="button" data-exam="jee" class="filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">JEE</button>
-            <button type="button" data-exam="neet" class="filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">NEET</button>
-            <button type="button" data-exam="mhtcet" class="filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">MHT-CET</button>
+            <button type="button" data-exam="jee" class="filter-btn border-2 border-control-aa bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">JEE</button>
+            <button type="button" data-exam="neet" class="filter-btn border-2 border-control-aa bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">NEET</button>
+            <button type="button" data-exam="mhtcet" class="filter-btn border-2 border-control-aa bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink">MHT-CET</button>
           </div>
           <span id="historyCount" class="sm:ml-auto font-label text-xs text-pencil uppercase tabular-nums">0 tests</span>
         </div>
@@ -212,6 +213,13 @@
   import { resolveWeeklyXp } from "./js/gamification-config.js";
   import { resolvePersonalisedExams } from "./js/preferences.js";
   import { renderMascot } from "./js/mascot.js";
+  import {
+    renderEmptyState,
+    renderNoResultsState,
+    renderLoadingSkeleton,
+    renderErrorState,
+    renderStaleDataBar,
+  } from "./js/ui-states.js";
 
   renderAppHeader(document.getElementById("appHeader"), { activeTab: "progress", maxWidthClass: "max-w-5xl" });
   renderBottomNav(document.getElementById("appBottomNav"), { activeTab: "progress" });
@@ -408,7 +416,7 @@
         .join("");
 
       chartWrap.innerHTML = `
-        <svg viewBox="0 0 ${w} 110" class="w-full h-32" aria-label="Accuracy trend chart">
+        <svg role="img" viewBox="0 0 ${w} 110" class="w-full h-32" aria-label="${escapeHtml(`Accuracy trend across ${pts.length} tests, latest accuracy ${pts[pts.length - 1]?.accuracy ?? 0}%`)}">
           <line x1="16" y1="20" x2="304" y2="20" stroke="#DCE6F0" stroke-width="1"></line>
           <line x1="16" y1="55" x2="304" y2="55" stroke="#DCE6F0" stroke-width="1"></line>
           <line x1="16" y1="90" x2="304" y2="90" stroke="#0B1D33" stroke-width="1.5"></line>
@@ -591,7 +599,7 @@
       const active = b.dataset.exam === activeFilter;
       b.className = active
         ? "filter-btn border-2 border-ink bg-ink text-paper px-md py-xs font-display font-bold text-xs cursor-pointer"
-        : "filter-btn border-2 border-gridline bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink";
+        : "filter-btn border-2 border-control-aa bg-paper text-ink px-md py-xs font-display font-bold text-xs cursor-pointer hover:border-ink";
     });
   }
 
@@ -619,9 +627,28 @@
     if (filtered.length === 0) {
       historyList.innerHTML = "";
       historyEmptyState.classList.remove("hidden");
-      historyEmptyMsg.textContent = activeFilter === "all"
-        ? "Complete a practice test to see it appear here."
-        : `No ${examLabel(activeFilter)} tests found yet.`;
+      if (allHistory.length === 0) {
+        renderEmptyState(historyEmptyState, {
+          title: "No tests completed yet",
+          body: "Complete a practice test to see your scorecard, rank estimate, and time analysis here.",
+          actionLabel: "Start Practice Test",
+          actionHref: "practice.html",
+          withMascot: true,
+          mascotState: "happy",
+        });
+      } else {
+        renderNoResultsState(historyEmptyState, {
+          filters: [`Exam: ${examLabel(activeFilter)}`],
+          title: `No ${examLabel(activeFilter)} tests found`,
+          clearLabel: "Show all tests",
+          onClear: () => {
+            activeFilter = "all";
+            syncUrl();
+            syncFilterButtons();
+            renderHistoryList();
+          },
+        });
+      }
       return;
     }
 
@@ -848,6 +875,7 @@
     }
     initialTabRendered = false;
     loadingState.classList.remove("hidden");
+    renderLoadingSkeleton(loadingState, { label: "Loading analytics and test scorecards...", rows: 3, variant: "cards" });
     panelOverview.classList.add("hidden");
     panelTopics.classList.add("hidden");
     panelHistory.classList.add("hidden");
@@ -906,7 +934,12 @@
 
         initialTabRendered = true;
         loadingState.classList.add("hidden");
+        loadingState.removeAttribute("aria-busy");
         setActiveTab(activeTab);
+        renderStaleDataBar("progressStaleBar", {
+          fetchedAt: Date.now(),
+          onRefresh: () => currentUid && loadUserProgress(currentUid),
+        });
       };
 
       unsubscribeUserProgress = onSnapshot(
@@ -914,7 +947,12 @@
         applyUserSnapshot,
         (err) => {
           console.error("Progress listener error:", err);
-          applyUserSnapshot(null);
+          loadingState.classList.remove("hidden");
+          renderErrorState(loadingState, {
+            title: "Could not load your progress",
+            body: err?.message || "Please check your connection and try again.",
+            onRetry: () => currentUid && loadUserProgress(currentUid),
+          });
         }
       );
     } catch (err) {
@@ -922,8 +960,12 @@
       userDocData = {};
       allHistory = [];
       subjectMasteryList = [];
-      loadingState.classList.add("hidden");
-      setActiveTab(activeTab);
+      loadingState.classList.remove("hidden");
+      renderErrorState(loadingState, {
+        title: "Could not load your progress",
+        body: err?.message || "Please check your connection and try again.",
+        onRetry: () => currentUid && loadUserProgress(currentUid),
+      });
     }
   }
 

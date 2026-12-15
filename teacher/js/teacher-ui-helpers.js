@@ -1,5 +1,5 @@
 import { escapeHtml, showToast } from "/js/ui.js";
-import { renderMascot } from "/js/mascot.js";
+import { renderPermissionDeniedState } from "/js/ui-states.js";
 
 export function examBadgeMeta(examKey) {
   const k = String(examKey || "").toLowerCase();
@@ -55,21 +55,20 @@ export async function copyShareUrl(shareCode) {
   }
 }
 
-export function renderTeacherAccessDenied(container, err) {
+export function renderTeacherAccessDenied(container, err, { onRetrySignIn = null } = {}) {
   if (!container) return;
-  container.innerHTML = `
-    <div class="bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
-      <div id="gateMascotSlot" class="flex justify-center"></div>
-      <span class="font-label text-label-md text-examred uppercase tracking-widest">ACCESS RESTRICTED</span>
-      <h1 class="font-display text-headline-lg text-ink">You do not own this test</h1>
-      <p class="font-body text-body-md text-graphite">${escapeHtml(err?.message || "Only the educator who created this test can open or edit it.")}</p>
-      <div class="flex flex-wrap justify-center gap-sm pt-xs">
-        <a href="/teacher/index.html" class="paper-btn-primary text-xs">Open My Dashboard</a>
-        <a href="/teacher/create.html" class="paper-btn-secondary text-xs">Create New Test</a>
-      </div>
-    </div>`;
-  const slot = container.querySelector("#gateMascotSlot");
-  if (slot) renderMascot(slot, "idle", { width: 88, height: 70 });
+  const status = Number(err?.status || 0);
+  const code = String(err?.data?.code || "").toUpperCase();
+  const isOwnerOnly = code.includes("OWNER") || code.includes("NOT_OWNER") || String(err?.message || "").toLowerCase().includes("own");
+  const isSuspended = code.includes("SUSPENDED") || String(err?.message || "").toLowerCase().includes("suspend");
+  renderPermissionDeniedState(container, {
+    err,
+    primaryLabel: status === 401 ? "Sign in again" : isSuspended ? "Open Profile" : "Open My Dashboard",
+    primaryHref: status === 401 ? "" : isSuspended ? "/teacher/apply.html" : "/teacher/index.html",
+    onPrimary: status === 401 && typeof onRetrySignIn === "function" ? onRetrySignIn : null,
+    secondaryLabel: isOwnerOnly ? "Create New Test" : "Back to Home",
+    secondaryHref: isOwnerOnly ? "/teacher/create.html" : "/",
+  });
   container.classList.remove("hidden");
 }
 

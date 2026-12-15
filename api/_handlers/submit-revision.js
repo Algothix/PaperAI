@@ -1,6 +1,7 @@
 import { authenticateRequest, sendJson } from "../_lib/auth.js";
 import { awardRevisionRewards } from "../_lib/rewards.js";
 import { computeNextSrsState, DAY_MS } from "../../js/srs.js";
+import { runWithIdempotency } from "../_lib/idempotency.js";
 
 const MAX_REVIEWS_PER_SESSION = 50;
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{4,80}$/;
@@ -11,6 +12,8 @@ export async function processRevisionWithDeps({
   displayName = "",
   tz = null,
   reviews,
+  headers = {},
+  idempotencyKey = "",
   rewardsFn = awardRevisionRewards,
   nowMs = Date.now(),
 }) {
@@ -21,6 +24,17 @@ export async function processRevisionWithDeps({
   if (cleaned.length === 0) {
     return { status: 400, body: { error: "Provide 1 to 50 valid revision items ({ id, knewIt })." } };
   }
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "submit-revision",
+    headers,
+    body: { idempotencyKey },
+    payloadForHash: { reviews: cleaned, tz },
+    nowMs,
+    executeFn: async () => {
 
   const mistakesCol = db.collection("users").doc(uid).collection("mistakes");
   const refs = cleaned.map((r) => mistakesCol.doc(String(r.id)));
@@ -119,6 +133,8 @@ export async function processRevisionWithDeps({
       updatedCards,
     },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -133,6 +149,8 @@ export default async function handler(req, res) {
       displayName: name || "",
       tz: body?.tz || null,
       reviews: body?.reviews,
+      headers: req.headers || {},
+      idempotencyKey: body?.idempotencyKey || "",
     });
     return sendJson(res, out.status, out.body, corsHeaders);
   } catch (err) {

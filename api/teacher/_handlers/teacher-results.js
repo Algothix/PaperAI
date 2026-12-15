@@ -8,6 +8,7 @@ import { authenticateTeacher, sendJson } from "../_lib/teacher-auth.js";
 import { cleanPlainText } from "../_lib/teacher-validators.js";
 import { SAFE_TEST_ID_RE, formatTeacherTestSummary } from "../_lib/teacher-tests.js";
 import { TEACHER_COLLECTIONS, TEACHER_MAX_ATTEMPTS_PER_TEST } from "../_lib/teacher-config.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
 function sortResults(list, sortKey = "score_desc") {
   const arr = [...list];
@@ -28,6 +29,7 @@ export async function runTeacherResults({
   db,
   uid,
   method = "GET",
+  headers = {},
   query = {},
   body = {},
   nowMs = Date.now(),
@@ -65,98 +67,119 @@ export async function runTeacherResults({
       return { status: 400, body: { error: "Valid student emailHash is required." } };
     }
 
-    const resultRef = testRef.collection("results").doc(emailHash);
-    const resSnap = await resultRef.get();
-    if (!resSnap.exists) {
-      return { status: 404, body: { error: "Student result not found." } };
-    }
-
-    if (action === "save_note") {
-      const stripped = String(body?.note || "").replace(/<[^>]*>/g, "");
-      const teacherNote = cleanPlainText(stripped, { maxLen: 500, singleLine: false });
-      await resultRef.set({ teacherNote, noteUpdatedAt: nowMs }, { merge: true });
-      return { status: 200, body: { ok: true, action: "save_note", emailHash, teacherNote } };
-    }
-
-    if (action === "delete_result") {
-      if (body?.confirm !== true) {
-        return { status: 400, body: { error: "Confirmation is required to delete a student result." } };
-      }
-
-      const rData = resSnap.data() || {};
-      const statsRef = testRef.collection("stats").doc("summary");
-
-      // Clean up pointer and tombstone lookup entries matching { testId, emailHash }
-      const examKeysSnap = await db
-        .collection(TEACHER_COLLECTIONS.EXAM_KEYS)
-        .where("emailHash", "==", emailHash)
-        .limit(20)
-        .get()
-        .catch(() => null);
-
-      const keyDeletes = [];
-      for (const kd of examKeysSnap?.docs || []) {
-        const kData = kd.data() || {};
-        if (kData.testId === testId) {
-          keyDeletes.push(db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(kd.id).delete().catch(() => {}));
+    return runTeacherWithIdempotency({
+      db,
+      uid,
+      route: `teacher-results:${action || "post"}`,
+      headers,
+      body,
+      payloadForHash: body,
+      nowMs,
+      executeFn: async () => {
+        const resultRef = testRef.collection("results").doc(emailHash);
+        const resSnap = await resultRef.get();
+        if (!resSnap.exists) {
+          return { status: 404, body: { error: "Student result not found." } };
         }
-      }
-      if (rData.resultTokenHash) {
-        keyDeletes.push(
-          db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`resptr_${rData.resultTokenHash}`).delete().catch(() => {})
-        );
-      }
 
-      await db.runTransaction(async (tx) => {
-        const [tSnap, sSnap] = await Promise.all([tx.get(testRef), tx.get(statsRef)]);
-        const tData = tSnap.exists ? tSnap.data() || {} : {};
-        const prevCounts = tData.counts || {};
-        const nextSub = Math.max(0, (Number(prevCounts.submitted) || 0) - 1);
-        const nextSumPct = Math.max(0, Number(((Number(prevCounts.scorePctSum) || 0) - (Number(rData.scorePct) || 0)).toFixed(2)));
-
-        tx.delete(resultRef);
-        tx.set(
-          testRef,
-          {
-            counts: {
-              ...prevCounts,
-              submitted: nextSub,
-              scorePctSum: nextSub === 0 ? 0 : nextSumPct,
-            },
-            updatedAt: nowMs,
-          },
-          { merge: true }
-        );
-
-        if (sSnap.exists) {
-          const sData = sSnap.data() || {};
-          const nextAtt = Math.max(0, (Number(sData.attempts) || 0) - 1);
-          const hist = Array.isArray(sData.histogram) && sData.histogram.length === 20
-            ? [...sData.histogram]
-            : new Array(20).fill(0);
-          const pct = Math.max(0, Math.min(100, Number(rData.scorePct) || 0));
-          const bIdx = Math.min(19, Math.floor(pct / 5));
-          hist[bIdx] = Math.max(0, (hist[bIdx] || 0) - 1);
-
-          tx.set(
-            statsRef,
-            {
-              attempts: nextAtt,
-              scoreSum: nextAtt === 0 ? 0 : Number(((Number(sData.scoreSum) || 0) - (Number(rData.score) || 0)).toFixed(2)),
-              totalTimeSec: Math.max(0, (Number(sData.totalTimeSec) || 0) - (Number(rData.timeTakenSec) || 0)),
-              histogram: hist,
-              updatedAt: nowMs,
-            },
-            { merge: true }
-          );
+        if (action === "save_note") {
+          const stripped = String(body?.note || "").replace(/<[^>]*>/g, "");
+          const teacherNote = cleanPlainText(stripped, { maxLen: 500, singleLine: false });
+          await resultRef.set({ teacherNote, noteUpdatedAt: nowMs }, { merge: true });
+          return { status: 200, body: { ok: true, action: "save_note", emailHash, teacherNote } };
         }
-      });
 
-      await Promise.all(keyDeletes);
-      return { status: 200, body: { ok: true, action: "delete_result", emailHash } };
-    }
+        if (action === "delete_result") {
+          if (body?.confirm !== true) {
+            return { status: 400, body: { error: "Confirmation is required to delete a student result." } };
+          }
 
-    return { status: 400, body: { error: "Invalid action. Supported: save_note, delete_result." } };
+          const rData = resSnap.data() || {};
+          const statsRef = testRef.collection("stats").doc("summary");
+
+          // Clean up pointer and tombstone lookup entries matching { testId, emailHash }
+          const examKeysSnap = await db
+            .collection(TEACHER_COLLECTIONS.EXAM_KEYS)
+            .where("emailHash", "==", emailHash)
+            .limit(20)
+            .get()
+            .catch(() => null);
+
+          const keyDeletes = [];
+          for (const kd of examKeysSnap?.docs || []) {
+            const kData = kd.data() || {};
+            if (kData.testId === testId) {
+              keyDeletes.push(db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(kd.id).delete().catch(() => {}));
+            }
+          }
+          if (rData.resultTokenHash) {
+            keyDeletes.push(
+              db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`resptr_${rData.resultTokenHash}`).delete().catch(() => {})
+            );
+          }
+
+          const txDel = await db.runTransaction(async (tx) => {
+            const [freshResSnap, tSnap, sSnap] = await Promise.all([
+              tx.get(resultRef),
+              tx.get(testRef),
+              tx.get(statsRef),
+            ]);
+            if (!freshResSnap.exists) return { notFound: true };
+            const freshR = freshResSnap.data() || {};
+            const tData = tSnap.exists ? tSnap.data() || {} : {};
+            const prevCounts = tData.counts || {};
+            const nextSub = Math.max(0, (Number(prevCounts.submitted) || 0) - 1);
+            const nextSumPct = Math.max(0, Number(((Number(prevCounts.scorePctSum) || 0) - (Number(freshR.scorePct) || 0)).toFixed(2)));
+
+            tx.delete(resultRef);
+            tx.set(
+              testRef,
+              {
+                counts: {
+                  ...prevCounts,
+                  submitted: nextSub,
+                  scorePctSum: nextSub === 0 ? 0 : nextSumPct,
+                },
+                updatedAt: nowMs,
+              },
+              { merge: true }
+            );
+
+            if (sSnap.exists) {
+              const sData = sSnap.data() || {};
+              const nextAtt = Math.max(0, (Number(sData.attempts) || 0) - 1);
+              const hist = Array.isArray(sData.histogram) && sData.histogram.length === 20
+                ? [...sData.histogram]
+                : new Array(20).fill(0);
+              const pct = Math.max(0, Math.min(100, Number(freshR.scorePct) || 0));
+              const bIdx = Math.min(19, Math.floor(pct / 5));
+              hist[bIdx] = Math.max(0, (hist[bIdx] || 0) - 1);
+
+              tx.set(
+                statsRef,
+                {
+                  attempts: nextAtt,
+                  scoreSum: nextAtt === 0 ? 0 : Number(((Number(sData.scoreSum) || 0) - (Number(freshR.score) || 0)).toFixed(2)),
+                  totalTimeSec: Math.max(0, (Number(sData.totalTimeSec) || 0) - (Number(freshR.timeTakenSec) || 0)),
+                  histogram: hist,
+                  updatedAt: nowMs,
+                },
+                { merge: true }
+              );
+            }
+            return { notFound: false };
+          });
+
+          if (txDel?.notFound) {
+            return { status: 404, body: { error: "Student result not found." } };
+          }
+          await Promise.all(keyDeletes);
+          return { status: 200, body: { ok: true, action: "delete_result", emailHash } };
+        }
+
+        return { status: 400, body: { error: "Invalid action. Supported: save_note, delete_result." } };
+      },
+    });
   }
 
   // GET: load results & aggregate analytics
@@ -351,6 +374,7 @@ export default async function handler(req, res) {
     db,
     uid,
     method,
+    headers: req.headers || {},
     query: query || {},
     body: body || {},
     nowMs: Date.now(),

@@ -16,6 +16,7 @@ import {
   queueBankSubmissionsForTest,
 } from "../_lib/teacher-bank.js";
 import { extractByokHeaders } from "../../_lib/byok.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
 const SAFE_SUB_ID_RE = /^bsub_[a-f0-9]{12,32}$/;
 
@@ -93,6 +94,16 @@ export async function runTeacherBankSubmit({
   }
 
   const action = String(body?.action || "").trim().toLowerCase();
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: `teacher-bank-submit:${action || "post"}`,
+    headers,
+    body,
+    payloadForHash: body,
+    nowMs,
+    executeFn: async () => {
 
   if (action === "submit") {
     const testId = String(body?.testId || "").trim();
@@ -224,6 +235,8 @@ export async function runTeacherBankSubmit({
   }
 
   return { status: 400, body: { error: "Unsupported action. Use submit, withdraw, or request_removal." } };
+    },
+  });
 }
 
 export default async function handler(req, res) {

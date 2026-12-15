@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paper AI | AI Test Generator for JEE, NEET &amp; MHT-CET</title>
 
-  <link rel="canonical" href="https://paper-ai.vercel.app/" />
+  <link rel="canonical" href="https://paperaitestgenerator.vercel.app/" />
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:type" content="website" />
@@ -235,6 +235,9 @@
         </div>
       </section>
 
+      <div id="dashStaleBar" class="hidden"></div>
+      <section id="firstTimeChecklistSlot" class="hidden"></section>
+
       <!-- Personalise Banner (Existing users before setting goals) & Weekend Reminder Banner -->
       <section id="personaliseBanner" class="hidden bg-white border-2 border-jeeblue p-md sm:p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md">
         <div class="space-y-0.5">
@@ -396,7 +399,7 @@
               </div>
               <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
                 <span class="font-label text-xs text-ink">Ranked by peer wrong &amp; skip score</span>
-                <span class="font-label text-[10px] text-amber uppercase font-semibold shrink-0">UP TO +100 XP/DAY</span>
+                <span class="font-label text-[10px] text-amber-aa uppercase font-semibold shrink-0">UP TO +100 XP/DAY</span>
               </div>
             </div>
           </div>
@@ -485,14 +488,14 @@
 
               <div class="border border-gridline bg-paper p-md mb-md">
                 <div class="relative mx-auto w-full max-w-[220px] h-[125px]">
-                  <svg viewBox="0 0 200 115" class="w-full h-full">
+                  <svg role="img" aria-label="JEE readiness gauge" viewBox="0 0 200 115" class="w-full h-full">
                     <defs><path id="textArcJee" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" /></defs>
                     <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity=".75" />
                     <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity=".75" />
                     <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity=".75" />
                     <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity=".75" />
                     <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
-                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#64748B">
+                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#5B6472">
                       <textPath href="#textArcJee" startOffset="6%" text-anchor="middle">POOR</textPath>
                       <textPath href="#textArcJee" startOffset="31%" text-anchor="middle">FAIR</textPath>
                       <textPath href="#textArcJee" startOffset="69%" text-anchor="middle">GOOD</textPath>
@@ -542,14 +545,14 @@
 
               <div class="border border-gridline bg-paper p-md mb-md">
                 <div class="relative mx-auto w-full max-w-[220px] h-[125px]">
-                  <svg viewBox="0 0 200 115" class="w-full h-full">
+                  <svg role="img" aria-label="NEET readiness gauge" viewBox="0 0 200 115" class="w-full h-full">
                     <defs><path id="textArcNeet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" /></defs>
                     <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity=".75" />
                     <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity=".75" />
                     <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity=".75" />
                     <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity=".75" />
                     <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
-                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#64748B">
+                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#5B6472">
                       <textPath href="#textArcNeet" startOffset="6%" text-anchor="middle">POOR</textPath>
                       <textPath href="#textArcNeet" startOffset="31%" text-anchor="middle">FAIR</textPath>
                       <textPath href="#textArcNeet" startOffset="69%" text-anchor="middle">GOOD</textPath>
@@ -599,14 +602,14 @@
 
               <div class="border border-gridline bg-paper p-md mb-md">
                 <div class="relative mx-auto w-full max-w-[220px] h-[125px]">
-                  <svg viewBox="0 0 200 115" class="w-full h-full">
+                  <svg role="img" aria-label="MHT-CET readiness gauge" viewBox="0 0 200 115" class="w-full h-full">
                     <defs><path id="textArcCet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" /></defs>
                     <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity=".75" />
                     <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity=".75" />
                     <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity=".75" />
                     <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity=".75" />
                     <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
-                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#64748B">
+                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#5B6472">
                       <textPath href="#textArcCet" startOffset="6%" text-anchor="middle">POOR</textPath>
                       <textPath href="#textArcCet" startOffset="31%" text-anchor="middle">FAIR</textPath>
                       <textPath href="#textArcCet" startOffset="69%" text-anchor="middle">GOOD</textPath>
@@ -1010,6 +1013,8 @@
     import { isStaticPreviewHost, apiPost } from "./js/api.js";
     import { QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
     import { renderCoverageHeatmap } from "./js/coverage.js";
+    import { renderStaleDataBar, buildFirstTimeChecklistModel, renderFirstTimeChecklist } from "./js/ui-states.js";
+    import { UX_STRINGS } from "./js/ux-strings.js";
 
     async function loadStudentVoices() {
       const sectionEl = document.getElementById("studentVoicesSection");
@@ -1134,7 +1139,7 @@
             btn.type = "button";
             const active = activeFocusExam === k;
             btn.className = `px-2 py-0.5 border font-label text-[10px] uppercase cursor-pointer ${
-              active ? "border-ink bg-ink text-paper" : "border-gridline bg-white text-pencil hover:border-ink"
+              active ? "border-ink bg-ink text-paper" : "border-control-aa bg-white text-pencil hover:border-ink"
             }`;
             btn.textContent = k === "mhtcet" ? "MHT-CET" : k.toUpperCase();
             btn.addEventListener("click", () => {
@@ -1275,7 +1280,7 @@
           } else if (wk.status === "frozen") {
             cls += "bg-blue-50 text-jeeblue border-jeeblue";
           } else if (!d.enabled) {
-            cls += "bg-paper text-pencil/40 border-gridline";
+            cls += "bg-paper text-pencil border-control-aa";
           } else if (d.today || wk.isCurrent) {
             cls += "bg-white text-examred border-examred";
           } else {
@@ -1386,10 +1391,43 @@
         onSaved: (res) => {
           latestPrefsDoc = res?.preferences || latestPrefsDoc;
           applyPersonalisationToHome();
-          showToast("Study goals saved!");
+          refreshFirstTimeChecklist();
+          showToast(UX_STRINGS.p2.completion.onboardingTitle, "success", 3600);
         },
       });
     });
+
+    function refreshFirstTimeChecklist(explicitHistoryCount = null) {
+      if (!currentAuthUser) return;
+      const uid = currentAuthUser.uid;
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(`paper_first_time_skipped_${uid}`) === "1";
+      } catch {}
+
+      const histLen =
+        explicitHistoryCount !== null && explicitHistoryCount !== undefined
+          ? Number(explicitHistoryCount) || 0
+          : Array.isArray(latestUserDoc?.testHistory)
+          ? latestUserDoc.testHistory.length
+          : 0;
+      const reviewedCount = Number(latestGamDoc?.totalRevisions || latestGamDoc?.revisionsCompleted || 0);
+      const model = buildFirstTimeChecklistModel({
+        onboardingCompleted: Boolean(latestPrefsDoc?.onboardingCompleted),
+        historyCount: histLen,
+        reviewedMistakesCount: reviewedCount,
+        weekendPrefSet: Boolean(latestGamDoc?.preferredWeekendDays),
+        dismissed,
+      });
+      renderFirstTimeChecklist("firstTimeChecklistSlot", model, {
+        onSkip: () => {
+          try {
+            localStorage.setItem(`paper_first_time_skipped_${uid}`, "1");
+          } catch {}
+          renderFirstTimeChecklist("firstTimeChecklistSlot", { visible: false });
+        },
+      });
+    }
 
     function checkAndTriggerOnboarding() {
       if (!currentAuthUser || onboardingGateChecked) return;
@@ -1410,7 +1448,8 @@
           onSaved: (res) => {
             latestPrefsDoc = res?.preferences || latestPrefsDoc;
             applyPersonalisationToHome();
-            showToast("You're all set! Start practising.");
+            refreshFirstTimeChecklist();
+            showToast(UX_STRINGS.p2.completion.onboardingTitle, "success", 3600);
           },
         });
       } else if (need.needsExistingUserPrompt && !sessionStorage.getItem(`ob_prompt_dismissed_${currentAuthUser.uid}`)) {
@@ -1421,7 +1460,8 @@
           onSaved: (res) => {
             latestPrefsDoc = res?.preferences || latestPrefsDoc;
             applyPersonalisationToHome();
-            showToast("Study goals saved!");
+            refreshFirstTimeChecklist();
+            showToast(UX_STRINGS.p2.completion.onboardingTitle, "success", 3600);
           },
           onSkip: () => {
             sessionStorage.setItem(`ob_prompt_dismissed_${currentAuthUser.uid}`, "1");
@@ -2046,6 +2086,17 @@
           renderRecentTests(filteredHistory);
           applyPersonalisationToHome();
           checkAndTriggerOnboarding();
+          refreshFirstTimeChecklist(testHistory.length);
+          renderStaleDataBar("dashStaleBar", {
+            fetchedAt: Date.now(),
+            onRefresh: () => {
+              if (currentAuthUser) {
+                dashMostMissedExamLoaded = "";
+                listenToUserData(currentAuthUser.uid);
+                listenToGamification(currentAuthUser.uid);
+              }
+            },
+          });
 
           const covMount = document.getElementById("coverageHeatmapMount");
           if (covMount) {

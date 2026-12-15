@@ -14,26 +14,59 @@ const ALLOWED_NEW_PREFIXES = [
   "teacher/",
   "t/",
   "api/teacher/",
+  "audit/",
 ];
 
 const ALLOWED_EXACT_FILES = new Set([
   "index.html", // User-approved Teacher Platform home spotlight & Student Dashboard League/Most Missed cards
-  "js/ui.js", // User-approved League tab & SMILES rendering/repair fixes
+  "js/ui.js", // User-approved League tab, SMILES rendering, & UX Phase 2 shared UI updates
   "js/gamification-config.js", // User-approved computeLeagueTopOnePercentStats helper
-  "css/paper.css", // Shared SMILES & diagram layout rules
+  "css/paper.css", // Shared SMILES, diagram, target-size, & contrast utility rules
   "league.html", // User-approved activeTab: "league" highlight
-  "jee-generator.html", // Valid HTML question container wrapping SMILES cleanly
-  "neet-generator.html", // SmilesDrawer v2.4.1 & valid HTML question container
-  "mht-cet-generator.html", // SmilesDrawer v2.4.1 & valid HTML question container
-  "notebook.html", // SmilesDrawer v2.4.1 alignment
-  "top-questions.html", // SmilesDrawer v2.4.1 alignment
+  "jee-generator.html", // Valid HTML, strict exam & UX Phase 2 state fixes
+  "neet-generator.html", // SmilesDrawer v2.4.1, strict exam & UX Phase 2 state fixes
+  "mht-cet-generator.html", // SmilesDrawer v2.4.1, strict exam & UX Phase 2 state fixes
+  "notebook.html", // SmilesDrawer v2.4.1 & UX Phase 2 idempotency/confirmations
+  "top-questions.html", // SmilesDrawer v2.4.1 & UX Phase 2 idempotency
+  "profile.html", // UX Phase 2 accessible modal & BYOK validation
+  "feedback.html", // UX Phase 2 focus visibility, 429 countdown & idempotency
+  "admin.html", // UX Phase 2 accessible modals & idempotency
+  "js/api.js", // UX Phase 2 timeouts, AbortController & Idempotency-Key support
+  "js/onboarding.js", // UX Phase 2 accessible modal & unsaved-changes guard
+  "js/strict-exam.js", // UX Phase 2 strict exam safety, offline sync & submit recovery
+  "js/ui-states.js", // UX Phase 2 shared state components
+  "js/ux-strings.js", // UX Phase 2 central copy catalog
   "api/_lib/prompts.js", // Strict Daylight SMILES prompt instruction
+  "api/_lib/idempotency.js", // UX Phase 2 server idempotency helper (keeps functions at 10/12)
+  "api/_handlers/admin-testimonials.js", // UX Phase 2 idempotency wiring
+  "api/_handlers/exam-start.js", // UX Phase 2 idempotency wiring
+  "api/_handlers/session-start.js", // UX Phase 2 idempotency wiring
+  "api/_handlers/submit-attempt.js", // UX Phase 2 idempotency wiring
+  "api/_handlers/submit-feedback.js", // UX Phase 2 idempotency wiring
+  "api/_handlers/submit-revision.js", // UX Phase 2 idempotency wiring
+  "api/_handlers/top-question-submit.js", // UX Phase 2 idempotency wiring
+  "api/chapter-summary.js", // UX Phase 2 idempotency wiring
+  "api/classify-mistakes.js", // UX Phase 2 idempotency wiring
+  "api/generate-batch.js", // UX Phase 2 idempotency wiring
+  "api/verify-batch.js", // UX Phase 2 idempotency wiring
   "tests/dashboard-league-missed.test.js", // Unit tests for League nav, Top 1% XP helper & Most Missed card
   "tests/smiles-rendering.test.js", // Unit tests for SMILES extraction, condensed repair & generator script tags
+  "tests/p0-idempotency-states.test.js", // UX Phase 2 P0 idempotency & state unit tests
+  "tests/p1-clarity-states.test.js", // UX Phase 3 P1 clarity states & cancellation unit tests
+  "tests/p2-polish-states.test.js", // UX Phase 4 P2 polish, undo, first-time & maintenance tests
+  "progress.html", // UX Phase 3 P1 empty vs no results, skeleton, stale bar & contrast
+  "js/coverage.js", // UX Phase 3 P1 contrast-compliant coverage tiles
+  "js/notebook-export/ui.js", // UX Phase 3 P1 batch Markdown export outcome count
+  "js/vault.js", // UX Phase 4 P2 optimistic Vault bookmark toggle & Undo on unstar
+  "maintenance.html", // UX Phase 4 P2 static maintenance notice page (UTC & IST)
+  "version.json", // UX Phase 4 P2 static deployment version manifest
+  "status.json", // UX Phase 4 P2 static maintenance status flag
   "scripts/check-isolation.mjs",
   "docs/TEACHER_PLATFORM.md",
   "docs/TEACHER_INTEGRATION_POINTS.md",
   "docs/OPEN_QUESTIONS.md",
+  "docs/UX_STATE_AUDIT.md",
+  "docs/UX_GUIDE.md",
 ]);
 
 function normalizePath(p) {

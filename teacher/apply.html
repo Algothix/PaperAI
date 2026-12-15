@@ -85,11 +85,13 @@
         <div class="grid sm:grid-cols-2 gap-md">
           <label class="block space-y-xs">
             <span class="font-label text-label-md text-ink uppercase font-semibold">Full Name <span class="text-examred">*</span></span>
-            <input id="teacherNameInput" type="text" required maxlength="80" placeholder="e.g. Prof. Ananya Deshmukh" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+            <input id="teacherNameInput" type="text" required autocomplete="name" maxlength="80" placeholder="e.g. Prof. Ananya Deshmukh" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+            <span id="teacherNameError" class="hidden font-body text-[11px] text-examred font-semibold" role="alert"></span>
           </label>
           <label class="block space-y-xs">
             <span class="font-label text-label-md text-ink uppercase font-semibold">School / Coaching / Independent <span class="text-examred">*</span></span>
-            <input id="teacherInstituteInput" type="text" required maxlength="120" placeholder="e.g. Sahyadri Junior College, Pune" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+            <input id="teacherInstituteInput" type="text" required autocomplete="organization" maxlength="120" placeholder="e.g. Sahyadri Junior College, Pune" class="w-full border-2 border-ink bg-paper px-3 py-2 font-body text-sm text-ink" />
+            <span id="teacherInstituteError" class="hidden font-body text-[11px] text-examred font-semibold" role="alert"></span>
           </label>
         </div>
 

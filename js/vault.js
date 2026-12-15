@@ -6,6 +6,7 @@
  */
 import { VAULT_MAX_SAVED } from "./config.js";
 import { escapeHtml } from "./ui.js";
+import { showUndoToast, runOptimisticUpdate } from "./ui-states.js";
 
 export function makeVaultItemId(questionObj = {}) {
   if (questionObj?.bankId && String(questionObj.bankId).trim().length >= 8) {
@@ -144,6 +145,17 @@ export async function attachPostSubmitVaultStars(
 
   const savedSet = await loadVaultIdsSet(uid);
 
+  const applyVisual = (btn, saved) => {
+    btn.setAttribute("aria-pressed", saved ? "true" : "false");
+    btn.title = saved ? "Saved in Vault (click to remove)" : "Save to Vault";
+    btn.className = `vault-star-btn inline-flex items-center gap-1 px-2 py-1 border font-mono text-[11px] uppercase cursor-pointer transition-colors ${
+      saved ? "border-ink bg-white text-ink font-bold" : "border-ink bg-paper text-ink hover:bg-white"
+    }`;
+    const spans = btn.querySelectorAll("span");
+    if (spans[0]) spans[0].textContent = saved ? "★" : "☆";
+    if (spans[1]) spans[1].textContent = saved ? "Saved" : "Vault";
+  };
+
   solutions.forEach((sol) => {
     const card =
       containerEl.querySelector(`[data-index="${sol.index}"]`) ||
@@ -163,24 +175,65 @@ export async function attachPostSubmitVaultStars(
     wrap.innerHTML = renderVaultStarButtonHtml(bankId, savedSet.has(bankId));
     const btn = wrap.firstElementChild;
     if (!btn) return;
+    applyVisual(btn, savedSet.has(bankId));
 
+    let inFlight = false;
     btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      try {
-        const res = await toggleVaultQuestion(uid, sol, { exam, existingIds: savedSet });
-        if (res.saved) savedSet.add(res.bankId);
-        else savedSet.delete(res.bankId);
-        btn.outerHTML = renderVaultStarButtonHtml(res.bankId, res.saved);
-        // Rebind newly swapped button inside same card cleanly
-        await attachPostSubmitVaultStars(card.parentElement || containerEl, [sol], {
-          exam,
-          getCurrentUid,
-          onToast,
-        });
-        onToast(res.saved ? "Saved to Vault." : "Removed from Vault.", "success");
-      } catch (err) {
-        btn.disabled = false;
-        onToast(err?.message || "Could not update Vault.", "error");
+      if (inFlight) return;
+      inFlight = true;
+      const wasSaved = savedSet.has(bankId);
+      const nextSaved = !wasSaved;
+
+      const outcome = await runOptimisticUpdate({
+        apply: () => {
+          if (nextSaved) savedSet.add(bankId);
+          else savedSet.delete(bankId);
+          applyVisual(btn, nextSaved);
+          return wasSaved;
+        },
+        commit: () =>
+          toggleVaultQuestion(uid, sol, {
+            exam,
+            existingIds: wasSaved ? new Set([...savedSet, bankId]) : new Set([...savedSet].filter((x) => x !== bankId)),
+          }),
+        rollback: (prev) => {
+          if (prev) savedSet.add(bankId);
+          else savedSet.delete(bankId);
+          applyVisual(btn, prev);
+        },
+        errorLabel: "update Vault bookmark",
+      });
+      inFlight = false;
+
+      if (outcome.ok) {
+        if (nextSaved) {
+          onToast("Saved to Vault.", "success");
+        } else {
+          showUndoToast({
+            message: "Removed from Vault.",
+            durationMs: 6000,
+            onUndo: async () => {
+              const undoRes = await runOptimisticUpdate({
+                apply: () => {
+                  savedSet.add(bankId);
+                  applyVisual(btn, true);
+                  return false;
+                },
+                commit: () =>
+                  toggleVaultQuestion(uid, sol, {
+                    exam,
+                    existingIds: new Set([...savedSet].filter((x) => x !== bankId)),
+                  }),
+                rollback: () => {
+                  savedSet.delete(bankId);
+                  applyVisual(btn, false);
+                },
+                errorLabel: "restore Vault bookmark",
+              });
+              if (!undoRes.ok) onToast("Could not restore Vault bookmark.", "error");
+            },
+          });
+        }
       }
     });
 

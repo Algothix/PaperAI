@@ -33,6 +33,7 @@
 
     <!-- Authenticated Profile Workspace -->
     <div id="profileWorkspace" class="hidden space-y-xl">
+      <div id="profileErrorBanner" class="hidden"></div>
 
       <!-- Profile Identity Card -->
       <article class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow flex flex-col gap-md">
@@ -132,10 +133,10 @@
             <div class="relative flex-1 min-w-[200px]">
               <input id="byokKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key" class="w-full border-2 border-ink bg-paper pl-3 pr-20 py-2 font-mono text-sm text-ink" />
               <div class="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <button type="button" id="byokToggleVisBtn" aria-label="Show API key" title="Show or hide key" class="p-1 text-pencil hover:text-ink cursor-pointer">
+                <button type="button" id="byokToggleVisBtn" aria-label="Show API key" title="Show or hide key" class="hit-target-24 p-1 text-pencil hover:text-ink cursor-pointer">
                   <span id="byokVisIcon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
                 </button>
-                <button type="button" id="byokPasteBtn" aria-label="Paste API key from clipboard" title="Paste from clipboard" class="p-1 text-pencil hover:text-ink cursor-pointer">
+                <button type="button" id="byokPasteBtn" aria-label="Paste API key from clipboard" title="Paste from clipboard" class="hit-target-24 p-1 text-pencil hover:text-ink cursor-pointer">
                   <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_paste</span>
                 </button>
               </div>
@@ -336,11 +337,11 @@
         Deleting your data securely...
       </div>
 
-      <div id="deleteErrorBox" role="alert" class="hidden border-2 border-examred bg-red-50 p-sm font-mono text-xs text-examred"></div>
+      <div id="deleteErrorBox" role="alert" class="hidden border-2 border-examred bg-examred/5 p-sm font-mono text-xs text-examred"></div>
 
       <div class="flex flex-wrap items-center justify-end gap-sm pt-sm border-t-2 border-ink">
         <button type="button" id="cancelDeleteBtn" class="paper-btn-secondary py-2 px-md text-xs">Cancel</button>
-        <button type="button" id="confirmGoogleDeleteBtn" disabled class="border-2 border-examred bg-examred text-white px-md py-2 font-display font-bold text-xs uppercase tracking-wider opacity-50 cursor-not-allowed">
+        <button type="button" id="confirmGoogleDeleteBtn" disabled class="paper-btn-danger px-md py-2 font-display font-bold text-xs uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed">
           Re-authenticate with Google &amp; Delete
         </button>
       </div>
@@ -383,6 +384,8 @@
   } from "./js/preferences.js";
   import { openStudyGoalsModal } from "./js/onboarding.js";
   import { apiPost, isStaticPreviewHost } from "./js/api.js";
+  import { openAccessibleModal, bindFieldValidation, createIdempotencyKey, setButtonBusy, renderErrorState } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
   import { DEFAULT_GEMINI_MODEL, QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
   import {
     getByokKey,
@@ -701,7 +704,7 @@
           </div>
           <div>
             <span class="font-title text-sm text-pencil font-semibold block">${escapeHtml(b.name)}</span>
-            <span class="font-body text-[11px] text-pencil/80">${escapeHtml(b.description)}</span>
+            <span class="font-body text-[11px] text-pencil">${escapeHtml(b.description)}</span>
           </div>
         </div>`;
     }).join("");
@@ -722,15 +725,21 @@
     confirmGoogleDeleteBtn.classList.toggle("cursor-pointer", valid);
   }
 
-  document.getElementById("openDeleteAccountBtn")?.addEventListener("click", () => {
+  let closeDeleteModalFn = () => deleteAccountModal.classList.add("hidden");
+  document.getElementById("openDeleteAccountBtn")?.addEventListener("click", (e) => {
     deleteConfirmInput.value = "";
     deleteProgressBox.classList.add("hidden");
     deleteErrorBox.classList.add("hidden");
     syncDeleteButtonState();
-    deleteAccountModal.classList.remove("hidden");
+    closeDeleteModalFn = openAccessibleModal(deleteAccountModal, {
+      role: "alertdialog",
+      ariaLabelledBy: "deleteModalHeading",
+      initialFocusSelector: "#cancelDeleteBtn",
+      returnFocusTo: e.currentTarget,
+    });
   });
 
-  const closeDeleteModal = () => deleteAccountModal.classList.add("hidden");
+  const closeDeleteModal = () => closeDeleteModalFn();
   document.getElementById("closeDeleteModalBtn")?.addEventListener("click", closeDeleteModal);
   document.getElementById("cancelDeleteBtn")?.addEventListener("click", closeDeleteModal);
   deleteConfirmInput?.addEventListener("input", () => {
@@ -842,6 +851,12 @@
   });
 
   async function loadProfile(user) {
+    const errEl = document.getElementById("profileErrorBanner");
+    profileWorkspace?.setAttribute("aria-busy", "true");
+    if (errEl) {
+      errEl.classList.add("hidden");
+      errEl.replaceChildren();
+    }
     try {
       if (!isStaticPreviewHost()) {
         await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
@@ -871,6 +886,16 @@
       renderByokSettingsUI();
     } catch (err) {
       console.error("Failed loading profile:", err);
+      if (errEl) {
+        errEl.classList.remove("hidden");
+        renderErrorState(errEl, {
+          title: "Could not load your profile",
+          body: err?.message || UX_STRINGS.p1.error.defaultBody,
+          onRetry: () => loadProfile(user),
+        });
+      }
+    } finally {
+      profileWorkspace?.removeAttribute("aria-busy");
     }
   }
 
@@ -1032,6 +1057,12 @@
     }
   });
 
+  bindFieldValidation(byokKeyInput, (v) => {
+    const clean = String(v || "").trim();
+    if (!clean) return "";
+    return clean.length >= 20 && !/\s/.test(clean) ? "" : UX_STRINGS.validation.apiKeyFormat;
+  }, "byokFeedbackMsg");
+
   byokTestSaveBtn?.addEventListener("click", async () => {
     const rawKey = (byokKeyInput?.value || "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
     if (!rawKey) {
@@ -1043,7 +1074,7 @@
       return;
     }
 
-    byokTestSaveBtn.disabled = true;
+    const restoreByokBtn = setButtonBusy(byokTestSaveBtn, true, UX_STRINGS.common.saving);
     setByokFeedback("Testing key with Google AI Studio…", "info");
     try {
       const res = await apiPost("/api/byok-validate", {}, { extraHeaders: { "X-User-Gemini-Key": rawKey } });
@@ -1069,7 +1100,7 @@
     } catch (err) {
       setByokFeedback(err?.message || "Could not validate that key.", "error");
     } finally {
-      byokTestSaveBtn.disabled = false;
+      restoreByokBtn();
     }
   });
 

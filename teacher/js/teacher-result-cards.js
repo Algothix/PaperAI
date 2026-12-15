@@ -8,7 +8,7 @@ const WHITE = "#FFFFFF";
 const INK = "#0B1D33";
 const GRAPHITE = "#475569";
 const GRIDLINE = "#E2DDD3";
-const EMERALD = "#059669";
+const EMERALD = "#047857";
 const JEEBLUE = "#1D4ED8";
 
 export function formatStudentCardModel({

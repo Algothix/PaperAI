@@ -14,6 +14,7 @@ import {
   generateTestId,
 } from "../_lib/teacher-tests.js";
 import { generateUniqueShareCode } from "../_lib/teacher-invites.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
 const ALLOWED_ACTIONS = new Set([
   "duplicate",
@@ -26,7 +27,7 @@ const ALLOWED_ACTIONS = new Set([
   "update_settings",
 ]);
 
-export async function runTeacherTestUpdate({ db, uid, body = {}, nowMs = Date.now() } = {}) {
+export async function runTeacherTestUpdate({ db, uid, headers = {}, body = {}, nowMs = Date.now() } = {}) {
   if (!db || !uid) {
     return { status: 500, body: { error: "Service unavailable." } };
   }
@@ -43,6 +44,16 @@ export async function runTeacherTestUpdate({ db, uid, body = {}, nowMs = Date.no
       body: { error: "Invalid action. Supported: duplicate, close_early, extend, archive, unarchive, toggle_link." },
     };
   }
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: `teacher-test-update:${action}`,
+    headers,
+    body,
+    payloadForHash: body,
+    nowMs,
+    executeFn: async () => {
 
   const testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(testId);
   const snap = await testRef.get();
@@ -346,6 +357,8 @@ export async function runTeacherTestUpdate({ db, uid, body = {}, nowMs = Date.no
     status: 200,
     body: { ok: true, action, test: formatTeacherTestSummary(testId, { ...testDoc, ...patch }, nowMs) },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -353,6 +366,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { db, uid, body, corsHeaders } = auth;
-  const out = await runTeacherTestUpdate({ db, uid, body: body || {} });
+  const out = await runTeacherTestUpdate({ db, uid, headers: req.headers || {}, body: body || {} });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

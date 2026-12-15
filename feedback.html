@@ -53,19 +53,19 @@
           </div>
           <div id="starRadioGroup" role="radiogroup" aria-label="Rate Paper AI from 1 to 5 stars" class="flex items-center gap-sm">
             <button type="button" role="radio" aria-checked="false" aria-label="1 star — Needs work" data-rating="1" tabindex="0" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
-              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+              <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
             <button type="button" role="radio" aria-checked="false" aria-label="2 stars — Fair" data-rating="2" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
-              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+              <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
             <button type="button" role="radio" aria-checked="false" aria-label="3 stars — Good" data-rating="3" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
-              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+              <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
             <button type="button" role="radio" aria-checked="false" aria-label="4 stars — Very good" data-rating="4" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
-              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+              <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
             <button type="button" role="radio" aria-checked="false" aria-label="5 stars — Love it" data-rating="5" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
-              <span class="material-symbols-outlined text-[26px] text-graphite/35 select-none">star</span>
+              <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
           </div>
         </div>
@@ -89,7 +89,7 @@
           <label for="feedbackExam" class="font-label text-label-md text-ink uppercase font-semibold block">
             3. Exam track (optional)
           </label>
-          <select id="feedbackExam" class="w-full sm:w-72 border-2 border-ink bg-white px-md py-sm font-body text-body-md text-ink focus:outline-none">
+          <select id="feedbackExam" class="w-full sm:w-72 border-2 border-ink bg-white px-md py-sm font-body text-body-md text-ink">
             <option value="">General / Not specific</option>
             <option value="jee_main">JEE Main</option>
             <option value="jee_advanced">JEE Advanced</option>
@@ -113,7 +113,7 @@
             minlength="10"
             maxlength="1000"
             placeholder="What helped your preparation, what felt confusing, or which chapter/bug should we fix next?"
-            class="w-full border-2 border-ink bg-white p-md font-body text-body-md text-ink focus:outline-none resize-y"
+            class="w-full border-2 border-ink bg-white p-md font-body text-body-md text-ink resize-y"
           ></textarea>
           <p class="font-mono text-[11px] text-pencil">
             Minimum 10 characters · Plain text only (links and HTML tags are blocked for student safety).
@@ -144,7 +144,7 @@
 
         <!-- Submit Row -->
         <div class="flex flex-wrap items-center justify-between gap-md pt-xs">
-          <a href="index.html" class="font-label text-label-md text-pencil hover:text-ink hover:underline uppercase">Back to Dashboard</a>
+          <a href="index.html" class="hit-target-24 font-label text-label-md text-pencil hover:text-ink hover:underline uppercase">Back to Dashboard</a>
           <button id="submitFeedbackBtn" type="submit" class="paper-btn-primary inline-flex items-center gap-xs">
             <span id="submitFeedbackLabel">Send feedback</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -192,6 +192,8 @@
     } from "./js/ui.js";
     import { renderMascot } from "./js/mascot.js";
     import { apiPost } from "./js/api.js";
+    import { createIdempotencyKey, startCountdownLock } from "./js/ui-states.js";
+    import { UX_STRINGS } from "./js/ux-strings.js";
     import {
       validateFeedbackSubmission,
       formatStudentDisplayName,
@@ -266,7 +268,7 @@
         btn.classList.toggle("bg-paper", !active);
         if (icon) {
           icon.classList.toggle("text-amber", active);
-          icon.classList.toggle("text-graphite/35", !active);
+          icon.classList.toggle("text-pencil", !active);
           icon.style.fontVariationSettings = active ? "'FILL' 1, 'wght' 700" : "'FILL' 0, 'wght' 400";
         }
         if (!prefersReducedMotion && popIndex === val) {
@@ -355,22 +357,30 @@
       submitting = true;
       submitFeedbackBtn.disabled = true;
       submitFeedbackBtn.classList.add("opacity-60", "cursor-not-allowed");
-      submitFeedbackLabel.textContent = "Sending...";
+      submitFeedbackLabel.textContent = UX_STRINGS.common.saving;
 
       try {
-        await apiPost("/api/submit-feedback", payload);
+        await apiPost("/api/submit-feedback", payload, { idempotencyKey: createIdempotencyKey("fb") });
         feedbackWorkspace.classList.add("hidden");
         feedbackSuccessState.classList.remove("hidden");
         const successMascotEl = document.getElementById("successMascot");
         if (successMascotEl) renderMascot(successMascotEl, "cheering", { size: 84 });
         showToast("Thank you for your feedback!");
       } catch (err) {
+        if (err?.status === 429 && Number(err?.data?.retryAfterSeconds) > 0) {
+          startCountdownLock(submitFeedbackBtn, {
+            retryAfterSec: Number(err.data.retryAfterSeconds),
+            readyText: "Send feedback",
+          });
+        }
         showError(err?.message || "Could not send feedback right now. Please try again.");
       } finally {
         submitting = false;
-        submitFeedbackBtn.disabled = false;
-        submitFeedbackBtn.classList.remove("opacity-60", "cursor-not-allowed");
-        submitFeedbackLabel.textContent = "Send feedback";
+        if (!submitFeedbackBtn.dataset.countdownLocked) {
+          submitFeedbackBtn.disabled = false;
+          submitFeedbackBtn.classList.remove("opacity-60", "cursor-not-allowed");
+          submitFeedbackLabel.textContent = "Send feedback";
+        }
       }
     });
 
@@ -378,6 +388,7 @@
       if (!user) {
         loginHeaderBtn?.classList.remove("hidden");
         userProfileNav?.classList.add("hidden");
+        userProfileNav?.classList.remove("flex");
         signedOutState.classList.remove("hidden");
         feedbackWorkspace.classList.add("hidden");
         feedbackSuccessState.classList.add("hidden");
@@ -386,8 +397,10 @@
 
       loginHeaderBtn?.classList.add("hidden");
       userProfileNav?.classList.remove("hidden");
-      if (userNameNav) userNameNav.textContent = formatStudentDisplayName(user.displayName || "Student");
-      if (userAvatar) setupAvatar(userAvatar, user);
+      userProfileNav?.classList.add("flex");
+      const displayLabel = formatStudentDisplayName(user.displayName || "Student");
+      if (userNameNav) userNameNav.textContent = displayLabel;
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayLabel);
 
       signedOutState.classList.add("hidden");
       if (feedbackSuccessState.classList.contains("hidden")) {

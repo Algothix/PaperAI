@@ -444,7 +444,7 @@ export function initNotebookExportUI({
     statusContainer.querySelector("#retryFullExportBtn")?.addEventListener("click", () => onRetry?.(null));
     statusContainer.querySelector("#fallbackDownloadMdBtn")?.addEventListener("click", () => {
       const n = triggerMarkdownDownloads(sources);
-      showToast(`Downloading ${n} Markdown file${n === 1 ? "" : "s"}...`, "info", 2400);
+      showToast(UX_STRINGS.p1.download.exportDone(n, sources.length), n > 0 ? "info" : "error", 2800);
     });
     statusContainer.querySelector("#fallbackCopyMdBtn")?.addEventListener("click", async () => {
       await copyMarkdownSources(sources);
@@ -554,7 +554,7 @@ export function initNotebookExportUI({
         onDownloadMd: () => {
           const sources = buildNotebookSources(model);
           const count = triggerMarkdownDownloads(sources);
-          showToast(`Downloading ${count} Markdown file${count === 1 ? "" : "s"}...`, "info", 2400);
+          showToast(UX_STRINGS.p1.download.exportDone(count, sources.length), count > 0 ? "info" : "error", 2800);
         },
       });
       return;

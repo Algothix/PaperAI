@@ -4,6 +4,14 @@
  */
 import { onAuth, signInWithGoogle, signOutUser } from "/js/firebase-init.js";
 import { escapeHtml, showToast } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import {
+  openAccessibleModal,
+  confirmDangerDialog,
+  createIdempotencyKey,
+  setButtonBusy,
+  renderStaleDataBar,
+} from "/js/ui-states.js";
 import { renderMascot } from "/js/mascot.js";
 import { teacherApiGet, teacherApiPost } from "/teacher/js/teacher-api.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "/teacher/js/teacher-shell.js";
@@ -15,7 +23,7 @@ import {
   copyShareUrl,
   renderTeacherAccessDenied,
 } from "/teacher/js/teacher-ui-helpers.js";
-import { buildQrSvgString, downloadQrPng } from "/teacher/js/teacher-qr.js";
+import { safeBuildQrSvgString, downloadQrPng } from "/teacher/js/teacher-qr.js";
 import {
   renderStudentResultCardPng,
   renderClassSummaryCardPng,
@@ -37,6 +45,7 @@ let resSort = "score_desc";
 let resPage = 1;
 let activeResTab = "students";
 let activeModalStudent = null;
+let closeSummaryModalFn = null;
 
 function setHubSection(mode) {
   const sections = {
@@ -101,9 +110,14 @@ function renderTestHub() {
 
   const qrBox = document.getElementById("hubQrBox");
   if (qrBox) {
-    qrBox.innerHTML = shareUrl
-      ? buildQrSvgString(shareUrl, { sizePx: 184 })
-      : `<div class="p-lg text-xs text-pencil">No active share code</div>`;
+    if (!shareUrl) {
+      qrBox.innerHTML = `<div class="p-lg text-xs text-pencil">No active share code</div>`;
+    } else {
+      const qrRes = safeBuildQrSvgString(shareUrl, { sizePx: 184 });
+      qrBox.innerHTML = qrRes.ok
+        ? qrRes.svg
+        : `<p class="font-body text-xs text-pencil p-md">${escapeHtml(UX_STRINGS.p1.download.qrTooLarge)}</p>`;
+    }
   }
 
   const toggleBtn = document.getElementById("hubToggleLinkBtn");
@@ -202,8 +216,8 @@ function renderInvitesPanel() {
           ${
             !isConsumed
               ? `<div class="flex gap-1.5 shrink-0">
-                   <button type="button" data-inv-act="regenerate" data-inv-id="${escapeHtml(inv.inviteId)}" class="px-2 py-0.5 border border-ink bg-paper font-label text-[10px] uppercase cursor-pointer">Regenerate</button>
-                   ${!isRevoked ? `<button type="button" data-inv-act="revoke" data-inv-id="${escapeHtml(inv.inviteId)}" class="px-2 py-0.5 border border-examred text-examred font-label text-[10px] uppercase cursor-pointer">Revoke</button>` : ""}
+                   <button type="button" data-inv-act="regenerate" data-inv-id="${escapeHtml(inv.inviteId)}" class="hit-target-24 px-2 py-0.5 border border-ink bg-paper font-label text-[10px] uppercase cursor-pointer">Regenerate</button>
+                   ${!isRevoked ? `<button type="button" data-inv-act="revoke" data-inv-id="${escapeHtml(inv.inviteId)}" class="hit-target-24 px-2 py-0.5 border border-examred text-examred font-label text-[10px] uppercase cursor-pointer">Revoke</button>` : ""}
                  </div>`
               : ""
           }
@@ -215,8 +229,23 @@ function renderInvitesPanel() {
     btn.addEventListener("click", async () => {
       const action = btn.dataset.invAct;
       const inviteId = btn.dataset.invId;
+      if (action === "revoke") {
+        const okRev = await confirmDangerDialog({
+          title: UX_STRINGS.confirmations.revokeInviteTitle,
+          body: UX_STRINGS.confirmations.revokeInviteBody,
+          confirmLabel: UX_STRINGS.confirmations.revokeInviteAction,
+          cancelLabel: UX_STRINGS.common.cancel,
+          returnFocusTo: btn,
+        });
+        if (!okRev) return;
+      }
+      const restoreInv = setButtonBusy(btn, true, UX_STRINGS.common.saving);
       try {
-        const res = await teacherApiPost("teacher-invites", { testId, action, inviteId });
+        const res = await teacherApiPost(
+          "teacher-invites",
+          { testId, action, inviteId },
+          { idempotencyKey: createIdempotencyKey(`tinv_${action}`) }
+        );
         if (action === "regenerate" && res?.invite) {
           freshCreatedInvites = [res.invite, ...freshCreatedInvites];
           showToast("New personal invite generated above.", "success", 2500);
@@ -225,6 +254,7 @@ function renderInvitesPanel() {
         }
         await reloadHubData();
       } catch (err) {
+        restoreInv();
         showToast(err?.message || "Invite update failed.", "error");
       }
     });
@@ -315,10 +345,32 @@ function renderResultsWorkspace() {
   document.getElementById("resPanelCards")?.classList.toggle("hidden", activeResTab !== "cards");
 
   const list = resultsData?.results || [];
+  const hasSearchQuery = Boolean(String(resSearch || "").trim());
+  let staleEl = document.getElementById("resStaleBar");
+  const panelStudentsEl = document.getElementById("resPanelStudents");
+  if (!staleEl && panelStudentsEl) {
+    staleEl = document.createElement("div");
+    staleEl.id = "resStaleBar";
+    staleEl.className = "hidden";
+    panelStudentsEl.prepend(staleEl);
+  }
+  renderStaleDataBar(staleEl, {
+    fetchedAt: resultsData?.fetchedAt || Date.now(),
+    onRefresh: () => reloadResultsOnly(),
+  });
+
   const tbody = document.getElementById("resStudentsTbody");
   if (tbody) {
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="p-lg text-center text-pencil font-body">No student submissions match your filters yet.</td></tr>`;
+      tbody.innerHTML = hasSearchQuery
+        ? `<tr><td colspan="7" class="p-lg text-center space-y-2"><p class="text-graphite font-body">No students match &ldquo;${escapeHtml(resSearch)}&rdquo;.</p><button type="button" id="resClearSearchBtn" class="paper-btn-secondary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.noResults.clearLabel)}</button></td></tr>`
+        : `<tr><td colspan="7" class="p-lg text-center text-pencil font-body">No student submissions recorded yet. Share the test link to begin collecting results.</td></tr>`;
+      tbody.querySelector("#resClearSearchBtn")?.addEventListener("click", () => {
+        resSearch = "";
+        const searchEl = document.getElementById("resSearchInput");
+        if (searchEl) searchEl.value = "";
+        reloadResultsOnly();
+      });
     } else {
       tbody.innerHTML = list
         .map(
@@ -504,13 +556,19 @@ function openStudentSummaryModal(student) {
     <p class="font-body text-[11px] text-pencil">Paper AI does not store individual question responses per student, so no per-question answer sheet is kept.</p>
   `;
 
-  document.getElementById("studentSummaryModal")?.classList.remove("hidden");
+  const sumModalEl = document.getElementById("studentSummaryModal");
+  closeSummaryModalFn = openAccessibleModal(sumModalEl, {
+    role: "dialog",
+    ariaLabelledBy: "sumModalName",
+    initialFocusSelector: "#sumModalCloseBtn",
+  });
 }
 
 async function reloadResultsOnly() {
   try {
     const url = `teacher-results?testId=${encodeURIComponent(testId)}&page=${resPage}&sort=${encodeURIComponent(resSort)}${resSearch ? `&search=${encodeURIComponent(resSearch)}` : ""}`;
     resultsData = await teacherApiGet(url);
+    if (resultsData && !resultsData.fetchedAt) resultsData.fetchedAt = Date.now();
     renderResultsWorkspace();
   } catch (err) {
     showToast(err?.message || "Could not refresh results.", "error");
@@ -575,14 +633,21 @@ function bindEvents() {
     if (testId) window.location.href = `/teacher/create.html?id=${encodeURIComponent(testId)}`;
   });
 
-  document.getElementById("hubDuplicateBtn")?.addEventListener("click", async () => {
+  document.getElementById("hubDuplicateBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const restore = setButtonBusy(btn, true, UX_STRINGS.common.saving);
     try {
-      const res = await teacherApiPost("teacher-test-update", { testId, action: "duplicate" });
+      const res = await teacherApiPost(
+        "teacher-test-update",
+        { testId, action: "duplicate" },
+        { idempotencyKey: createIdempotencyKey("tdup") }
+      );
       if (res?.test?.id) {
         showToast("Duplicated! Opening draft...", "success");
         window.location.href = `/teacher/create.html?id=${encodeURIComponent(res.test.id)}`;
       }
     } catch (err) {
+      restore();
       showToast(err?.message || "Duplicate failed.", "error");
     }
   });
@@ -604,9 +669,12 @@ function bindEvents() {
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   });
 
-  document.getElementById("hubDownloadQrBtn")?.addEventListener("click", () => {
+  document.getElementById("hubDownloadQrBtn")?.addEventListener("click", async () => {
     if (loadedTest?.shareCode) {
-      downloadQrPng(buildGuestShareUrl(loadedTest.shareCode), `paper-ai-${loadedTest.shareCode}.png`);
+      const qrRes = await downloadQrPng(buildGuestShareUrl(loadedTest.shareCode), `paper-ai-${loadedTest.shareCode}.png`);
+      if (qrRes && qrRes.ok === false) {
+        showToast(UX_STRINGS.p1.download.qrTooLarge, "info", 3800);
+      }
     }
   });
 
@@ -620,23 +688,51 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("hubRegenCodeBtn")?.addEventListener("click", async () => {
+  document.getElementById("hubRegenCodeBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const okRegen = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.regenCodeTitle,
+      body: UX_STRINGS.confirmations.regenCodeBody,
+      confirmLabel: UX_STRINGS.confirmations.regenCodeAction,
+      cancelLabel: UX_STRINGS.common.cancel,
+      returnFocusTo: btn,
+    });
+    if (!okRegen) return;
+    const restore = setButtonBusy(btn, true, UX_STRINGS.common.saving);
     try {
-      await teacherApiPost("teacher-test-update", { testId, action: "regenerate_code" });
+      await teacherApiPost(
+        "teacher-test-update",
+        { testId, action: "regenerate_code" },
+        { idempotencyKey: createIdempotencyKey("tregen") }
+      );
       await reloadHubData();
       showToast("New share link created (old link disabled).", "success", 2800);
     } catch (err) {
       showToast(err?.message || "Failed to regenerate link code.", "error");
+    } finally {
+      restore();
     }
   });
 
-  document.getElementById("hubCloseEarlyBtn")?.addEventListener("click", async () => {
+  document.getElementById("hubCloseEarlyBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const okClose = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.closeEarlyTitle,
+      body: UX_STRINGS.confirmations.closeEarlyBody,
+      confirmLabel: UX_STRINGS.confirmations.closeEarlyAction,
+      cancelLabel: UX_STRINGS.common.cancel,
+      returnFocusTo: btn,
+    });
+    if (!okClose) return;
+    const restore = setButtonBusy(btn, true, UX_STRINGS.common.saving);
     try {
       await teacherApiPost("teacher-test-update", { testId, action: "close_early" });
       await reloadHubData();
       showToast("Test closed early.", "info", 2500);
     } catch (err) {
       showToast(err?.message || "Failed to close test.", "error");
+    } finally {
+      restore();
     }
   });
 
@@ -828,11 +924,14 @@ function bindEvents() {
 
   // Student Summary Modal Actions
   document.getElementById("sumModalCloseBtn")?.addEventListener("click", () => {
-    document.getElementById("studentSummaryModal")?.classList.add("hidden");
+    if (closeSummaryModalFn) closeSummaryModalFn();
+    else document.getElementById("studentSummaryModal")?.classList.add("hidden");
   });
 
-  document.getElementById("sumModalSaveNoteBtn")?.addEventListener("click", async () => {
+  document.getElementById("sumModalSaveNoteBtn")?.addEventListener("click", async (e) => {
     if (!activeModalStudent) return;
+    const btn = e.currentTarget;
+    const restore = setButtonBusy(btn, true, UX_STRINGS.common.saving);
     const note = document.getElementById("sumModalNoteInput")?.value || "";
     try {
       await teacherApiPost("teacher-results", {
@@ -840,11 +939,13 @@ function bindEvents() {
         action: "save_note",
         emailHash: activeModalStudent.emailHash,
         note,
-      });
+      }, { idempotencyKey: createIdempotencyKey("tnote") });
       showToast("Private teacher note saved.", "success", 2200);
       await reloadResultsOnly();
     } catch (err) {
       showToast(err?.message || "Failed to save note.", "error");
+    } finally {
+      restore();
     }
   });
 
@@ -876,58 +977,101 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("sumModalResetBtn")?.addEventListener("click", async () => {
+  document.getElementById("sumModalResetBtn")?.addEventListener("click", async (e) => {
     if (!activeModalStudent) return;
-    if (!window.confirm(`Allow one fresh retest for ${activeModalStudent.name}? This clears their current result and writes an audit entry.`)) return;
+    const btn = e.currentTarget;
+    const okReset = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.resetAttemptTitle,
+      body: UX_STRINGS.confirmations.resetAttemptBody(activeModalStudent.name || "this student"),
+      confirmLabel: UX_STRINGS.confirmations.resetAttemptAction,
+      cancelLabel: UX_STRINGS.common.cancel,
+      returnFocusTo: btn,
+    });
+    if (!okReset) return;
+    const restore = setButtonBusy(btn, true, UX_STRINGS.common.saving);
     try {
-      await teacherApiPost("teacher-reset-attempt", {
-        testId,
-        emailHash: activeModalStudent.emailHash,
-        confirm: true,
-        reason: "Teacher reset via results card",
-      });
-      document.getElementById("studentSummaryModal")?.classList.add("hidden");
+      await teacherApiPost(
+        "teacher-reset-attempt",
+        {
+          testId,
+          emailHash: activeModalStudent.emailHash,
+          confirm: true,
+          reason: "Teacher reset via results card",
+        },
+        { idempotencyKey: createIdempotencyKey("treset") }
+      );
+      if (closeSummaryModalFn) closeSummaryModalFn();
+      else document.getElementById("studentSummaryModal")?.classList.add("hidden");
       showToast("Attempt reset! Student may take 1 new attempt.", "success", 3000);
       await reloadHubData();
     } catch (err) {
       showToast(err?.message || "Reset attempt failed.", "error");
+    } finally {
+      restore();
     }
   });
 
-  document.getElementById("sumModalDeleteBtn")?.addEventListener("click", async () => {
+  document.getElementById("sumModalDeleteBtn")?.addEventListener("click", async (e) => {
     if (!activeModalStudent) return;
-    if (!window.confirm(`Permanently delete ${activeModalStudent.name}'s result?`)) return;
+    const btn = e.currentTarget;
+    const okDel = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.deleteResultTitle,
+      body: UX_STRINGS.confirmations.deleteResultBody(activeModalStudent.name || "this student"),
+      confirmLabel: UX_STRINGS.confirmations.deleteResultAction,
+      cancelLabel: UX_STRINGS.common.cancel,
+      returnFocusTo: btn,
+    });
+    if (!okDel) return;
+    const restore = setButtonBusy(btn, true, "Deleting...");
     try {
-      await teacherApiPost("teacher-results", {
-        testId,
-        action: "delete_result",
-        emailHash: activeModalStudent.emailHash,
-        confirm: true,
-      });
-      document.getElementById("studentSummaryModal")?.classList.add("hidden");
+      await teacherApiPost(
+        "teacher-results",
+        {
+          testId,
+          action: "delete_result",
+          emailHash: activeModalStudent.emailHash,
+          confirm: true,
+        },
+        { idempotencyKey: createIdempotencyKey("tdelres") }
+      );
+      if (closeSummaryModalFn) closeSummaryModalFn();
+      else document.getElementById("studentSummaryModal")?.classList.add("hidden");
       showToast("Result deleted.", "info", 2200);
       await reloadHubData();
     } catch (err) {
       showToast(err?.message || "Could not delete result.", "error");
+    } finally {
+      restore();
     }
   });
 
-  document.getElementById("hubBankSubmitBtn")?.addEventListener("click", async () => {
+  document.getElementById("hubBankSubmitBtn")?.addEventListener("click", async (e) => {
     const consent = Boolean(document.getElementById("hubBankConsentCb")?.checked);
     if (!consent) {
       showToast("Tick the consent checkbox first.", "warning");
       return;
     }
+    const btn = e.currentTarget;
+    const restore = setButtonBusy(btn, true, UX_STRINGS.common.saving);
     try {
       const res = await teacherApiPost(
         "teacher-bank-submit",
-        { testId, action: "submit", bankConsent: true }
+        { testId, action: "submit", bankConsent: true },
+        { idempotencyKey: createIdempotencyKey("tbank") }
       );
       const s = res?.summary || {};
-      showToast(`Queued ${s.queuedForReview || 0} verified item(s) for owner review.`, "success", 3200);
+      const queued = Number(s.queuedForReview) || 0;
+      const skipped = (Number(s.skippedDuplicates) || 0) + (Number(s.failedVerification) || 0);
+      showToast(
+        UX_STRINGS.p1.partialSuccess.bankSummary(queued, skipped),
+        skipped > 0 ? "info" : "success",
+        3600
+      );
       await reloadHubData();
     } catch (err) {
       showToast(err?.message || "Could not submit questions to bank.", "error");
+    } finally {
+      restore();
     }
   });
 
@@ -935,7 +1079,7 @@ function bindEvents() {
     const wBtn = e.target.closest("button[data-bank-withdraw]");
     if (wBtn) {
       try {
-        await teacherApiPost("teacher-bank-submit", { action: "withdraw", subId: wBtn.dataset.bankWithdraw });
+        await teacherApiPost("teacher-bank-submit", { action: "withdraw", subId: wBtn.dataset.bankWithdraw }, { idempotencyKey: createIdempotencyKey("tbank_w") });
         showToast("Submission withdrawn.", "info", 2200);
         await reloadHubData();
       } catch (err) {
@@ -945,13 +1089,24 @@ function bindEvents() {
     }
     const rBtn = e.target.closest("button[data-bank-remove-req]");
     if (rBtn) {
-      const reason = window.prompt("Optional reason for requesting removal from the public Paper AI Bank:") || "Author requested removal";
+      const okReq = await confirmDangerDialog({
+        title: "Request Removal from Question Bank?",
+        body: "Paper AI admins will review your removal request and unpublish this question from future student tests.",
+        confirmLabel: "Send removal request",
+        cancelLabel: UX_STRINGS.common.cancel,
+        returnFocusTo: rBtn,
+      });
+      if (!okReq) return;
       try {
-        await teacherApiPost("teacher-bank-submit", {
-          action: "request_removal",
-          subId: rBtn.dataset.bankRemoveReq,
-          reason,
-        });
+        await teacherApiPost(
+          "teacher-bank-submit",
+          {
+            action: "request_removal",
+            subId: rBtn.dataset.bankRemoveReq,
+            reason: "Author requested removal",
+          },
+          { idempotencyKey: createIdempotencyKey("tbank_r") }
+        );
         showToast("Removal request sent to Paper AI admins.", "success", 2800);
         await reloadHubData();
       } catch (err) {

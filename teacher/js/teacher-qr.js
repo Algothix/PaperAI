@@ -342,8 +342,28 @@ export function buildQrSvgString(text, { sizePx = 220, marginModules = 2 } = {})
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${sizePx}" height="${sizePx}" role="img" aria-label="QR code for student test link" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${path}" fill="#0b1d33"/></svg>`;
 }
 
+export function safeBuildQrSvgString(text, { sizePx = 220, marginModules = 2 } = {}) {
+  try {
+    return { ok: true, svg: buildQrSvgString(text, { sizePx, marginModules }) };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err?.message || "Link exceeds QR code capacity. Copy or share the URL directly instead.",
+    };
+  }
+}
+
 export async function downloadQrPng(text, filename = "paper-ai-test-qr.png") {
-  const { size, matrix } = encodeQrMatrix(text);
+  let encoded;
+  try {
+    encoded = encodeQrMatrix(text);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err?.message || "Link exceeds QR code capacity. Copy or share the URL directly instead.",
+    };
+  }
+  const { size, matrix } = encoded;
   const margin = 4;
   const scale = 12;
   const dim = (size + margin * 2) * scale;
@@ -366,4 +386,5 @@ export async function downloadQrPng(text, filename = "paper-ai-test-qr.png") {
   a.href = url;
   a.download = filename;
   a.click();
+  return { ok: true };
 }

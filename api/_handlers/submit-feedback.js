@@ -5,13 +5,14 @@ import {
   formatStudentDisplayName,
   applyRatingStatsDelta,
 } from "../../js/feedback-validation.js";
+import { runWithIdempotency } from "../_lib/idempotency.js";
 
 const COOLDOWN_MS = 10 * 60 * 1000;
 const MAX_DAILY_FEEDBACK = 3;
 const MAX_BODY_BYTES = 16384;
 
 export async function submitFeedbackWithDeps(
-  { db, uid, email = "", name = "", nowMs = Date.now() },
+  { db, uid, email = "", name = "", nowMs = Date.now(), headers = {} },
   payload
 ) {
   const validated = validateFeedbackSubmission(payload);
@@ -22,6 +23,17 @@ export async function submitFeedbackWithDeps(
   if (!db || !uid) {
     return { statusCode: 500, body: { error: "Database unavailable." } };
   }
+
+  const idemOut = await runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "submit-feedback",
+    headers,
+    body: payload || {},
+    payloadForHash: validated.value,
+    nowMs,
+    executeFn: async () => {
 
   const todayKey = getIstDateKey(nowMs);
   const displayName = formatStudentDisplayName(name);
@@ -99,7 +111,7 @@ export async function submitFeedbackWithDeps(
 
   if (!txResult.ok) {
     return {
-      statusCode: txResult.statusCode,
+      status: txResult.statusCode,
       body: {
         error: txResult.error,
         retryAfterSeconds: txResult.retryAfterSeconds,
@@ -108,7 +120,7 @@ export async function submitFeedbackWithDeps(
   }
 
   return {
-    statusCode: 201,
+    status: 201,
     body: {
       ok: true,
       id: txResult.id,
@@ -116,6 +128,9 @@ export async function submitFeedbackWithDeps(
       createdAt: txResult.createdAt,
     },
   };
+    },
+  });
+  return { statusCode: idemOut.status, body: idemOut.body };
 }
 
 export default async function handler(req, res) {
@@ -127,7 +142,7 @@ export default async function handler(req, res) {
 
   const { db, uid, email, name, body, corsHeaders } = auth;
   try {
-    const result = await submitFeedbackWithDeps({ db, uid, email, name }, body || {});
+    const result = await submitFeedbackWithDeps({ db, uid, email, name, headers: req.headers || {} }, body || {});
     return sendJson(res, result.statusCode, result.body, corsHeaders);
   } catch (err) {
     console.error("submit-feedback error:", err?.message || "unknown");

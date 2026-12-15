@@ -1,5 +1,7 @@
 import { onAuth, signInWithGoogle, signOutUser } from "/js/firebase-init.js";
 import { escapeHtml, showToast } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import { bindFieldValidation, createIdempotencyKey } from "/js/ui-states.js";
 import { renderMascot } from "/js/mascot.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
 import { teacherApiGet, teacherApiPost } from "./teacher-api.js";
@@ -28,6 +30,17 @@ const noteInput = document.getElementById("teacherNoteInput");
 const formErrorEl = document.getElementById("applyFormError");
 const submitBtn = document.getElementById("applySubmitBtn");
 const submitLabelEl = document.getElementById("applySubmitLabel");
+
+bindFieldValidation(
+  nameInput,
+  (v) => (!v.trim() ? UX_STRINGS.validation.required : v.trim().length < 2 ? UX_STRINGS.validation.minLen("Full Name", 2) : ""),
+  "teacherNameError"
+);
+bindFieldValidation(
+  instituteInput,
+  (v) => (!v.trim() ? UX_STRINGS.validation.required : v.trim().length < 2 ? UX_STRINGS.validation.minLen("School / Coaching", 2) : ""),
+  "teacherInstituteError"
+);
 
 const signedOutMascot = document.getElementById("signedOutMascot");
 if (signedOutMascot) renderMascot(signedOutMascot, "waving", { width: 76, height: 88 });
@@ -107,6 +120,17 @@ formEl?.addEventListener("submit", async (e) => {
   if (!currentUser) return;
   formErrorEl?.classList.add("hidden");
 
+  if (!nameInput.value.trim()) {
+    nameInput.dispatchEvent(new Event("blur"));
+    nameInput.focus();
+    return;
+  }
+  if (!instituteInput.value.trim()) {
+    instituteInput.dispatchEvent(new Event("blur"));
+    instituteInput.focus();
+    return;
+  }
+
   const payload = {
     name: nameInput.value.trim(),
     institute: instituteInput.value.trim(),
@@ -117,10 +141,10 @@ formEl?.addEventListener("submit", async (e) => {
 
   submitBtn.disabled = true;
   const prevLabel = submitLabelEl.textContent;
-  submitLabelEl.textContent = "Saving…";
+  submitLabelEl.textContent = UX_STRINGS.common.saving;
 
   try {
-    const res = await teacherApiPost("/api/teacher/teacher-apply", payload);
+    const res = await teacherApiPost("/api/teacher/teacher-apply", payload, { idempotencyKey: createIdempotencyKey("tapply") });
     renderStatusSummary(res?.application || { status: "approved" });
     showToast("Educator profile saved cleanly.", "success");
     submitLabelEl.textContent = "Save Educator Profile";

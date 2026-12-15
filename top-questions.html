@@ -71,7 +71,7 @@
 
         <div class="grid grid-cols-2 border-2 border-ink bg-white paper-stamp-shadow text-center shrink-0">
           <div class="px-lg py-sm border-r border-gridline">
-            <span id="dailyXpBadge" class="font-display text-headline-md text-amber font-bold tabular-nums block">0 / 100</span>
+            <span id="dailyXpBadge" class="font-display text-headline-md text-amber-aa font-bold tabular-nums block">0 / 100</span>
             <span class="font-label text-[10px] text-pencil uppercase">Daily Bonus XP</span>
           </div>
           <div class="px-lg py-sm">
@@ -157,6 +157,13 @@
     getDoc,
   } from "./js/firebase-init.js";
   import { apiPost } from "./js/api.js";
+  import {
+    createIdempotencyKey,
+    renderLoadingSkeleton,
+    renderEmptyState,
+    renderNoResultsState,
+    renderErrorState,
+  } from "./js/ui-states.js";
   import { TOP_Q_DAILY_XP_CAP } from "./js/config.js";
   import { SYLLABUS } from "./js/syllabus.js";
   import { detectBrowserTimeZone } from "./js/gamification-config.js";
@@ -260,6 +267,7 @@
   async function loadTopQuestions() {
     if (!currentUser) return;
     topQLoading.classList.remove("hidden");
+    renderLoadingSkeleton(topQLoading, { label: "Loading top missed questions...", rows: 3, variant: "list" });
     topQEmpty.classList.add("hidden");
     topQList.innerHTML = "";
     selectedAnswers.clear();
@@ -283,8 +291,46 @@
       document.getElementById("matchingCountBadge").textContent = String(loadedQuestions.length);
 
       topQLoading.classList.add("hidden");
+      topQLoading.removeAttribute("aria-busy");
       if (loadedQuestions.length === 0) {
+        const hasFilters =
+          filterSubject.value !== "all" ||
+          filterTopic.value !== "all" ||
+          filterDifficulty.value !== "all" ||
+          Boolean(filterHideSolved.checked);
         topQEmpty.classList.remove("hidden");
+        if (hasFilters) {
+          const activeFilters = [];
+          if (filterExam.value) activeFilters.push(`Exam: ${filterExam.value.toUpperCase()}`);
+          if (filterSubject.value !== "all") activeFilters.push(`Subject: ${filterSubject.value}`);
+          if (filterTopic.value !== "all") activeFilters.push(`Topic: ${filterTopic.value}`);
+          if (filterDifficulty.value !== "all") activeFilters.push(`Difficulty: ${filterDifficulty.value}`);
+          if (filterHideSolved.checked) activeFilters.push("Hide solved");
+          renderNoResultsState(topQEmpty, {
+            filters: activeFilters,
+            title: "No eligible questions match these filters",
+            clearLabel: "Clear filters",
+            onClear: () => {
+              filterSubject.value = "all";
+              filterTopic.value = "all";
+              filterDifficulty.value = "all";
+              filterHideSolved.checked = false;
+              populateSubjectsAndTopics(filterExam.value);
+              loadTopQuestions();
+            },
+          });
+        } else {
+          renderEmptyState(topQEmpty, {
+            title: "Building community rankings",
+            body: "Questions unlock once at least 20 attempts are recorded in the verified bank. Start a Strict Exam to contribute!",
+            actionLabel: "Start a Strict Test",
+            actionHref: "practice.html",
+            secondaryLabel: "Open Mistake Notebook",
+            secondaryHref: "notebook.html",
+            withMascot: true,
+            mascotState: "idle",
+          });
+        }
         return;
       }
 
@@ -292,7 +338,13 @@
       await renderScienceContentInContainer(topQList);
     } catch (err) {
       topQLoading.classList.add("hidden");
-      showToast(err?.message || "Failed to load Most Missed Questions.", "error");
+      topQLoading.removeAttribute("aria-busy");
+      topQEmpty.classList.remove("hidden");
+      renderErrorState(topQEmpty, {
+        title: "Could not load Most Missed Questions",
+        body: err?.message || "Please check your connection and try again.",
+        onRetry: () => loadTopQuestions(),
+      });
     }
   }
 
@@ -316,7 +368,7 @@
               ${(q.options || []).map((opt, oIdx) => {
                 const l = letters[oIdx] || String(oIdx + 1);
                 return `<button type="button" data-topq-opt="${escapeHtml(q.bankId)}" data-letter="${l}" data-multi="${q.type === "MCQ_MULTIPLE"}"
-                  class="opt-row flex items-start gap-2.5 text-left text-sm border border-gridline bg-paper px-3 py-2.5 hover:border-ink transition-colors cursor-pointer">
+                  class="opt-row flex items-start gap-2.5 text-left text-sm border border-control-aa bg-paper px-3 py-2.5 hover:border-ink transition-colors cursor-pointer">
                   <span class="opt-mark">${l}</span>
                   <span class="opt-text min-w-0 break-words">${formatMathText(opt)}</span>
                 </button>`;
@@ -399,7 +451,7 @@
         given,
         timeSec: elapsedSec,
         tz: detectBrowserTimeZone(),
-      });
+      }, { idempotencyKey: createIdempotencyKey(`topq_${bankId}`) });
 
       document.getElementById("dailyXpBadge").textContent = `${Number(res.topqXpToday) || 0} / ${Number(res.topqXpCap) || TOP_Q_DAILY_XP_CAP}`;
 

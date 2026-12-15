@@ -1,5 +1,10 @@
 import { onAuth, signInWithGoogle, signOutUser } from "/js/firebase-init.js";
 import { escapeHtml } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import {
+  renderLoadingSkeleton,
+  renderStaleDataBar,
+} from "/js/ui-states.js";
 import { renderMascot } from "/js/mascot.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
 import { teacherApiGet } from "./teacher-api.js";
@@ -109,8 +114,20 @@ document.getElementById("dashRecentList")?.addEventListener("click", (e) => {
   if (btn) copyShareUrl(btn.dataset.copyCode);
 });
 
+function ensureDashStaleBarEl() {
+  let el = document.getElementById("dashStaleBar");
+  if (!el && workspaceEl) {
+    el = document.createElement("div");
+    el.id = "dashStaleBar";
+    el.className = "hidden";
+    workspaceEl.prepend(el);
+  }
+  return el;
+}
+
 async function loadDashboard() {
   loadingEl?.classList.remove("hidden");
+  renderLoadingSkeleton(loadingEl, { label: "Loading teacher dashboard metrics...", rows: 3, variant: "cards" });
   errorEl?.classList.add("hidden");
   gateEl?.classList.add("hidden");
   workspaceEl?.classList.add("hidden");
@@ -119,11 +136,17 @@ async function loadDashboard() {
     const res = await teacherApiGet("/api/teacher/teacher-tests-list");
     renderDashboard(res);
     loadingEl?.classList.add("hidden");
+    loadingEl?.removeAttribute("aria-busy");
     workspaceEl?.classList.remove("hidden");
+    renderStaleDataBar(ensureDashStaleBarEl(), {
+      fetchedAt: Date.now(),
+      onRefresh: () => loadDashboard(),
+    });
   } catch (err) {
     loadingEl?.classList.add("hidden");
-    if (Number(err?.status) === 403) {
-      renderTeacherAccessDenied(gateEl, err);
+    loadingEl?.removeAttribute("aria-busy");
+    if (Number(err?.status) === 403 || Number(err?.status) === 401) {
+      renderTeacherAccessDenied(gateEl, err, { onRetrySignIn: handleSignIn });
     } else {
       errorMsgEl.textContent = err?.message || "Could not load your Teacher Dashboard.";
       errorEl?.classList.remove("hidden");

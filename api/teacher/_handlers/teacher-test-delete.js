@@ -5,8 +5,9 @@ import {
   deleteCollectionDocsByQuery,
   deleteSubcollectionDocs,
 } from "../_lib/teacher-tests.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
-export async function runTeacherTestDelete({ db, uid, body = {} } = {}) {
+export async function runTeacherTestDelete({ db, uid, headers = {}, body = {}, nowMs = Date.now() } = {}) {
   if (!db || !uid) {
     return { status: 500, body: { error: "Service unavailable." } };
   }
@@ -18,6 +19,16 @@ export async function runTeacherTestDelete({ db, uid, body = {} } = {}) {
   if (body?.confirm !== true && String(body?.confirmText || "").trim().toUpperCase() !== "DELETE") {
     return { status: 400, body: { error: "Explicit delete confirmation is required." } };
   }
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: "teacher-test-delete",
+    headers,
+    body,
+    payloadForHash: { testId, confirm: true },
+    nowMs,
+    executeFn: async () => {
 
   const testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(testId);
   const snap = await testRef.get();
@@ -59,6 +70,8 @@ export async function runTeacherTestDelete({ db, uid, body = {} } = {}) {
     status: 200,
     body: { ok: true, deletedTestId: testId },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -66,6 +79,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { db, uid, body, corsHeaders } = auth;
-  const out = await runTeacherTestDelete({ db, uid, body: body || {} });
+  const out = await runTeacherTestDelete({ db, uid, headers: req.headers || {}, body: body || {} });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

@@ -55,6 +55,7 @@
       <!-- Title & League Stamp -->
       <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b-2 border-ink pb-lg">
         <div class="space-y-1">
+          <div id="leagueStaleBar" class="hidden mb-2"></div>
           <div class="flex flex-wrap items-center gap-sm">
             <span id="leagueCohortSubtitle" class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY COHORT</span>
             <span id="leagueCountdown" class="font-label text-label-md text-pencil uppercase tabular-nums border border-gridline bg-white px-2 py-0.5">—</span>
@@ -119,6 +120,12 @@
     renderAppFooter,
     updateHeaderGamification,
   } from "./js/ui.js";
+  import {
+    renderLoadingSkeleton,
+    renderErrorState,
+    renderStaleDataBar,
+  } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
   import { renderMascot } from "./js/mascot.js";
 
   renderAppHeader(document.getElementById("appHeader"), {
@@ -144,6 +151,8 @@
   const signedOutState = document.getElementById("signedOutState");
   const quietModeState = document.getElementById("quietModeState");
   const leagueWorkspace = document.getElementById("leagueWorkspace");
+  const leagueStaleBar = document.getElementById("leagueStaleBar");
+  let lastLeagueFetchedAt = 0;
 
   async function doSignIn() {
     try { await signInWithGoogle(); } catch (e) { console.error(e); }
@@ -315,6 +324,9 @@
       return;
     }
 
+    leagueWorkspace.classList.remove("hidden");
+    renderLoadingSkeleton("leaderboardList", { label: "Loading weekly league leaderboard...", rows: 4, variant: "list" });
+
     try {
       if (!isStaticPreviewHost()) {
         await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
@@ -350,22 +362,24 @@
       const cohortId = gam.leagueCohortId || "cohort_01";
       const tierInfo = getLeagueTierInfo(tierId);
 
-      let membersMap = {};
-      try {
-        const cohortDocId = `${leagueGroup}_${tierId}_${cohortId}`;
-        const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", cohortDocId));
-        if (cohortSnap.exists()) {
-          membersMap = cohortSnap.data()?.members || {};
-        }
-      } catch (err) {
-        console.warn("Could not load cohort document:", err?.message || err);
-      }
+      const cohortDocId = `${leagueGroup}_${tierId}_${cohortId}`;
+      const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", cohortDocId));
+      const membersMap = cohortSnap.exists() ? cohortSnap.data()?.members || {} : {};
 
+      lastLeagueFetchedAt = Date.now();
       renderCohort(membersMap, user, gam, tierInfo, leagueGroup);
+      renderStaleDataBar(leagueStaleBar, {
+        fetchedAt: lastLeagueFetchedAt,
+        onRefresh: () => loadLeague(user),
+      });
     } catch (err) {
       console.error("Failed to load league:", err);
       leagueWorkspace.classList.remove("hidden");
-      renderCohort({}, user, {}, getLeagueTierInfo("gold"), "general");
+      renderErrorState("leaderboardList", {
+        title: "Could not load league cohort",
+        body: err?.message || UX_STRINGS.p1.error.defaultBody,
+        onRetry: () => loadLeague(user),
+      });
     }
   }
 

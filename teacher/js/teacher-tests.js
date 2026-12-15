@@ -1,5 +1,18 @@
 import { onAuth, signInWithGoogle, signOutUser } from "/js/firebase-init.js";
 import { escapeHtml, showToast } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import {
+  openAccessibleModal,
+  confirmDangerDialog,
+  createIdempotencyKey,
+  setButtonBusy,
+  renderEmptyState,
+  renderNoResultsState,
+  renderLoadingSkeleton,
+  renderStaleDataBar,
+  showUndoToast,
+  runOptimisticUpdate,
+} from "/js/ui-states.js";
 import { renderMascot } from "/js/mascot.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
 import { teacherApiGet, teacherApiPost } from "./teacher-api.js";
@@ -48,6 +61,8 @@ if (emptyMascot) renderMascot(emptyMascot, "idle", { width: 64, height: 76 });
 let currentUser = null;
 let allTests = [];
 let activeExtendId = null;
+let closeExtendModalFn = null;
+let closeDeleteModalFn = null;
 let activeDeleteId = null;
 
 if (isResultsNav && statusFilterEl) {
@@ -88,6 +103,34 @@ function renderTests() {
   emptyEl?.classList.toggle("hidden", filtered.length > 0);
   if (filtered.length === 0) {
     listEl?.replaceChildren();
+    if (emptyEl) {
+      if (allTests.length === 0) {
+        renderEmptyState(emptyEl, {
+          title: "No tests created yet",
+          body: "Build your first JEE, NEET, or MHT-CET test using AI drafts or manual entry in minutes.",
+          actionLabel: "Create Test",
+          actionHref: "/teacher/create.html",
+          withMascot: true,
+          mascotState: "idle",
+        });
+      } else {
+        const filters = [];
+        if (statusVal !== "all") filters.push(`Status: ${statusVal}`);
+        if (examVal !== "all") filters.push(`Exam: ${examVal.toUpperCase()}`);
+        renderNoResultsState(emptyEl, {
+          query: qVal,
+          filters,
+          title: "No tests match your filters",
+          clearLabel: "Clear filters",
+          onClear: () => {
+            if (statusFilterEl) statusFilterEl.value = "all";
+            if (examFilterEl) examFilterEl.value = "all";
+            if (searchInputEl) searchInputEl.value = "";
+            renderTests();
+          },
+        });
+      }
+    }
     return;
   }
 
@@ -160,7 +203,12 @@ listEl?.addEventListener("click", async (e) => {
     extendTestTitleEl.textContent = targetTest.title;
     extendInputEl.value = toLocalDateTimeValue(Math.max(Date.now() + 3600 * 1000, Number(targetTest.window?.closesAt) || Date.now() + 3600 * 1000));
     extendErrEl.classList.add("hidden");
-    extendModalEl.classList.remove("hidden");
+    closeExtendModalFn = openAccessibleModal(extendModalEl, {
+      role: "dialog",
+      ariaLabelledBy: "extendModalTitle",
+      initialFocusSelector: "#extendClosesAtInput",
+      returnFocusTo: btn,
+    });
     return;
   }
 
@@ -169,26 +217,82 @@ listEl?.addEventListener("click", async (e) => {
     deleteTestTitleEl.textContent = targetTest.title;
     deleteConfirmInputEl.value = "";
     deleteConfirmBtn.disabled = true;
-    deleteModalEl.classList.remove("hidden");
+    closeDeleteModalFn = openAccessibleModal(deleteModalEl, {
+      role: "alertdialog",
+      ariaLabelledBy: "deleteModalTitle",
+      initialFocusSelector: "#deleteConfirmInput",
+      returnFocusTo: btn,
+    });
     return;
   }
 
-  if (action === "close_early" && !confirm(`Close "${targetTest.title}" immediately? New students will not be able to start.`)) {
+  if (action === "close_early") {
+    const okClose = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.closeEarlyTitle,
+      body: UX_STRINGS.confirmations.closeEarlyBody,
+      confirmLabel: UX_STRINGS.confirmations.closeEarlyAction,
+      cancelLabel: UX_STRINGS.common.cancel,
+      returnFocusTo: btn,
+    });
+    if (!okClose) return;
+  }
+
+  if (action === "archive") {
+    const prevStatus = targetTest.status;
+    const outcome = await runOptimisticUpdate({
+      apply: () => {
+        targetTest.status = "archived";
+        renderTests();
+        return prevStatus;
+      },
+      commit: () =>
+        teacherApiPost(
+          "/api/teacher/teacher-test-update",
+          { testId, action: "archive" },
+          { idempotencyKey: createIdempotencyKey("tupd_archive") }
+        ),
+      rollback: (savedPrev) => {
+        targetTest.status = savedPrev;
+        renderTests();
+      },
+      errorLabel: "archive test",
+    });
+    if (outcome.ok) {
+      showUndoToast({
+        message: UX_STRINGS.p2.undo.archiveTestMsg(targetTest.title),
+        durationMs: 6500,
+        onUndo: async () => {
+          await teacherApiPost(
+            "/api/teacher/teacher-test-update",
+            { testId, action: "unarchive" },
+            { idempotencyKey: createIdempotencyKey("tupd_unarchive") }
+          );
+          await loadTests();
+        },
+      });
+    }
     return;
   }
 
-  btn.disabled = true;
+  const restoreActionBtn = setButtonBusy(btn, true, UX_STRINGS.common.saving);
   try {
-    await teacherApiPost("/api/teacher/teacher-test-update", { testId, action });
+    await teacherApiPost(
+      "/api/teacher/teacher-test-update",
+      { testId, action },
+      { idempotencyKey: createIdempotencyKey(`tupd_${action}`) }
+    );
     showToast(`Test updated (${action.replace("_", " ")}).`, "success");
     await loadTests();
   } catch (err) {
-    btn.disabled = false;
+    restoreActionBtn();
     showToast(err?.message || "Update failed.", "error");
   }
 });
 
-document.getElementById("extendCancelBtn")?.addEventListener("click", () => extendModalEl.classList.add("hidden"));
+document.getElementById("extendCancelBtn")?.addEventListener("click", () => {
+  if (closeExtendModalFn) closeExtendModalFn();
+  else extendModalEl.classList.add("hidden");
+});
 extendSaveBtn?.addEventListener("click", async () => {
   if (!activeExtendId) return;
   const ms = Date.parse(extendInputEl.value);
@@ -197,44 +301,66 @@ extendSaveBtn?.addEventListener("click", async () => {
     extendErrEl.classList.remove("hidden");
     return;
   }
-  extendSaveBtn.disabled = true;
+  const restoreSave = setButtonBusy(extendSaveBtn, true, UX_STRINGS.common.saving);
   try {
     await teacherApiPost("/api/teacher/teacher-test-update", {
       testId: activeExtendId,
       action: "extend",
       closesAt: ms,
     });
-    extendModalEl.classList.add("hidden");
+    if (closeExtendModalFn) closeExtendModalFn();
+    else extendModalEl.classList.add("hidden");
     showToast("Test closing time extended.", "success");
     await loadTests();
   } catch (err) {
     extendErrEl.textContent = err?.message || "Could not extend window.";
     extendErrEl.classList.remove("hidden");
   } finally {
-    extendSaveBtn.disabled = false;
+    restoreSave();
   }
 });
 
 deleteConfirmInputEl?.addEventListener("input", () => {
   deleteConfirmBtn.disabled = deleteConfirmInputEl.value.trim().toUpperCase() !== "DELETE";
 });
-document.getElementById("deleteCancelBtn")?.addEventListener("click", () => deleteModalEl.classList.add("hidden"));
+document.getElementById("deleteCancelBtn")?.addEventListener("click", () => {
+  if (closeDeleteModalFn) closeDeleteModalFn();
+  else deleteModalEl.classList.add("hidden");
+});
 deleteConfirmBtn?.addEventListener("click", async () => {
   if (!activeDeleteId || deleteConfirmInputEl.value.trim().toUpperCase() !== "DELETE") return;
-  deleteConfirmBtn.disabled = true;
+  const restoreDel = setButtonBusy(deleteConfirmBtn, true, "Deleting...");
   try {
-    await teacherApiPost("/api/teacher/teacher-test-delete", { testId: activeDeleteId, confirmText: "DELETE" });
-    deleteModalEl.classList.add("hidden");
+    await teacherApiPost(
+      "/api/teacher/teacher-test-delete",
+      { testId: activeDeleteId, confirmText: "DELETE" },
+      { idempotencyKey: createIdempotencyKey("tdel") }
+    );
+    if (closeDeleteModalFn) closeDeleteModalFn();
+    else deleteModalEl.classList.add("hidden");
     showToast("Test and associated results deleted.", "info");
     await loadTests();
   } catch (err) {
     showToast(err?.message || "Delete failed.", "error");
-    deleteConfirmBtn.disabled = false;
+    restoreDel();
+    deleteConfirmBtn.disabled = deleteConfirmInputEl.value.trim().toUpperCase() !== "DELETE";
   }
 });
 
+function ensureTestsStaleBarEl() {
+  let el = document.getElementById("testsStaleBar");
+  if (!el && workspaceEl) {
+    el = document.createElement("div");
+    el.id = "testsStaleBar";
+    el.className = "hidden";
+    workspaceEl.prepend(el);
+  }
+  return el;
+}
+
 async function loadTests() {
   loadingEl?.classList.remove("hidden");
+  renderLoadingSkeleton(loadingEl, { label: "Loading your tests repository...", rows: 3, variant: "list" });
   errorEl?.classList.add("hidden");
   gateEl?.classList.add("hidden");
   workspaceEl?.classList.add("hidden");
@@ -243,12 +369,18 @@ async function loadTests() {
     const res = await teacherApiGet("/api/teacher/teacher-tests-list");
     allTests = Array.isArray(res?.tests) ? res.tests : [];
     loadingEl?.classList.add("hidden");
+    loadingEl?.removeAttribute("aria-busy");
     workspaceEl?.classList.remove("hidden");
     renderTests();
+    renderStaleDataBar(ensureTestsStaleBarEl(), {
+      fetchedAt: Date.now(),
+      onRefresh: () => loadTests(),
+    });
   } catch (err) {
     loadingEl?.classList.add("hidden");
-    if (Number(err?.status) === 403) {
-      renderTeacherAccessDenied(gateEl, err);
+    loadingEl?.removeAttribute("aria-busy");
+    if (Number(err?.status) === 403 || Number(err?.status) === 401) {
+      renderTeacherAccessDenied(gateEl, err, { onRetrySignIn: handleSignIn });
     } else {
       errorMsgEl.textContent = err?.message || "Could not load tests.";
       errorEl?.classList.remove("hidden");

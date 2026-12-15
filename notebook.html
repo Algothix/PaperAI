@@ -447,6 +447,17 @@
     writeBatch,
   } from "./js/firebase-init.js";
   import { apiPost } from "./js/api.js";
+  import {
+    confirmDangerDialog,
+    createIdempotencyKey,
+    renderEmptyState,
+    renderNoResultsState,
+    renderLoadingSkeleton,
+    renderErrorState,
+    showUndoToast,
+    runOptimisticUpdate,
+  } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
   import { detectBrowserTimeZone } from "./js/gamification-config.js";
   import { resolvePersonalisedExams } from "./js/preferences.js";
   import { initNotebookExportUI } from "./js/notebook-export/ui.js";
@@ -771,16 +782,30 @@
     const rmBtn = e.target.closest("[data-vault-remove]");
     if (rmBtn && currentUser) {
       const id = rmBtn.dataset.vaultRemove;
-      rmBtn.disabled = true;
-      try {
-        await toggleVaultQuestion(currentUser.uid, { bankId: id }, { existingIds: vaultItems.map((x) => x.id) });
-        vaultItems = vaultItems.filter((x) => x.id !== id);
-        renderVaultList();
-        showToast("Removed from Vault.", "info");
-      } catch (err) {
-        rmBtn.disabled = false;
-        showToast(err?.message || "Could not remove.", "error");
-      }
+      const prevIdx = vaultItems.findIndex((x) => x.id === id);
+      if (prevIdx < 0) return;
+      const prevItem = vaultItems[prevIdx];
+      const existingIdsSnap = vaultItems.map((x) => x.id);
+      vaultItems.splice(prevIdx, 1);
+      renderVaultList();
+
+      showUndoToast({
+        message: UX_STRINGS.p2.undo.unstarVaultMsg,
+        durationMs: 6000,
+        onUndo: () => {
+          vaultItems.splice(Math.min(prevIdx, vaultItems.length), 0, prevItem);
+          renderVaultList();
+        },
+        onCommit: async () => {
+          try {
+            await toggleVaultQuestion(currentUser.uid, { bankId: id }, { existingIds: existingIdsSnap });
+          } catch (err) {
+            vaultItems.splice(Math.min(prevIdx, vaultItems.length), 0, prevItem);
+            renderVaultList();
+            showToast(err?.message || "Could not remove from Vault.", "error");
+          }
+        },
+      });
       return;
     }
 
@@ -788,11 +813,33 @@
     if (noteBtn && currentUser) {
       const id = noteBtn.dataset.vaultSaveNote;
       const input = vaultListEl.querySelector(`[data-vault-note="${id}"]`);
-      const note = String(input?.value || "").trim().slice(0, 1500);
-      await setDoc(doc(db, "users", currentUser.uid, "vault", id), { note }, { merge: true });
       const found = vaultItems.find((x) => x.id === id);
-      if (found) found.note = note;
-      showToast("Vault note saved.", "success");
+      const prevNote = String(found?.note || "");
+      const note = String(input?.value || "").trim().slice(0, 1500);
+      await runOptimisticUpdate({
+        apply: () => {
+          if (found) found.note = note;
+          return prevNote;
+        },
+        commit: () => setDoc(doc(db, "users", currentUser.uid, "vault", id), { note }, { merge: true }),
+        rollback: (savedPrev) => {
+          if (found) found.note = savedPrev;
+          if (input) input.value = savedPrev;
+        },
+        errorLabel: "save Vault note",
+        successMessage: note ? "Vault note saved." : "",
+      });
+      if (!note && prevNote) {
+        showUndoToast({
+          message: UX_STRINGS.p2.undo.deleteNoteMsg,
+          durationMs: 5000,
+          onUndo: async () => {
+            if (found) found.note = prevNote;
+            if (input) input.value = prevNote;
+            await setDoc(doc(db, "users", currentUser.uid, "vault", id), { note: prevNote }, { merge: true });
+          },
+        });
+      }
     }
   });
 
@@ -814,7 +861,7 @@
         const opts = Array.isArray(q.options) ? q.options : [];
         const optsHtml = opts.length > 0
           ? `<div class="grid sm:grid-cols-2 gap-xs mt-sm">
-              ${opts.map((o, oi) => `<button type="button" data-vp-opt="${idx}" data-letter="${letters[oi] || oi + 1}" class="opt-row flex items-start gap-2 text-left text-xs border border-gridline bg-paper px-3 py-2 hover:border-ink cursor-pointer"><span class="opt-mark">${letters[oi] || oi + 1}</span><span>${formatMathText(o)}</span></button>`).join("")}
+              ${opts.map((o, oi) => `<button type="button" data-vp-opt="${idx}" data-letter="${letters[oi] || oi + 1}" class="opt-row flex items-start gap-2 text-left text-xs border border-control-aa bg-paper px-3 py-2 hover:border-ink cursor-pointer"><span class="opt-mark">${letters[oi] || oi + 1}</span><span>${formatMathText(o)}</span></button>`).join("")}
             </div>`
           : `<input type="text" placeholder="Enter value" class="mt-sm w-32 border-2 border-ink bg-paper px-2.5 py-1 font-mono text-xs" />`;
 
@@ -955,7 +1002,7 @@
     }
 
     try {
-      const res = await apiPost("/api/chapter-summary", { exam, subject, chapter, sheet: true });
+      const res = await apiPost("/api/chapter-summary", { exam, subject, chapter, sheet: true }, { idempotencyKey: createIdempotencyKey("csum") });
       const sheet = res?.sheet || {};
       const concepts = Array.isArray(sheet.coreConcepts) && sheet.coreConcepts.length > 0 ? sheet.coreConcepts : res?.bullets || [];
       const formulas = Array.isArray(sheet.keyFormulas) ? sheet.keyFormulas : [];
@@ -1049,11 +1096,43 @@
 
   async function renderMistakesList() {
     const filtered = getFilteredMistakes();
-    notebookEmptyState.classList.toggle("hidden", filtered.length > 0);
-    if (filtered.length === 0) {
+    if (allMistakes.length === 0) {
+      notebookEmptyState.classList.remove("hidden");
       mistakesList.innerHTML = "";
+      renderEmptyState(notebookEmptyState, {
+        title: "Your Mistake Notebook is clean",
+        body: "Complete a practice test first — every wrong question you score lands here for spaced revision.",
+        actionLabel: "Practise a New Paper",
+        actionHref: "practice.html",
+        withMascot: true,
+        mascotState: "happy",
+      });
       return;
     }
+    if (filtered.length === 0) {
+      notebookEmptyState.classList.remove("hidden");
+      mistakesList.innerHTML = "";
+      const activeFilters = [];
+      if (filterExam.value !== "all") activeFilters.push(`Exam: ${filterExam.value.toUpperCase()}`);
+      if (filterSubject.value !== "all") activeFilters.push(`Subject: ${filterSubject.value}`);
+      if (filterTag.value !== "all") activeFilters.push(`Tag: ${filterTag.value}`);
+      if (filterStatus.value !== "all") activeFilters.push(`Status: ${filterStatus.value}`);
+      renderNoResultsState(notebookEmptyState, {
+        filters: activeFilters,
+        title: "No matching mistakes",
+        clearLabel: "Clear filters",
+        onClear: () => {
+          filterExam.value = "all";
+          filterSubject.value = "all";
+          filterTag.value = "all";
+          filterStatus.value = "all";
+          renderMistakesList();
+          notebookExportUI.refresh();
+        },
+      });
+      return;
+    }
+    notebookEmptyState.classList.add("hidden");
 
     const now = Date.now();
     const letters = ["A", "B", "C", "D"];
@@ -1100,7 +1179,7 @@
             const selected = t.key === tagKey;
             return `<button type="button" data-action="tag" data-id="${escapeHtml(m.id)}" data-tag="${t.key}"
               class="px-2 py-1 border font-label text-[10px] uppercase inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                selected ? `${t.badgeClass} border-ink font-bold` : "border-gridline bg-paper text-pencil hover:border-ink"
+                selected ? `${t.badgeClass} border-ink font-bold` : "border-control-aa bg-paper text-pencil hover:border-ink"
               }">
               <span class="material-symbols-outlined text-[13px]" aria-hidden="true">${t.icon}</span>
               <span>${t.shortLabel}</span>
@@ -1175,7 +1254,7 @@
                   ${m.resolved ? "Reopen Card" : "Mark Resolved"}
                 </button>
                 <button type="button" data-action="delete" data-id="${escapeHtml(m.id)}"
-                  class="font-label text-xs text-examred hover:underline uppercase cursor-pointer">Delete</button>
+                  class="hit-target-24 font-label text-xs text-examred hover:underline uppercase cursor-pointer">Delete</button>
               </div>
             </div>
           </article>
@@ -1198,24 +1277,97 @@
     try {
       if (action === "tag") {
         const nextTag = btn.dataset.tag;
-        await saveCardPatch(id, { tag: nextTag, tagSource: "user" });
-        await renderMistakesList();
-        showToast(`Tagged as ${MISTAKE_TAGS[nextTag]?.shortLabel || nextTag}.`, "success", 2200);
+        const prevState = { tag: card.tag, tagSource: card.tagSource };
+        await runOptimisticUpdate({
+          apply: () => {
+            card.tag = nextTag;
+            card.tagSource = "user";
+            renderMistakesList();
+            return prevState;
+          },
+          commit: () => saveCardPatch(id, { tag: nextTag, tagSource: "user" }),
+          rollback: (prev) => {
+            card.tag = prev.tag;
+            card.tagSource = prev.tagSource;
+            renderMistakesList();
+          },
+          errorLabel: "update mistake tag",
+          successMessage: `Tagged as ${MISTAKE_TAGS[nextTag]?.shortLabel || nextTag}.`,
+        });
       } else if (action === "save-note") {
         const input = mistakesList.querySelector(`[data-note-input="${CSS.escape(id)}"]`);
+        const prevNote = String(card.note || "");
         const noteText = input ? input.value.trim() : "";
-        await saveCardPatch(id, { note: noteText });
-        showToast("Recall note saved.", "success", 2200);
+        const outcome = await runOptimisticUpdate({
+          apply: () => {
+            card.note = noteText;
+            return prevNote;
+          },
+          commit: () => saveCardPatch(id, { note: noteText }),
+          rollback: (savedPrev) => {
+            card.note = savedPrev;
+            if (input) input.value = savedPrev;
+          },
+          errorLabel: "save recall note",
+          successMessage: noteText ? "Recall note saved." : "",
+        });
+        if (outcome.ok && !noteText && prevNote) {
+          showUndoToast({
+            message: UX_STRINGS.p2.undo.deleteNoteMsg,
+            durationMs: 5000,
+            onUndo: async () => {
+              card.note = prevNote;
+              if (input) input.value = prevNote;
+              await saveCardPatch(id, { note: prevNote });
+            },
+          });
+        }
       } else if (action === "toggle-resolve") {
         const nextResolved = !card.resolved;
+        const prevSnap = { resolved: Boolean(card.resolved), box: card.box, nextReviewAt: card.nextReviewAt };
         const patch = nextResolved
           ? { resolved: true }
           : { resolved: false, box: 0, nextReviewAt: Date.now() };
-        await saveCardPatch(id, patch);
-        await renderMistakesList();
-        showToast(nextResolved ? "Marked as resolved." : "Reopened into revision queue.", "info", 2200);
+        const outcome = await runOptimisticUpdate({
+          apply: () => {
+            Object.assign(card, patch);
+            updateSummaryStats();
+            renderMistakesList();
+            return prevSnap;
+          },
+          commit: () => saveCardPatch(id, patch),
+          rollback: (prev) => {
+            Object.assign(card, prev);
+            updateSummaryStats();
+            renderMistakesList();
+          },
+          errorLabel: nextResolved ? "resolve mistake" : "reopen mistake",
+        });
+        if (outcome.ok) {
+          if (nextResolved) {
+            showUndoToast({
+              message: UX_STRINGS.p2.optimistic.resolvedDone,
+              durationMs: 6000,
+              onUndo: async () => {
+                Object.assign(card, prevSnap);
+                updateSummaryStats();
+                renderMistakesList();
+                await saveCardPatch(id, prevSnap);
+              },
+            });
+          } else {
+            showToast(UX_STRINGS.p2.optimistic.reopenedDone, "info", 2200);
+          }
+        }
       } else if (action === "delete") {
-        if (!confirm("Remove this card from your Mistake Notebook?")) return;
+        const okDel = await confirmDangerDialog({
+          title: "Remove Mistake Card?",
+          body: "This removes the card from your Mistake Notebook.",
+          confirmLabel: "Remove card",
+          cancelLabel: UX_STRINGS.common.cancel,
+          returnFocusTo: btn,
+        });
+        if (!okDel) return;
         await deleteDoc(doc(db, "users", currentUser.uid, "mistakes", id));
         allMistakes = allMistakes.filter((m) => m.id !== id);
         updateSummaryStats();
@@ -1259,7 +1411,7 @@
         explanation: m.explanation || "",
       }));
 
-      const res = await apiPost("/api/classify-mistakes", { items: payloadItems });
+      const res = await apiPost("/api/classify-mistakes", { items: payloadItems }, { idempotencyKey: createIdempotencyKey("mcls") });
       const results = Array.isArray(res?.results) ? res.results : [];
       for (const r of results) {
         const local = allMistakes.find((m) => m.id === r.id);
@@ -1357,7 +1509,7 @@
         .map((opt, idx) => {
           const l = letters[idx] || String(idx + 1);
           return `<button type="button" data-rev-opt="${l}"
-            class="rev-opt-btn border-2 border-gridline bg-paper hover:border-ink px-md py-sm text-left text-sm flex items-start gap-sm cursor-pointer transition-colors">
+            class="rev-opt-btn border-2 border-control-aa bg-paper hover:border-ink px-md py-sm text-left text-sm flex items-start gap-sm cursor-pointer transition-colors">
             <span class="font-label font-bold text-ink shrink-0">${l}</span>
             <span class="min-w-0 break-words">${formatMathText(opt)}</span>
           </button>`;
@@ -1396,10 +1548,10 @@
       btn.disabled = true;
       btn.classList.remove("hover:border-ink", "bg-paper");
       if (correctTokens.includes(opt)) {
-        btn.classList.remove("border-gridline");
+        btn.classList.remove("border-control-aa", "border-gridline");
         btn.classList.add("border-emerald", "bg-emerald-tint");
       } else if (revSelectedGuess === opt) {
-        btn.classList.remove("border-gridline");
+        btn.classList.remove("border-control-aa", "border-gridline");
         btn.classList.add("border-examred", "bg-white");
       } else {
         btn.classList.add("bg-paper", "opacity-75");
@@ -1457,7 +1609,7 @@
 
     let summary = null;
     try {
-      summary = await apiPost("/api/submit-revision", { reviews: revResults, tz: detectBrowserTimeZone() });
+      summary = await apiPost("/api/submit-revision", { reviews: revResults, tz: detectBrowserTimeZone() }, { idempotencyKey: createIdempotencyKey("srev") });
       if (Array.isArray(summary?.updatedCards)) {
         for (const u of summary.updatedCards) {
           const item = allMistakes.find((m) => m.id === u.id);
@@ -1637,6 +1789,7 @@
 
   async function loadMistakes(uid) {
     loadingBox.classList.remove("hidden");
+    renderLoadingSkeleton(loadingBox, { label: "Loading your mistakes notebook...", rows: 3, variant: "list" });
     notebookPanel.classList.add("hidden");
     revisionPanel.classList.add("hidden");
 
@@ -1691,10 +1844,21 @@
       allMistakes = [];
       userHistoryData = { testHistory: [], topicAnalytics: {} };
       recentAttempts = [];
-      showToast("Could not load Mistake Notebook right now.", "error");
+      loadingBox.classList.add("hidden");
+      loadingBox.removeAttribute("aria-busy");
+      notebookPanel.classList.remove("hidden");
+      notebookEmptyState.classList.remove("hidden");
+      mistakesList.innerHTML = "";
+      renderErrorState(notebookEmptyState, {
+        title: "Could not load your Mistake Notebook",
+        body: err?.message || "Please check your connection and try again.",
+        onRetry: () => currentUser && loadMistakes(currentUser.uid),
+      });
+      return;
     }
 
     loadingBox.classList.add("hidden");
+    loadingBox.removeAttribute("aria-busy");
     updateSummaryStats();
     populateSubjectFilter();
     await notebookExportUI.syncRecentExports();

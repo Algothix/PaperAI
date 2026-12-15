@@ -13,12 +13,12 @@ const LEVEL_META = {
   [COVERAGE_LEVELS.NOT_STARTED]: {
     label: "Not started",
     shortSymbol: "·",
-    tileCls: "border-gridline bg-paper text-pencil",
+    tileCls: "border-control-aa bg-paper text-pencil",
   },
   [COVERAGE_LEVELS.EXPLORED]: {
     label: "Explored",
     shortSymbol: "1",
-    tileCls: "border-amber-500 bg-amber-500/15 text-ink",
+    tileCls: "border-ink bg-white text-ink",
   },
   [COVERAGE_LEVELS.PRACTISING]: {
     label: "Practising",

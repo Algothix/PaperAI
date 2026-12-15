@@ -17,6 +17,7 @@ import {
 } from "../../js/config.js";
 import { stripSecretsFromValue } from "../_lib/exam-engine.js";
 import { extractByokHeaders, enforceHourlySessionCap } from "../_lib/byok.js";
+import { runWithIdempotency } from "../_lib/idempotency.js";
 
 const INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
 
@@ -295,7 +296,7 @@ async function queryUserMistakesForDaily(db, uid, { exam, selectedSubjects = [],
 }
 
 export async function runSessionStart(
-  { db, uid, email = "", body = {}, req = null, now = Date.now() },
+  { db, uid, email = "", body = {}, headers = null, req = null, now = Date.now() },
   {
     readSeenIdsFn = readSeenIds,
     appendSeenIdsFn = appendSeenIds,
@@ -378,10 +379,32 @@ export async function runSessionStart(
     .filter(Boolean);
   const subjectTotals = computeSubjectTotals(config);
 
-  if (keyMode === "byok") {
-    try {
-      const hourly = await enforceHourlyCapFn(db, uid, { cap: HOURLY_BYOK_SESSION_CAP, nowMs: now });
-      if (!hourly.allowed) {
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "session-start",
+    headers: headers || req?.headers || {},
+    body,
+    payloadForHash: { config, keyMode, sessionModel },
+    nowMs: now,
+    onReplayFn: async ({ body: cachedBody }) => {
+      const sid = String(cachedBody?.sessionId || "").trim();
+      if (!sid) return cachedBody;
+      const snap = await db.collection("sessions").doc(sid).get().catch(() => null);
+      if (!snap || !snap.exists) return cachedBody;
+      const doc = snap.data() || {};
+      const qs = Array.isArray(doc.bankQuestions) ? doc.bankQuestions : [];
+      return {
+        ...cachedBody,
+        bankQuestions: doc.blindMode ? stripSecretsFromValue(qs) : qs,
+      };
+    },
+    executeFn: async () => {
+      if (keyMode === "byok") {
+        try {
+          const hourly = await enforceHourlyCapFn(db, uid, { cap: HOURLY_BYOK_SESSION_CAP, nowMs: now });
+          if (!hourly.allowed) {
         return {
           status: 429,
           body: {
@@ -545,6 +568,8 @@ export async function runSessionStart(
       plan,
     },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -552,6 +577,6 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { uid, email, db, body, corsHeaders } = auth;
-  const out = await runSessionStart({ db, uid, email, body: body || {}, req });
+  const out = await runSessionStart({ db, uid, email, body: body || {}, headers: req.headers || {}, req });
   return sendJson(res, out.status, out.body, corsHeaders);
 }

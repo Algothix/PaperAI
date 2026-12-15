@@ -67,8 +67,8 @@ body.dark .teacher-status-suspended {
   }
 }
 
-/* Prevent fixed mobile bottom tab bar from overlapping footer links on teacher pages */
-@media (max-width: 767px) {
+/* Prevent fixed bottom tab bar (<1024px) from overlapping footer links on teacher pages */
+@media (max-width: 1023px) {
   body.has-desktop-sidebar {
     padding-bottom: 5.5rem !important;
   }

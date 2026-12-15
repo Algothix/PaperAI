@@ -37,8 +37,8 @@ export function renderTeacherShell({
           </div>
 
           <div class="flex items-center gap-1.5 sm:gap-sm shrink-0">
-            <a href="/index.html" class="hidden sm:inline font-label text-label-md text-pencil hover:text-ink hover:underline uppercase">Student App</a>
-            <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2 py-1 font-label text-[10px] sm:text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer whitespace-nowrap shrink-0">
+            <a href="/index.html" class="hit-target-24 hidden sm:inline font-label text-label-md text-pencil hover:text-ink hover:underline uppercase">Student App</a>
+            <button id="themeToggleBtn" type="button" class="hit-target-24 border border-ink bg-white px-2 py-1 font-label text-[10px] sm:text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer whitespace-nowrap shrink-0">
               🌙 DARK
             </button>
             <div id="authNavContainer" class="flex items-center gap-1.5 sm:gap-2">
@@ -48,12 +48,19 @@ export function renderTeacherShell({
               <div id="userProfileNav" class="hidden items-center gap-1.5 sm:gap-2 border-2 border-ink px-1.5 sm:px-2 py-1 bg-white">
                 <img id="userAvatar" src="" alt="Teacher profile" class="w-6 h-6 rounded-full border border-ink object-cover" referrerpolicy="no-referrer" />
                 <span id="userNameNav" class="font-display font-bold text-xs text-ink hidden sm:inline max-w-[110px] truncate">--</span>
-                <button id="logoutBtn" type="button" class="text-examred font-label hover:underline text-[10px] uppercase cursor-pointer">LOGOUT</button>
+                <button id="logoutBtn" type="button" class="hit-target-24 text-examred font-label hover:underline text-[10px] uppercase cursor-pointer">LOGOUT</button>
               </div>
             </div>
           </div>
         </div>
+        <div id="teacherOfflineBanner" role="status" aria-live="polite" class="hidden bg-examred text-paper font-label text-xs uppercase text-center px-lg py-xs border-t border-ink">
+          You are offline &mdash; draft edits stay on this device; reconnect to sync to the server.
+        </div>
       </header>`;
+  }
+
+  if (typeof window !== "undefined") {
+    import("/js/ui-states.js").then((m) => m.initVersionAndStatusMonitor?.()).catch(() => {});
   }
 
   if (navHost) {
@@ -81,12 +88,12 @@ export function renderTeacherShell({
           ${sidebarLinks}
         </nav>
         <div class="border-t border-gridline pt-sm space-y-1 font-label text-[10px] text-pencil">
-          <a href="/teacher/apply.html" ${isApplyActive ? 'aria-current="page"' : ""} class="block hover:text-ink hover:underline uppercase ${isApplyActive ? "text-ink font-bold underline" : ""}">Educator Setup</a>
-          <a href="/index.html" class="block hover:text-ink hover:underline uppercase">Student App &rarr;</a>
+          <a href="/teacher/apply.html" ${isApplyActive ? 'aria-current="page"' : ""} class="hit-target-24 block hover:text-ink hover:underline uppercase ${isApplyActive ? "text-ink font-bold underline" : ""}">Educator Setup</a>
+          <a href="/index.html" class="hit-target-24 block hover:text-ink hover:underline uppercase">Student App &rarr;</a>
         </div>
       </aside>
 
-      <nav id="teacherBottomNav" aria-label="Teacher mobile navigation" class="${showSidebar ? "" : "hidden "}md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
+      <nav id="teacherBottomNav" aria-label="Teacher mobile navigation" class="${showSidebar ? "" : "hidden "}lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
         <div class="max-w-md mx-auto grid grid-cols-5">
           ${TEACHER_NAV_ITEMS.map((item, idx) => {
             const isActive = item.id === activeTab;
@@ -112,16 +119,29 @@ export function renderTeacherShell({
             <div>Strict zero-trust test hosting for JEE, NEET &amp; MHT-CET educators.</div>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-4 uppercase">
-            <a href="/about.html" class="hover:text-ink hover:underline">About</a>
+            <a href="/about.html" class="hit-target-24 hover:text-ink hover:underline">About</a>
             <span>&middot;</span>
-            <a href="/feedback.html" class="hover:text-ink hover:underline">Feedback</a>
+            <a href="/feedback.html" class="hit-target-24 hover:text-ink hover:underline">Feedback</a>
             <span>&middot;</span>
-            <a href="/privacy.html" class="hover:text-ink hover:underline">Privacy</a>
+            <a href="/privacy.html" class="hit-target-24 hover:text-ink hover:underline">Privacy</a>
             <span>&middot;</span>
-            <a href="/terms.html" class="hover:text-ink hover:underline">Terms</a>
+            <a href="/terms.html" class="hit-target-24 hover:text-ink hover:underline">Terms</a>
           </div>
         </div>
       </footer>`;
+  }
+
+  const syncTeacherOnline = () => {
+    const b = document.getElementById("teacherOfflineBanner");
+    if (b && typeof navigator !== "undefined") {
+      b.classList.toggle("hidden", navigator.onLine !== false);
+    }
+  };
+  syncTeacherOnline();
+  if (typeof window !== "undefined" && !window.__teacherOfflineListenerBound) {
+    window.__teacherOfflineListenerBound = true;
+    window.addEventListener("offline", syncTeacherOnline);
+    window.addEventListener("online", syncTeacherOnline);
   }
 
   initTheme(document.getElementById("themeToggleBtn"));

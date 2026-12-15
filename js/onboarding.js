@@ -3,6 +3,7 @@
  * Uses Paper AI tokens, square 2px ink borders, keyboard navigation, and /api/save-preferences.
  */
 import { apiPost, isStaticPreviewHost } from "./api.js";
+import { openAccessibleModal, bindBeforeUnloadGuard, createIdempotencyKey } from "./ui-states.js";
 import { auth, db, doc, setDoc } from "./firebase-init.js";
 import { renderMascot } from "./mascot.js";
 import { detectBrowserTimeZone } from "./gamification-config.js";
@@ -140,22 +141,26 @@ export function openStudyGoalsModal({
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
 
-  const closeOverlay = () => {
+  const unbindUnload = bindBeforeUnloadGuard(() => {
+    if (saving) return false;
+    return JSON.stringify(draft) !== JSON.stringify(initialState);
+  });
+
+  let closeOverlay = () => {
+    unbindUnload();
     overlay.remove();
   };
-
-  if (!isMandatory) {
-    const onEsc = (e) => {
-      if (e.key === "Escape") {
-        document.removeEventListener("keydown", onEsc);
-        closeOverlay();
-      }
-    };
-    document.addEventListener("keydown", onEsc);
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay && !saving) closeOverlay();
-    });
-  }
+  const modalCloser = openAccessibleModal(overlay, {
+    role: "dialog",
+    ariaLabelledBy: "obTitle",
+    closeOnEscape: !isMandatory,
+    closeOnBackdrop: !isMandatory,
+    onClose: () => {
+      unbindUnload();
+      overlay.remove();
+    },
+  });
+  closeOverlay = () => modalCloser();
 
   function render() {
     dialog.replaceChildren();
@@ -334,7 +339,7 @@ export function openStudyGoalsModal({
       const notSureBtn = document.createElement("button");
       notSureBtn.type = "button";
       notSureBtn.className = `w-full text-left px-md py-sm border-2 ${
-        draft.notSure ? "border-ink bg-ink text-paper" : "border-gridline bg-white text-graphite hover:border-ink"
+        draft.notSure ? "border-ink bg-ink text-paper" : "border-control-aa bg-white text-graphite hover:border-ink"
       } flex items-center justify-between cursor-pointer`;
       const nsTxt = document.createElement("span");
       nsTxt.className = "font-label text-label-md uppercase";
@@ -459,7 +464,7 @@ export function openStudyGoalsModal({
 
     const errBox = document.createElement("div");
     errBox.id = "obErrorBox";
-    errBox.className = "hidden border-2 border-examred bg-red-50 p-sm font-mono text-xs text-examred";
+    errBox.className = "hidden border-2 border-examred bg-examred/5 p-sm font-mono text-xs text-examred";
     dialog.appendChild(errBox);
 
     // Footer buttons

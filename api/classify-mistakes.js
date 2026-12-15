@@ -3,6 +3,7 @@ import { callGemini, GeminiError } from "./_lib/gemini.js";
 import { consumeUserDailyFeatureQuota, consumeGlobalGeminiBudget } from "./_lib/quotas.js";
 import { extractByokHeaders } from "./_lib/byok.js";
 import { DEFAULT_GEMINI_MODEL } from "../js/config.js";
+import { runWithIdempotency } from "./_lib/idempotency.js";
 
 const VALID_TAGS = new Set(["concept", "calculation", "silly"]);
 const MAX_ITEMS_PER_CALL = 15;
@@ -59,6 +60,8 @@ export async function classifyItemsWithDeps({
   uid,
   items,
   sessionId = "",
+  idempotencyKey = "",
+  headers = null,
   req = null,
   geminiFn = callGemini,
   nowMs = Date.now(),
@@ -70,6 +73,8 @@ export async function classifyItemsWithDeps({
   if (sanitized.length === 0) {
     return { status: 400, body: { error: "Provide 1 to 15 valid mistake items with id." } };
   }
+
+  const runCore = async () => {
 
   const byok = extractByokHeaders(req);
   let keyMode = byok.hasKeyHeader ? "byok" : "shared";
@@ -165,6 +170,26 @@ export async function classifyItemsWithDeps({
       results: updates,
     },
   };
+  };
+
+  if (!db || !uid) {
+    return runCore();
+  }
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "classify-mistakes",
+    headers: headers || req?.headers || {},
+    body: { idempotencyKey },
+    payloadForHash: {
+      sessionId: String(sessionId || "").trim(),
+      itemIds: sanitized.map((s) => String(s.id)),
+    },
+    nowMs,
+    executeFn: runCore,
+  });
 }
 
 export default async function handler(req, res) {
@@ -178,6 +203,8 @@ export default async function handler(req, res) {
       uid,
       items: body?.items,
       sessionId: body?.sessionId || "",
+      idempotencyKey: body?.idempotencyKey || "",
+      headers: req.headers || {},
       req,
     });
     return sendJson(res, out.status, out.body, corsHeaders);

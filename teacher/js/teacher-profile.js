@@ -7,7 +7,9 @@ import {
   TEACHER_RESULT_RETENTION_DAYS,
 } from "./teacher-config.js";
 import { renderTeacherShell, bindTeacherAuthHeader } from "./teacher-shell.js";
-import { showToast } from "/js/ui.js";
+import { showToast, escapeHtml } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import { openAccessibleModal, createIdempotencyKey, setButtonBusy } from "/js/ui-states.js";
 import { teacherApiGet, teacherApiPost } from "./teacher-api.js";
 import { formatShortDateTime, renderTeacherAccessDenied } from "./teacher-ui-helpers.js";
 
@@ -69,18 +71,60 @@ document.getElementById("tProfPurgeBtn")?.addEventListener("click", async () => 
   }
 });
 
-document.getElementById("tProfDeleteDataBtn")?.addEventListener("click", async () => {
-  const typed = window.prompt(
-    "This permanently deletes your Teacher Profile, created tests, drafts, invites, and student result summaries. Type DELETE to confirm:"
-  );
-  if (String(typed || "").trim().toUpperCase() !== "DELETE") return;
-  try {
-    await teacherApiPost("teacher-delete-account-data", { confirmText: "DELETE" });
-    showToast("Teacher Platform data deleted.", "info", 3000);
-    window.location.href = "/teacher/apply.html";
-  } catch (err) {
-    showToast(err?.message || "Could not delete teacher data.", "error");
-  }
+document.getElementById("tProfDeleteDataBtn")?.addEventListener("click", (ev) => {
+  const triggerBtn = ev.currentTarget;
+  let modal = document.getElementById("tProfDeleteConfirmModal");
+  if (modal) modal.remove();
+  modal = document.createElement("div");
+  modal.id = "tProfDeleteConfirmModal";
+  modal.className = "fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto";
+  modal.innerHTML = `
+    <div class="bg-paper border-2 border-examred max-w-md w-full p-6 paper-card-shadow space-y-4">
+      <h3 id="tProfDelHeading" class="font-display text-headline-md text-ink">Delete all Teacher Platform data?</h3>
+      <p class="font-body text-sm text-graphite leading-relaxed">
+        This permanently deletes your Teacher Profile, created tests, drafts, invites, and student result summaries. Type <strong class="font-mono text-ink">DELETE</strong> to confirm.
+      </p>
+      <label class="block space-y-1">
+        <span class="font-label text-[10px] text-pencil uppercase font-semibold">Type DELETE to confirm</span>
+        <input id="tProfDelInput" type="text" autocomplete="off" class="w-full border-2 border-ink bg-white px-3 py-2 font-mono text-xs text-ink" />
+      </label>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" id="tProfDelCancelBtn" class="paper-btn-secondary py-2 px-4 text-xs">${escapeHtml(UX_STRINGS.common.cancel)}</button>
+        <button type="button" id="tProfDelExecBtn" disabled class="border-2 border-examred bg-examred text-white font-display font-bold text-xs uppercase px-4 py-2 opacity-50 cursor-not-allowed">Delete Teacher Data</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  const closeDelModal = openAccessibleModal(modal, {
+    role: "alertdialog",
+    ariaLabelledBy: "tProfDelHeading",
+    initialFocusSelector: "#tProfDelCancelBtn",
+    returnFocusTo: triggerBtn,
+    onClose: () => modal.remove(),
+  });
+  const delInput = modal.querySelector("#tProfDelInput");
+  const delExecBtn = modal.querySelector("#tProfDelExecBtn");
+  modal.querySelector("#tProfDelCancelBtn")?.addEventListener("click", closeDelModal);
+  delInput?.addEventListener("input", () => {
+    const match = delInput.value.trim().toUpperCase() === "DELETE";
+    delExecBtn.disabled = !match;
+    delExecBtn.classList.toggle("opacity-50", !match);
+    delExecBtn.classList.toggle("cursor-not-allowed", !match);
+    delExecBtn.classList.toggle("cursor-pointer", match);
+  });
+  delExecBtn?.addEventListener("click", async () => {
+    if (delInput.value.trim().toUpperCase() !== "DELETE") return;
+    const restoreDel = setButtonBusy(delExecBtn, true, "Deleting...");
+    try {
+      await teacherApiPost("teacher-delete-account-data", { confirmText: "DELETE" }, { idempotencyKey: createIdempotencyKey("tpdel") });
+      closeDelModal();
+      showToast("Teacher Platform data deleted.", "info", 3000);
+      window.location.href = "/teacher/apply.html";
+    } catch (err) {
+      restoreDel();
+      showToast(err?.message || "Could not delete teacher data.", "error");
+    }
+  });
 });
 
 function renderProfile(data) {

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scheduled Maintenance — Paper AI</title>
+  <meta name="description" content="Planned maintenance window notice for Paper AI with UTC and IST return times and external status page link." />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,500,0,0&icon_names=arrow_back,emoji_events,engineering,open_in_new,refresh,schedule" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink no-print">
+    <div class="max-w-3xl mx-auto px-lg py-md flex items-center justify-between gap-sm">
+      <a href="index.html" class="flex items-center gap-sm shrink-0">
+        <div class="w-8 h-8 bg-white border-2 border-ink logo-tilt flex items-center justify-center paper-stamp-shadow">
+          <span class="font-display text-title-md font-bold text-ink">P</span>
+        </div>
+        <span class="font-headline text-headline-md font-bold tracking-tight text-ink">Paper</span>
+      </a>
+      <button id="themeToggleBtn" type="button" class="hit-target-24 border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
+        🌙 DARK
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center px-lg py-2xl">
+    <section class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow max-w-xl w-full space-y-lg text-center">
+      <div id="maintenanceMascot" class="flex justify-center"></div>
+
+      <div class="space-y-xs">
+        <span class="font-label text-[10px] text-jeeblue uppercase font-bold tracking-widest inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">engineering</span>
+          <span>PLANNED MAINTENANCE</span>
+        </span>
+        <h1 class="font-display text-headline-lg text-ink">Paper AI is taking a brief pit stop</h1>
+        <p id="maintenanceDesc" class="font-body text-sm text-graphite leading-relaxed">
+          We are updating Paper AI servers safely. Any mock test already in progress continues until submission — only starting new tests waits briefly.
+        </p>
+      </div>
+
+      <div class="border-2 border-ink bg-paper p-md text-left space-y-2">
+        <div class="flex items-center gap-1.5 font-label text-[10px] text-pencil uppercase tracking-widest">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+          <span>ESTIMATED RETURN TIME</span>
+        </div>
+        <dl class="space-y-1 font-mono text-xs text-ink">
+          <div class="flex flex-wrap justify-between gap-2 border-b border-gridline pb-1">
+            <dt class="text-pencil">India Standard Time (IST):</dt>
+            <dd id="returnTimeIst" class="font-bold">Checking status...</dd>
+          </div>
+          <div class="flex flex-wrap justify-between gap-2 pt-1">
+            <dt class="text-pencil">UTC:</dt>
+            <dd id="returnTimeUtc" class="font-bold">Checking status...</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-sm pt-xs">
+        <button id="checkStatusRetryBtn" type="button" class="paper-btn-primary text-xs min-h-[44px]">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+          <span>Check if back online</span>
+        </button>
+        <a id="externalStatusLink" href="https://www.githubstatus.com/" target="_blank" rel="noopener noreferrer" class="paper-btn-secondary text-xs min-h-[44px]">
+          <span>External Status Page</span>
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">open_in_new</span>
+        </a>
+        <a href="index.html" class="paper-btn-secondary text-xs min-h-[44px]">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_back</span>
+          <span>Back to Home</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initTheme } from "./js/ui.js";
+    import { renderMascot } from "./js/mascot.js";
+
+    initTheme(document.getElementById("themeToggleBtn"));
+    const mascotEl = document.getElementById("maintenanceMascot");
+    if (mascotEl) renderMascot(mascotEl, "writing", { width: 96, height: 76 });
+
+    const istEl = document.getElementById("returnTimeIst");
+    const utcEl = document.getElementById("returnTimeUtc");
+    const descEl = document.getElementById("maintenanceDesc");
+    const extEl = document.getElementById("externalStatusLink");
+
+    function renderTimes(isoStr) {
+      const d = isoStr ? new Date(isoStr) : null;
+      if (d && !Number.isNaN(d.getTime())) {
+        istEl.textContent =
+          d.toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          }) + " IST";
+        utcEl.textContent =
+          d.toLocaleString("en-GB", {
+            timeZone: "UTC",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }) + " UTC";
+      } else {
+        istEl.textContent = "As soon as checks complete (IST)";
+        utcEl.textContent = "As soon as checks complete (UTC)";
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const paramUntil = params.get("until") || "";
+    renderTimes(paramUntil);
+
+    async function loadStaticStatus() {
+      try {
+        const res = await fetch(`./status.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.message && descEl) descEl.textContent = String(data.message);
+        if (data?.returnTimeIso || paramUntil) renderTimes(data?.returnTimeIso || paramUntil);
+        if (data?.statusPageUrl && extEl) extEl.href = String(data.statusPageUrl);
+        if (data && data.maintenance === false) {
+          istEl.textContent = "Services are currently operational";
+          utcEl.textContent = "No active maintenance window";
+        }
+      } catch {
+        // Offline / static fallback already shown cleanly
+      }
+    }
+
+    loadStaticStatus();
+    document.getElementById("checkStatusRetryBtn")?.addEventListener("click", () => {
+      window.location.href = "index.html";
+    });
+  </script>
+</body>
+</html>
