@@ -3,6 +3,7 @@ import { callGemini } from "./_lib/gemini.js";
 import { consumeUserDailyFeatureQuota, consumeGlobalGeminiBudget } from "./_lib/quotas.js";
 import { extractByokHeaders } from "./_lib/byok.js";
 import { DEFAULT_GEMINI_MODEL } from "../js/config.js";
+import { runWithIdempotency } from "./_lib/idempotency.js";
 
 const DAILY_SUMMARY_LIMIT = 5;
 
@@ -59,15 +60,24 @@ export async function getOrGenerateChapterSummaryWithDeps({
   subject,
   chapter,
   sheet = false,
+  idempotencyKey = "",
+  headers = null,
   req = null,
   nowMs = Date.now(),
   callGeminiFn = callGemini,
 } = {}) {
+  const SUMMARY_INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
   const safeExam = String(exam || "").toLowerCase().trim();
-  const safeSubj = String(subject || "").trim().slice(0, 50);
-  const safeChap = String(chapter || "").trim().slice(0, 120);
+  const safeSubj = String(subject || "").replace(/[\r\n\t<>"`{}[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+  const safeChap = String(chapter || "").replace(/[\r\n\t<>"`{}[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
 
-  if (!["jee", "neet", "mhtcet"].includes(safeExam) || !safeSubj || !safeChap) {
+  if (
+    !["jee", "neet", "mhtcet"].includes(safeExam) ||
+    !safeSubj ||
+    !safeChap ||
+    SUMMARY_INJECTION_RE.test(safeSubj) ||
+    SUMMARY_INJECTION_RE.test(safeChap)
+  ) {
     return { status: 400, body: { error: "Valid exam, subject, and chapter are required." } };
   }
 
@@ -98,6 +108,17 @@ export async function getOrGenerateChapterSummaryWithDeps({
 
   const byok = extractByokHeaders(req);
   const useByok = Boolean(byok.hasKeyHeader && byok.keyValid);
+
+  return runWithIdempotency({
+    db,
+    collectionName: "idempotencyKeys",
+    uid,
+    route: "chapter-summary",
+    headers: headers || req?.headers || {},
+    body: { idempotencyKey },
+    payloadForHash: { key, sheet: Boolean(sheet), useByok },
+    nowMs,
+    executeFn: async () => {
 
   // 2. Enforce 5 new shared summary generations per user per IST day; BYOK generates privately without caching
   if (!useByok) {
@@ -219,6 +240,8 @@ export async function getOrGenerateChapterSummaryWithDeps({
       body: { ok: true, key, bullets: [], ...(sheet ? { sheet: null } : {}), skippedReason: "generation_unavailable" },
     };
   }
+    },
+  });
 }
 
 export default async function handler(req, res) {
@@ -233,6 +256,8 @@ export default async function handler(req, res) {
     subject: body?.subject,
     chapter: body?.chapter,
     sheet: Boolean(body?.sheet),
+    idempotencyKey: body?.idempotencyKey || "",
+    headers: req.headers || {},
     req,
   });
   return sendJson(res, out.status, out.body, corsHeaders);

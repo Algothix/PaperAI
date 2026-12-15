@@ -63,7 +63,7 @@ export function resolveTeacherRouteSlug(req) {
 
 export default async function handler(req, res) {
   const slug = resolveTeacherRouteSlug(req);
-  const fn = TEACHER_ROUTES[slug];
+  const fn = Object.hasOwn(TEACHER_ROUTES, slug) ? TEACHER_ROUTES[slug] : null;
   if (!fn) {
     return sendJson(
       res,

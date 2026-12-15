@@ -32,9 +32,13 @@ export default async function handler(req, res) {
 
   const projectId = String(body?.projectId || DEFAULT_USER_PROJECT).replace(/[^a-zA-Z0-9_-]/g, "");
 
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
     const upstream = await fetch(`${NOTEBOOK_API_BASE}/${endpointPath}`, {
       method: "POST",
+      redirect: "error",
+      signal: ctrl.signal,
       headers: {
         Authorization: `Bearer ${notebookToken}`,
         "Content-Type": "application/json",
@@ -43,9 +47,11 @@ export default async function handler(req, res) {
       body: JSON.stringify(payload),
     });
 
-    const text = await upstream.text();
+    const text = (await upstream.text()).slice(0, 524288);
     return sendRaw(res, upstream.status, text || "{}", corsHeaders);
   } catch {
     return sendJson(res, 502, { error: "Upstream Gemini Notebook request failed." }, corsHeaders);
+  } finally {
+    clearTimeout(timer);
   }
 }

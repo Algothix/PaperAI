@@ -8,14 +8,15 @@ const VALID_DIFFS = new Set(["Easy", "Moderate", "Hard"]);
 
 export function csvEscapeCell(raw) {
   const s = String(raw ?? "");
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  const safe = /^[ \t]*[=+\-@\t\r]/.test(s) || /\n[ \t]*[=+\-@]/.test(s) ? `'${s.replace(/\r?\n/g, " ")}` : s;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
 function stripMarkup(raw) {
   return String(raw ?? "")
-    .replace(/\[SVG:\s*[\s\S]*?\]/gi, "")
-    .replace(/<[^>]*>/g, "")
+    .slice(0, 12000)
+    .replace(/\[SVG:\s*<svg[^]*?<\/svg>\]/gi, "")
+    .replace(/<[^<>]{0,256}>/g, "")
     .trim();
 }
 

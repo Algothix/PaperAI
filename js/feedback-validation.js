@@ -43,17 +43,19 @@ export const EXAM_LABELS = {
 };
 
 export function stripControlChars(str = "") {
-  return String(str ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  return String(str ?? "")
+    .normalize("NFKC")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "");
 }
 
 /**
- * Reject URLs, bare links, HTML tags, or script injection attributes inside user feedback text.
+ * Reject URLs, bare links, HTML tags, or script injection attributes inside user feedback text (ReDoS-safe).
  */
 export function containsLinkOrHtml(str = "") {
-  const s = String(str || "");
+  const s = String(str || "").slice(0, 4096);
   if (/https?:\/\/|www\.|mailto:|javascript:|data:/i.test(s)) return true;
   if (/\b[a-z0-9-]{2,}\.(?:com|in|org|net|io|co|edu|gov|app|dev|me|xyz|info)\b/i.test(s)) return true;
-  if (/<\s*\/?\s*[a-z!][^>]*>/i.test(s) || /<[a-z]/i.test(s)) return true;
+  if (/<[!/]?[a-z!][^<>]{0,256}>/i.test(s) || /<[a-z]/i.test(s)) return true;
   return false;
 }
 
@@ -244,8 +246,8 @@ export function calculateAverageRating(stats = {}) {
 
 function escapeCsvCell(val) {
   let s = String(val ?? "").replace(/\r?\n/g, " ");
-  // Defuse spreadsheet formula injection (=, +, -, @)
-  if (/^[=+\-@]/.test(s)) s = `'${s}`;
+  // Defuse spreadsheet formula injection including leading-whitespace bypasses
+  if (/^[ \t]*[=+\-@\t\r]/.test(s)) s = `'${s}`;
   if (/[",]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
   return s;
 }

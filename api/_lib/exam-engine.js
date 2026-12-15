@@ -409,25 +409,26 @@ export function computeCoverageLevel(attempted = 0, accuracyPct = 0) {
 export function computeUpdatedCoverageDoc(prevCoverage = {}, examKey, attemptQuestions = [], nowMs = Date.now()) {
   const exam = String(examKey || "jee").toLowerCase();
   const nextDoc = structuredClone(prevCoverage || {});
-  if (!nextDoc[exam] || typeof nextDoc[exam] !== "object") {
-    nextDoc[exam] = {};
+  const safeExam = exam === "__proto__" || exam === "constructor" || exam === "prototype" ? "jee" : exam;
+  if (!Object.hasOwn(nextDoc, safeExam) || !nextDoc[safeExam] || typeof nextDoc[safeExam] !== "object") {
+    nextDoc[safeExam] = {};
   }
 
   for (const aq of Array.isArray(attemptQuestions) ? attemptQuestions : []) {
     if (!aq || aq.result === "skipped") continue;
     const subj = normalizeSubjectName(aq.subject || "");
     const topic = String(aq.topic || "").trim();
-    if (!subj || !topic) continue;
+    if (!subj || !topic || subj === "__proto__" || subj === "constructor" || subj === "prototype" || topic === "__proto__" || topic === "constructor" || topic === "prototype") continue;
 
-    if (!nextDoc[exam][subj] || typeof nextDoc[exam][subj] !== "object") {
-      nextDoc[exam][subj] = {};
+    if (!Object.hasOwn(nextDoc[safeExam], subj) || !nextDoc[safeExam][subj] || typeof nextDoc[safeExam][subj] !== "object") {
+      nextDoc[safeExam][subj] = {};
     }
-    const prevEntry = nextDoc[exam][subj][topic] || { attempted: 0, correct: 0, level: 0 };
+    const prevEntry = (Object.hasOwn(nextDoc[safeExam][subj], topic) ? nextDoc[safeExam][subj][topic] : null) || { attempted: 0, correct: 0, level: 0 };
     const attempted = (Number(prevEntry.attempted) || 0) + 1;
     const correct = (Number(prevEntry.correct) || 0) + (aq.result === "correct" ? 1 : 0);
     const accuracyPct = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
 
-    nextDoc[exam][subj][topic] = {
+    nextDoc[safeExam][subj][topic] = {
       attempted,
       correct,
       accuracyPct,

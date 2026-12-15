@@ -49,19 +49,25 @@ export async function validateByokWithGoogle(req, { fetchFn = globalThis.fetch }
 
   let upstream;
   let text = "";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
     upstream = await fetchFn(MODELS_LIST_URL, {
       method: "GET",
+      redirect: "error",
+      signal: ctrl.signal,
       headers: {
         "x-goog-api-key": byok.userKey,
       },
     });
-    text = await upstream.text();
+    text = (await upstream.text()).slice(0, 524288);
   } catch {
     return {
       status: 502,
       body: { ok: false, code: "NETWORK_ERROR", error: "Could not reach Google AI Studio to validate your key." },
     };
+  } finally {
+    clearTimeout(timer);
   }
 
   let parsed = null;

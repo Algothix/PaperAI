@@ -47,7 +47,7 @@ export function resolveApiRouteSlug(req) {
 
 export default async function handler(req, res) {
   const slug = resolveApiRouteSlug(req);
-  const fn = ROUTES[slug];
+  const fn = Object.hasOwn(ROUTES, slug) ? ROUTES[slug] : null;
   if (!fn) {
     return sendJson(res, 404, { error: "API endpoint not found." }, { "Cache-Control": "no-store" });
   }

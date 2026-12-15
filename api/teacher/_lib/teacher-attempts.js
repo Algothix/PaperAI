@@ -36,13 +36,28 @@ import { scoreTeacherPaper } from "./teacher-scoring.js";
 
 const LETTER_OPTS = ["A", "B", "C", "D", "E"];
 
-export function emailResultDocId(email) {
+export function canonicalizeEmailForLock(email) {
   const norm = normalizeEmail(email);
-  return hmacSha256Hex("email", norm);
+  const atIdx = norm.indexOf("@");
+  if (atIdx <= 0) return norm;
+  const local = norm.slice(0, atIdx);
+  const domain = norm.slice(atIdx + 1);
+  if (domain === "gmail.com" || domain === "googlemail.com") {
+    const cleanLocal = local.split("+")[0].replace(/\./g, "");
+    return `${cleanLocal}@gmail.com`;
+  }
+  return norm;
+}
+
+export function emailResultDocId(email) {
+  const canon = canonicalizeEmailForLock(email);
+  return hmacSha256Hex("email", canon);
 }
 
 export function normalizeDuplicateNameKey(name) {
   return String(name || "")
+    .normalize("NFKC")
+    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ");
@@ -93,11 +108,20 @@ export async function verifyTurnstileIfEnabled(token, remoteIp = "") {
     form.set("response", cleanToken);
     if (remoteIp) form.set("remoteip", remoteIp);
 
-    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      body: form,
-    });
-    const data = await res.json();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    let data = null;
+    try {
+      const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        body: form,
+        redirect: "error",
+        signal: ctrl.signal,
+      });
+      data = await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
     if (data?.success) return { ok: true };
     return { ok: false, error: "Bot verification failed. Refresh and try again." };
   } catch {
@@ -453,7 +477,8 @@ export async function finalizeTeacherAttempt(
       const ke = keyList[idx];
       const pq = graded.perQuestion[idx];
       const cqId = ke.canonicalQId || `q_${idx}`;
-      const cur = qStats[cqId] || {
+      if (cqId === "__proto__" || cqId === "constructor" || cqId === "prototype") continue;
+      const cur = (Object.hasOwn(qStats, cqId) ? qStats[cqId] : null) || {
         qId: cqId,
         subject: ke.subject,
         topic: ke.topic,
@@ -478,7 +503,10 @@ export async function finalizeTeacherAttempt(
           const shownIdx = LETTER_OPTS.indexOf(shownLetter);
           const origIdx = Array.isArray(ke.optionOrder) && shownIdx >= 0 ? ke.optionOrder[shownIdx] : shownIdx;
           const canonicalLetter = LETTER_OPTS[origIdx] || shownLetter;
-          cur.optionCounts[canonicalLetter] = (cur.optionCounts[canonicalLetter] || 0) + 1;
+          if (canonicalLetter && !["__proto__", "constructor", "prototype"].includes(canonicalLetter)) {
+            const prevOpt = Object.hasOwn(cur.optionCounts, canonicalLetter) ? cur.optionCounts[canonicalLetter] : 0;
+            cur.optionCounts[canonicalLetter] = prevOpt + 1;
+          }
         }
       }
 

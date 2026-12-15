@@ -207,7 +207,8 @@ export function scoreTeacherPaper(examKey, questions = [], answers = {}, marking
     else if (out.result === "wrong") wrong += 1;
     else skipped += 1;
 
-    if (!subjectBreakdown[subj]) {
+    if (subj === "__proto__" || subj === "constructor" || subj === "prototype") return;
+    if (!Object.hasOwn(subjectBreakdown, subj)) {
       subjectBreakdown[subj] = {
         total: 0,
         attempted: 0,

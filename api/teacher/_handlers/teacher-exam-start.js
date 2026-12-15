@@ -22,6 +22,7 @@ import {
 } from "../_lib/teacher-rate-limit.js";
 import {
   cleanPlainText,
+  hasMixedScriptConfusable,
   hasRejectedMarkupOrUrl,
   isValidEmail,
   normalizeEmail,
@@ -286,7 +287,7 @@ export async function runTeacherExamStart({
 
   // 4. Student name & email validation (invite prefills name & optional email)
   const guestName = cleanPlainText(matchedInviteDoc?.data?.studentName || body.name || "", { maxLen: 80 });
-  if (guestName.length < 2 || hasRejectedMarkupOrUrl(guestName)) {
+  if (guestName.length < 2 || hasRejectedMarkupOrUrl(guestName) || hasMixedScriptConfusable(guestName)) {
     return { status: 400, body: { error: "Enter your full name (2–80 plain-text characters)." } };
   }
 

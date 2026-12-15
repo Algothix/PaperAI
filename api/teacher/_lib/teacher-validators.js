@@ -4,8 +4,8 @@
  */
 import { TEACHER_ALLOWED_EXAMS } from "./teacher-config.js";
 
-const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-const HTML_TAG_RE = /<[^>]*>/;
+const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+const HTML_TAG_RE = /<[^<>]{0,256}>/;
 const URL_RE = /(?:https?:\/\/|www\.)/i;
 const EMAIL_RE = /^[^\s@/\\]{1,64}@[^\s@/\\]{1,190}\.[A-Za-z]{2,24}$/;
 export const SAFE_DOC_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -15,8 +15,18 @@ export function isValidSafeDocId(id) {
   return Boolean(s && SAFE_DOC_ID_RE.test(s) && !s.includes(".."));
 }
 
+/**
+ * Detect mixed Latin + Cyrillic/Greek/Cherokee homograph impersonation attempts.
+ */
+export function hasMixedScriptConfusable(str) {
+  const s = String(str || "");
+  const hasLatin = /[A-Za-z]/.test(s);
+  const hasConfusableScript = /[\u0400-\u04FF\u0370-\u03FF\u13A0-\u13FF\uFF01-\uFF5E]/.test(s);
+  return hasLatin && hasConfusableScript;
+}
+
 export function cleanPlainText(raw, { maxLen = 120, singleLine = true } = {}) {
-  let s = String(raw ?? "").replace(CONTROL_CHARS_RE, "");
+  let s = String(raw ?? "").normalize("NFKC").replace(CONTROL_CHARS_RE, "");
   if (singleLine) {
     s = s.replace(/[\r\n\t]+/g, " ");
   } else {
@@ -26,16 +36,21 @@ export function cleanPlainText(raw, { maxLen = 120, singleLine = true } = {}) {
 }
 
 export function normalizeEmail(raw) {
-  return cleanPlainText(raw, { maxLen: 254, singleLine: true }).toLowerCase();
+  return String(raw ?? "")
+    .normalize("NFKC")
+    .replace(CONTROL_CHARS_RE, "")
+    .replace(/[\r\n\t]+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 export function isValidEmail(email) {
   const norm = normalizeEmail(email);
-  return Boolean(norm && norm.length <= 254 && EMAIL_RE.test(norm));
+  return Boolean(norm && norm.length <= 254 && !norm.includes("..") && EMAIL_RE.test(norm));
 }
 
 export function hasRejectedMarkupOrUrl(raw) {
-  const s = String(raw ?? "");
+  const s = String(raw ?? "").slice(0, 8192);
   return HTML_TAG_RE.test(s) || URL_RE.test(s);
 }
 
@@ -52,12 +67,12 @@ export function validateTeacherApplicationPayload(body = {}) {
   }
 
   const name = cleanPlainText(body.name, { maxLen: 80 });
-  if (name.length < 2 || hasRejectedMarkupOrUrl(name)) {
+  if (name.length < 2 || hasRejectedMarkupOrUrl(name) || hasMixedScriptConfusable(name)) {
     return { ok: false, error: "Enter a valid teacher name (2-80 plain-text characters)." };
   }
 
   const institute = cleanPlainText(body.institute, { maxLen: 120 });
-  if (institute.length < 2 || hasRejectedMarkupOrUrl(institute)) {
+  if (institute.length < 2 || hasRejectedMarkupOrUrl(institute) || hasMixedScriptConfusable(institute)) {
     return { ok: false, error: "Enter your school, coaching, or independent educator name (2-120 chars)." };
   }
 

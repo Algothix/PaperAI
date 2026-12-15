@@ -13,6 +13,7 @@ import {
 import { consumeTeacherWeeklyQuota } from "../_lib/teacher-weekly-quota.js";
 import { cleanPlainText, hasRejectedMarkupOrUrl } from "../_lib/teacher-validators.js";
 import { sanitizeDraftQuestion } from "../_lib/teacher-questions.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 import { callGemini, GeminiError } from "../../_lib/gemini.js";
 import { consumeGlobalGeminiBudget } from "../../_lib/quotas.js";
 import {
@@ -36,12 +37,12 @@ function sanitizeTopicsInput(rawTopicsBySubject = {}) {
     return { ok: false, error: "Select at least one syllabus topic before generating." };
   }
 
-  const cleanTopicsBySubject = {};
+  const cleanTopicsBySubject = Object.create(null);
   let total = 0;
 
   for (const [rawSubj, list] of Object.entries(rawTopicsBySubject)) {
     const subj = cleanPlainText(rawSubj, { maxLen: 40 });
-    if (!subj || !Array.isArray(list)) continue;
+    if (!subj || !Array.isArray(list) || subj === "__proto__" || subj === "constructor" || subj === "prototype") continue;
     if (INJECTION_RE.test(subj) || hasRejectedMarkupOrUrl(subj)) {
       return { ok: false, error: "Invalid subject name detected." };
     }
@@ -75,9 +76,10 @@ function normalizeSubjectCounts(rawCounts, subjects = [], totalCount = 10) {
   if (!rawCounts || typeof rawCounts !== "object" || Array.isArray(rawCounts)) {
     return null;
   }
-  const out = {};
+  const out = Object.create(null);
   let sum = 0;
   for (const s of subjects) {
+    if (!Object.hasOwn(rawCounts, s) || s === "__proto__" || s === "constructor" || s === "prototype") continue;
     const n = Math.max(0, Math.min(20, Math.floor(Number(rawCounts[s]) || 0)));
     if (n > 0) {
       out[s] = n;
@@ -138,6 +140,36 @@ export async function runTeacherGenerate({
 
   // Strict server-side limit (5 AI generations per week, no BYOK bypass allowed)
   const keyMode = "shared";
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: "teacher-generate",
+    headers,
+    body,
+    payloadForHash: {
+      exam,
+      paper,
+      classStd,
+      topicsBySubject: topicRes.topicsBySubject,
+      count: requestedCount,
+      difficulty,
+      subjectCounts: body.subjectCounts || null,
+      startOrder: Number(body.startOrder) || 0,
+    },
+    nowMs,
+    sanitizeResultFn: (outBody) => {
+      if (!outBody || typeof outBody !== "object") return outBody;
+      const { questions: _omitted, ...safeMeta } = outBody;
+      return safeMeta;
+    },
+    onReplayFn: ({ body: cachedBody }) => ({
+      ...cachedBody,
+      duplicateSuppressed: true,
+      questions: [],
+      message: "Draft generation already ran for this request.",
+    }),
+    executeFn: async () => {
   const quota = await consumeTeacherWeeklyQuota(db, uid, "ai_generate", nowMs);
   if (!quota.allowed) {
     return {
@@ -265,6 +297,8 @@ export async function runTeacherGenerate({
       questions: sanitizedQuestions,
     },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {

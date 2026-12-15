@@ -6,8 +6,13 @@ export function buildIcsReminder({ title = "Paper AI Test Result", releaseAtMs, 
   const end = new Date(start.getTime() + 15 * 60 * 1000);
   const fmtIcs = (d) =>
     `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}T${String(d.getUTCHours()).padStart(2, "0")}${String(d.getUTCMinutes()).padStart(2, "0")}${String(d.getUTCSeconds()).padStart(2, "0")}Z`;
-  const cleanTitle = String(title || "Paper AI Result").replace(/[\r\n,;]/g, " ");
-  const cleanUrl = String(resultUrl || "").replace(/[\r\n]/g, "");
+  const cleanTitle = String(title || "Paper AI Result")
+    .replace(/\\/g, "\\\\")
+    .replace(/([,;])/g, "\\$1")
+    .replace(/[\r\n]/g, " ");
+  const cleanUrl = String(resultUrl || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/[\r\n,;]/g, "");
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
