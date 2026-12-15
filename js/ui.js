@@ -269,41 +269,26 @@ export function sanitizeSvgMarkup(rawSvg) {
 
 export function replaceSvgTagBlocksLinear(input, replacer) {
   const s = String(input || "");
+  const sLower = s.toLowerCase();
   const out = [];
   let cursor = 0;
   while (cursor < s.length) {
-    const start = s.indexOf("[SVG:", cursor);
-    if (start === -1) {
-      const alt = s.indexOf("[svg:", cursor);
-      if (alt === -1) {
-        out.push(s.slice(cursor));
-        break;
-      }
-    }
-    const idx = (() => {
-      const a = s.indexOf("[SVG:", cursor);
-      const b = s.indexOf("[svg:", cursor);
-      if (a === -1) return b;
-      if (b === -1) return a;
-      return Math.min(a, b);
-    })();
+    const idx = sLower.indexOf("[svg:", cursor);
     if (idx === -1) {
       out.push(s.slice(cursor));
       break;
     }
-    out.push(s.slice(cursor, idx));
-    const lowerRest = s.slice(idx).toLowerCase();
-    const svgOpen = lowerRest.indexOf("<svg");
-    const svgClose = svgOpen >= 0 ? lowerRest.indexOf("</svg>", svgOpen) : -1;
-    const bracketClose = svgClose >= 0 ? lowerRest.indexOf("]", svgClose + 6) : -1;
+    if (idx > cursor) out.push(s.slice(cursor, idx));
+    const svgOpen = sLower.indexOf("<svg", idx + 5);
+    const svgClose = svgOpen >= 0 ? sLower.indexOf("</svg>", svgOpen + 4) : -1;
+    const bracketClose = svgClose >= 0 ? sLower.indexOf("]", svgClose + 6) : -1;
     if (svgOpen === -1 || svgClose === -1 || bracketClose === -1) {
-      out.push(s.slice(idx, idx + 5));
-      cursor = idx + 5;
-      continue;
+      out.push(s.slice(idx));
+      break;
     }
-    const svgRaw = s.slice(idx + svgOpen, idx + svgClose + 6);
-    out.push(replacer(s.slice(idx, idx + bracketClose + 1), svgRaw));
-    cursor = idx + bracketClose + 1;
+    const svgRaw = s.slice(svgOpen, svgClose + 6);
+    out.push(replacer(s.slice(idx, bracketClose + 1), svgRaw));
+    cursor = bracketClose + 1;
   }
   return out.join("");
 }
