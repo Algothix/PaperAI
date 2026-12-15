@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import admin from "firebase-admin";
 import { authenticateRequest, getFirebaseAdmin, sendJson } from "./_lib/auth.js";
+import { consumeUidRateLimit } from "./_lib/quotas.js";
 import { GAMIFICATION_CONFIG } from "../js/gamification-config.js";
 import { applyRatingStatsDelta } from "../js/feedback-validation.js";
 
@@ -295,6 +296,15 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { db, authAdmin, uid, token, body, corsHeaders } = auth;
+  const rl = await consumeUidRateLimit(db, uid, { scope: "del_acct", limit: 5, windowMs: 600_000 });
+  if (!rl.allowed) {
+    return sendJson(
+      res,
+      429,
+      { error: "Too many account deletion requests. Wait a few minutes before retrying.", retryAfterSec: rl.retryAfterSec },
+      { ...corsHeaders, "Retry-After": String(rl.retryAfterSec || 60) }
+    );
+  }
   try {
     const result = await deleteAccountWithDeps({ db, authAdmin, uid, token }, body || {});
     return sendJson(res, result.statusCode, result.body, corsHeaders);

@@ -1,4 +1,5 @@
 import { authenticateRequest, sendJson } from "../_lib/auth.js";
+import { consumeUidRateLimit } from "../_lib/quotas.js";
 import {
   DEFAULT_TIMEZONE,
   GAMIFICATION_CONFIG,
@@ -214,6 +215,15 @@ export default async function handler(req, res) {
   if (!auth.ok) return;
 
   const { db, uid, body, corsHeaders } = auth;
+  const rl = await consumeUidRateLimit(db, uid, { scope: "save_prefs", limit: 15, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return sendJson(
+      res,
+      429,
+      { error: "Too many preference updates. Please wait a moment.", retryAfterSec: rl.retryAfterSec },
+      { ...corsHeaders, "Retry-After": String(rl.retryAfterSec || 60) }
+    );
+  }
   try {
     const result = await savePreferencesWithDeps({ db, uid, tz: body?.tz || null }, body || {});
     return sendJson(res, result.statusCode, result.body, corsHeaders);

@@ -15,7 +15,11 @@ import {
   timingSafeHashEqual,
 } from "../_lib/teacher-auth.js";
 import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
-import { enforceTeacherRateLimit } from "../_lib/teacher-rate-limit.js";
+import {
+  checkProgressiveAuthFailureLock,
+  enforceTeacherRateLimit,
+  recordAuthFailureDelay,
+} from "../_lib/teacher-rate-limit.js";
 import {
   cleanPlainText,
   hasRejectedMarkupOrUrl,
@@ -208,12 +212,42 @@ export async function runTeacherExamStart({
   const requiresPin = accessMode === TEACHER_ACCESS_MODES.PIN || accessMode === TEACHER_ACCESS_MODES.INVITE_PIN;
   const requiresInvite = accessMode === TEACHER_ACCESS_MODES.INVITE || accessMode === TEACHER_ACCESS_MODES.INVITE_PIN;
 
+  if (requiresPin || requiresInvite) {
+    const failLock = await checkProgressiveAuthFailureLock(db, {
+      scope: "t_pinfail",
+      keyMaterial: `${testId}:${ipHash}`,
+      nowMs,
+    });
+    if (!failLock.allowed) {
+      return {
+        status: 429,
+        body: {
+          code: "PIN_RETRY_DELAY",
+          error: `Too many incorrect attempts. Try again in ${failLock.retryAfterSec}s.`,
+          retryAfterSec: failLock.retryAfterSec,
+        },
+      };
+    }
+  }
+
   if (requiresPin) {
     if (paper.pinDeadlineAt && nowMs > Number(paper.pinDeadlineAt)) {
       return { status: 403, body: { code: "PIN_EXPIRED", error: "The Live PIN deadline for this test has passed." } };
     }
     if (!verifyLivePinHash(body.pin, paper.pinHash || "")) {
-      return { status: 403, body: { code: "INVALID_PIN", error: "Incorrect Live Classroom PIN." } };
+      const failDelay = await recordAuthFailureDelay(db, {
+        scope: "t_pinfail",
+        keyMaterial: `${testId}:${ipHash}`,
+        nowMs,
+      });
+      return {
+        status: 403,
+        body: {
+          code: "INVALID_PIN",
+          error: "Incorrect Live Classroom PIN.",
+          ...(failDelay.retryAfterSec ? { retryAfterSec: failDelay.retryAfterSec } : {}),
+        },
+      };
     }
   }
 
@@ -231,10 +265,20 @@ export async function runTeacherExamStart({
       .get();
     const invDocSnap = (invSnap?.docs || []).find((d) => d.data()?.testId === testId);
     if (!invDocSnap) {
+      await recordAuthFailureDelay(db, {
+        scope: "t_pinfail",
+        keyMaterial: `${testId}:${ipHash}`,
+        nowMs,
+      });
       return { status: 403, body: { code: "INVALID_INVITE", error: "Invite code is invalid for this test." } };
     }
     const invData = invDocSnap.data() || {};
     if (invData.status !== "active") {
+      await recordAuthFailureDelay(db, {
+        scope: "t_pinfail",
+        keyMaterial: `${testId}:${ipHash}`,
+        nowMs,
+      });
       return { status: 403, body: { code: "INVITE_UNAVAILABLE", error: "This invite code has already been used or revoked." } };
     }
     matchedInviteDoc = { ref: db.collection(TEACHER_COLLECTIONS.INVITES).doc(invDocSnap.id), id: invDocSnap.id, data: invData };
@@ -491,6 +535,7 @@ export default async function handler(req, res) {
   const headers = {
     ...gate.corsHeaders,
     "Cache-Control": "no-store",
+    ...(out.status === 429 && out.body?.retryAfterSec ? { "Retry-After": String(out.body.retryAfterSec) } : {}),
     ...(out.headers || {}),
   };
   return sendJson(res, out.status, out.body, headers);

@@ -1,6 +1,7 @@
 import { DEFAULT_GEMINI_MODEL, BYOK_MODEL_RE } from "../js/config.js";
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
 import { extractByokHeaders } from "./_lib/byok.js";
+import { consumeUidRateLimit } from "./_lib/quotas.js";
 
 const MODELS_LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100";
 const PREFERRED_ORDER = [
@@ -132,6 +133,16 @@ export async function validateByokWithGoogle(req, { fetchFn = globalThis.fetch }
 export default async function handler(req, res) {
   const auth = await authenticateRequest(req, res, { allowedMethod: "POST", maxBodyBytes: 2048 });
   if (!auth.ok) return;
+
+  const rl = await consumeUidRateLimit(auth.db, auth.uid, { scope: "byok_val", limit: 15, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return sendJson(
+      res,
+      429,
+      { ok: false, code: "RATE_LIMITED", error: "Too many key checks. Wait a moment and retry.", retryAfterSec: rl.retryAfterSec },
+      { ...auth.corsHeaders, "Cache-Control": "no-store", "Retry-After": String(rl.retryAfterSec || 60) }
+    );
+  }
 
   const result = await validateByokWithGoogle(req);
   return sendJson(res, result.status, result.body, {

@@ -52,12 +52,19 @@ export function generateOpaqueToken(bytes = TEACHER_TOKEN_BYTES) {
 }
 
 export function getClientIpAddress(req) {
-  const xff = getHeader(req, "x-forwarded-for");
-  if (xff) {
-    return xff.split(",")[0].trim().slice(0, 64);
+  // Ignore spoofable client X-Forwarded-For; trust only platform-set ingress headers or socket peer
+  const vercelIp = getHeader(req, "x-vercel-forwarded-for");
+  if (vercelIp) {
+    return vercelIp.split(",")[0].trim().slice(0, 64);
+  }
+  const cfIp = getHeader(req, "cf-connecting-ip");
+  if (cfIp) {
+    return cfIp.trim().slice(0, 64);
   }
   const xReal = getHeader(req, "x-real-ip");
-  if (xReal) return xReal.trim().slice(0, 64);
+  if (xReal) {
+    return xReal.trim().slice(0, 64);
+  }
   return String(req?.socket?.remoteAddress || "").trim().slice(0, 64);
 }
 

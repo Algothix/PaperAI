@@ -240,5 +240,6 @@ export default async function handler(req, res) {
   return sendJson(res, out.status, out.body, {
     ...gate.corsHeaders,
     "Cache-Control": "no-store",
+    ...(out.status === 429 && out.body?.retryAfterSec ? { "Retry-After": String(out.body.retryAfterSec) } : {}),
   });
 }
