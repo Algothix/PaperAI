@@ -5,7 +5,7 @@
  * - After resultsReleaseAt, returns candidate's score summary, subject marks, rank/percentile,
  *   and (if permitted by teacher settings.releaseAnswerKey) the full questions + solutions.
  */
-import { checkMethodAndCors, sendJson } from "../../_lib/http.js";
+import { checkMethodAndCors, readJsonBody, sendJson } from "../../_lib/http.js";
 import { getFirebaseAdmin } from "../../_lib/auth.js";
 import { hashClientIp } from "../_lib/teacher-auth.js";
 import { enforceTeacherRateLimit } from "../_lib/teacher-rate-limit.js";
@@ -15,6 +15,7 @@ import { resultTokenHash } from "../_lib/teacher-attempts.js";
 export async function runResultView({
   db,
   query = {},
+  body = {},
   ipHash = "unknown",
   nowMs = Date.now(),
   rateLimitFn = enforceTeacherRateLimit,
@@ -34,7 +35,7 @@ export async function runResultView({
     return { status: 429, body: { error: "Too many result lookups. Try again shortly.", retryAfterSec: rl.retryAfterSec } };
   }
 
-  const rawToken = String(query?.k || "").trim();
+  const rawToken = String(body?.k || query?.k || "").trim();
   if (!rawToken || rawToken.length < 16) {
     return { status: 404, body: { error: "Result link not found or expired." } };
   }
@@ -145,13 +146,19 @@ export async function runResultView({
 }
 
 export default async function handler(req, res) {
-  const gate = checkMethodAndCors(req, res, { allowedMethod: "GET", cacheControl: "no-store" });
+  const gate = checkMethodAndCors(req, res, { allowedMethods: ["GET", "POST"], cacheControl: "no-store" });
   if (!gate.ok) return;
+
+  const parsed = gate.method === "POST" ? await readJsonBody(req, { maxBodyBytes: 4096 }) : { ok: true, body: {} };
+  if (!parsed.ok) {
+    return sendJson(res, parsed.status, { error: parsed.error }, gate.corsHeaders);
+  }
 
   const { db } = getFirebaseAdmin();
   const out = await runResultView({
     db,
-    query: req.query || {},
+    query: req.query || gate.query || {},
+    body: parsed.body || {},
     ipHash: hashClientIp(req),
     nowMs: Date.now(),
   });

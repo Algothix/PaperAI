@@ -43,15 +43,35 @@ async function loadResultView() {
   clearInterval(waitTimer);
   setView("loading");
 
-  const k = String(new URLSearchParams(window.location.search).get("k") || "").trim();
+  let k = "";
+  const rawHash = String(window.location.hash || "").replace(/^#/, "");
+  if (rawHash) {
+    k = String(new URLSearchParams(rawHash).get("k") || "").trim();
+  }
+  if (!k) {
+    k = String(new URLSearchParams(window.location.search).get("k") || "").trim();
+    if (k && typeof window.history?.replaceState === "function") {
+      try {
+        window.history.replaceState(null, "", `${window.location.pathname}#k=${encodeURIComponent(k)}`);
+      } catch {}
+    }
+  }
   if (!k) {
     setView("error");
-    document.getElementById("resErrorMsg").textContent = "Missing result token (?k=...) in URL.";
+    document.getElementById("resErrorMsg").textContent = "Missing result token (#k=...) in URL.";
     return;
   }
 
   try {
-    const res = await fetch(`/api/teacher/result-view?k=${encodeURIComponent(k)}`, { cache: "no-store" });
+    const res = await fetch("/api/teacher/result-view", {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "PaperAI",
+      },
+      body: JSON.stringify({ k }),
+    });
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data?.error || "Could not load result.");

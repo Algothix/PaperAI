@@ -8,7 +8,7 @@
  */
 import { checkMethodAndCors, readJsonBody, sendJson } from "../../_lib/http.js";
 import { getFirebaseAdmin } from "../../_lib/auth.js";
-import { hashClientIp, timingSafeHashEqual } from "../_lib/teacher-auth.js";
+import { hashClientIp, timingSafeHashEqual, verifyCookieCsrf } from "../_lib/teacher-auth.js";
 import { enforceTeacherRateLimit } from "../_lib/teacher-rate-limit.js";
 import { mergePerQuestionTimeSec, mergeViolations, sanitizeMarkedMap } from "../../_lib/exam-engine.js";
 import {
@@ -223,6 +223,11 @@ export default async function handler(req, res) {
   const gate = checkMethodAndCors(req, res, { allowedMethod: "POST", cacheControl: "no-store" });
   if (!gate.ok) return;
 
+  const csrf = verifyCookieCsrf(req);
+  if (!csrf.ok) {
+    return sendJson(res, csrf.status, { error: csrf.error }, gate.corsHeaders);
+  }
+
   const parsed = await readJsonBody(req, { maxBodyBytes: 64 * 1024 });
   if (!parsed.ok) {
     return sendJson(res, parsed.status, { error: parsed.error }, gate.corsHeaders);
@@ -232,7 +237,7 @@ export default async function handler(req, res) {
   const { db } = getFirebaseAdmin();
   const out = await runTeacherExamSync({
     db,
-    attemptToken: extractAttemptToken(req, body.testId, body),
+    attemptToken: extractAttemptToken(req, body.testId),
     body,
     ipHash: hashClientIp(req),
     nowMs: Date.now(),

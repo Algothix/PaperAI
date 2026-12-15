@@ -298,7 +298,7 @@ test("teacher-reset-attempt clears cookie tombstones + result + reactivates invi
     body: { code: shareCode, name: "Dev Patel", email: "dev@student.edu", inviteCode: invCode, acceptedNotice: true },
   });
   assert.equal(start1.status, 200);
-  const cookieTok1 = start1.body.attemptToken;
+  const cookieTok1 = decodeURIComponent(String(start1.headers["Set-Cookie"]).split(";")[0].split("=").slice(1).join("="));
 
   await runTeacherExamSubmit({
     db,

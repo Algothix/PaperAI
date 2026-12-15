@@ -3,6 +3,20 @@
  * Zero client-side scoring, zero stored keys, strict proctoring & server-synchronized wall-clock timer.
  */
 import { escapeHtml, formatMathText, initTheme, renderScienceContentInContainer, showToast } from "/js/ui.js";
+import { UX_STRINGS } from "/js/ux-strings.js";
+import {
+  showAccessibleActionModal,
+  confirmDangerDialog,
+  renderStatusBanner,
+  createSyncStatusController,
+  createIdempotencyKey,
+  setButtonBusy,
+  bindFieldValidation,
+  createDraftBackupStore,
+  bindBeforeUnloadGuard,
+  showUndoToast,
+  initVersionAndStatusMonitor,
+} from "/js/ui-states.js";
 import { TEACHER_SYNC_INTERVAL_SEC, TEACHER_VIOLATION_MAX_STRIKES } from "/teacher/js/teacher-config.js";
 import { buildIcsReminder } from "/t/js/guest-ics.js";
 
@@ -95,6 +109,36 @@ let waitCountdownInterval = null;
 let activeQEnterMs = Date.now();
 let syncInFlight = false;
 let submitInFlight = false;
+let reconnectAttempt = 0;
+let syncCtrl = null;
+let guestDraftStore = null;
+let unbindGuestUnload = null;
+
+function setGuestArenaOfflineBanner(visible, kind = "offline", text = "") {
+  const host = document.getElementById("guestArenaNetworkBanner");
+  if (!host) return;
+  if (!visible) {
+    renderStatusBanner(host, { visible: false });
+    return;
+  }
+  renderStatusBanner(host, {
+    visible: true,
+    kind,
+    text,
+    actionLabel: UX_STRINGS.common.retry,
+    onAction: () => runSync({ urgent: true }),
+  });
+}
+
+function saveGuestLocalDraft() {
+  if (!examState || !guestDraftStore) return;
+  guestDraftStore.save({
+    answers: examState.answers,
+    marked: examState.marked,
+    perQuestionTimeSec: examState.perQuestionTimeSec,
+  });
+  syncCtrl?.setState("local");
+}
 
 function showGuestView(viewId) {
   for (const id of ["guestLoading", "guestError", "guestWaitState", "guestJoinCard", "guestExamArena", "guestSubmittedCard"]) {
@@ -103,22 +147,20 @@ function showGuestView(viewId) {
 }
 
 function buildResultUrl(token) {
-  return `${window.location.origin}/t/result/?k=${encodeURIComponent(token)}`;
+  return `${window.location.origin}/t/result/#k=${encodeURIComponent(token)}`;
 }
 
-function saveLocalPersonalReview(resultToken, sess) {
-  if (!resultToken || !sess) return;
-  try {
-    localStorage.setItem(
-      `pai_preview_ans_${resultToken.slice(0, 16)}`,
-      JSON.stringify({ answers: sess.answers || {}, testId: sess.testId })
-    );
-  } catch {}
+function saveLocalPersonalReview() {
+  // Personal answer tokens are never stored in browser storage (B14)
 }
 
 function showSubmittedScreen({ resultsReleaseAt, resultToken, title }) {
   clearInterval(timerInterval);
   clearInterval(syncInterval);
+  guestDraftStore?.clear();
+  unbindGuestUnload?.();
+  unbindGuestUnload = null;
+  setGuestArenaOfflineBanner(false);
   document.body.classList.remove("strict-exam-active");
   showGuestView("guestSubmittedCard");
 
@@ -206,6 +248,7 @@ function renderExamQuestion() {
       const val = e.target.value.trim();
       if (val) examState.answers[idxKey] = val;
       else delete examState.answers[idxKey];
+      saveGuestLocalDraft();
       renderPalette();
     });
   } else {
@@ -239,6 +282,7 @@ function renderExamQuestion() {
         } else {
           examState.answers[idxKey] = letter;
         }
+        saveGuestLocalDraft();
         renderExamQuestion();
         renderPalette();
       });
@@ -259,7 +303,7 @@ function renderPalette() {
       const marked = Boolean(examState.marked[k]);
       const active = i === examState.currentIndex;
       let cls = "border border-ink bg-white text-ink";
-      if (answered) cls = "border border-emerald bg-emerald text-white";
+      if (answered) cls = "border border-emerald bg-emerald-aa text-white";
       if (marked) cls = "border border-jeeblue bg-jeeblue text-white";
       if (active) cls += " ring-2 ring-ink font-bold";
       return `<button type="button" data-pal-idx="${i}" class="py-1.5 font-mono text-xs cursor-pointer ${cls}">${i + 1}</button>`;
@@ -278,7 +322,12 @@ function renderPalette() {
 
 async function runSync({ urgent = false, pendingViolations = [] } = {}) {
   if (!examState || submitInFlight || (syncInFlight && !urgent)) return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    setGuestArenaOfflineBanner(true, "offline", UX_STRINGS.offline.examStrictBanner);
+    return;
+  }
   syncInFlight = true;
+  syncCtrl?.setState("syncing");
   recordCurrentQuestionTime();
   examState.seq += 1;
   const seq = examState.seq;
@@ -286,10 +335,10 @@ async function runSync({ urgent = false, pendingViolations = [] } = {}) {
   try {
     const res = await fetch("/api/teacher/teacher-exam-sync", {
       method: "POST",
-      credentials: "include",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        "X-Teacher-Attempt-Token": examState.attemptToken,
+        "X-Requested-With": "PaperAI",
       },
       body: JSON.stringify({
         sessionId: examState.sessionId,
@@ -301,13 +350,17 @@ async function runSync({ urgent = false, pendingViolations = [] } = {}) {
         violations: pendingViolations.length > 0 ? { events: pendingViolations } : undefined,
       }),
     });
-    const data = await res.json();
-    if (res.ok && data?.autoSubmitted) {
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(data?.error || `Sync failed (HTTP ${res.status})`);
+    }
+    reconnectAttempt = 0;
+    setGuestArenaOfflineBanner(false);
+    syncCtrl?.setState("synced");
+    if (data?.autoSubmitted) {
       await markLocalSubmittedLock(shareCode, {
-        resultToken: data.resultToken,
         resultsReleaseAt: data.resultsReleaseAt,
       });
-      saveLocalPersonalReview(data.resultToken, examState);
       showSubmittedScreen({
         resultsReleaseAt: data.resultsReleaseAt,
         resultToken: data.resultToken,
@@ -315,7 +368,7 @@ async function runSync({ urgent = false, pendingViolations = [] } = {}) {
       });
       return;
     }
-    if (res.ok && data?.serverNowMs) {
+    if (data?.serverNowMs) {
       examState.serverNowMs = Number(data.serverNowMs);
       examState.perfEpochMs = performance.now();
       examState.deadlineAt = Number(data.deadlineAt || examState.deadlineAt);
@@ -323,7 +376,9 @@ async function runSync({ urgent = false, pendingViolations = [] } = {}) {
       renderExamQuestion();
     }
   } catch {
-    // Retry next heartbeat interval cleanly
+    reconnectAttempt = Math.min(5, reconnectAttempt + 1);
+    syncCtrl?.setState("failed");
+    setGuestArenaOfflineBanner(true, "reconnecting", UX_STRINGS.reconnecting.attempt(reconnectAttempt, 5));
   } finally {
     syncInFlight = false;
   }
@@ -332,16 +387,27 @@ async function runSync({ urgent = false, pendingViolations = [] } = {}) {
 async function submitExamNow() {
   if (!examState || submitInFlight) return;
   submitInFlight = true;
+  const finishBtn = document.getElementById("arenaFinishBtn");
+  const restoreFinishBtn = finishBtn ? setButtonBusy(finishBtn, true, UX_STRINGS.common.saving) : () => {};
   recordCurrentQuestionTime();
   examState.seq += 1;
+
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  let timedOut = false;
+  const timerId = controller
+    ? setTimeout(() => {
+        timedOut = true;
+        try { controller.abort(); } catch {}
+      }, 25000)
+    : null;
 
   try {
     const res = await fetch("/api/teacher/teacher-exam-submit", {
       method: "POST",
-      credentials: "include",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        "X-Teacher-Attempt-Token": examState.attemptToken,
+        "X-Requested-With": "PaperAI",
       },
       body: JSON.stringify({
         sessionId: examState.sessionId,
@@ -350,17 +416,20 @@ async function submitExamNow() {
         answers: examState.answers,
         perQuestionTimeSec: examState.perQuestionTimeSec,
       }),
+      signal: controller ? controller.signal : undefined,
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok) {
-      throw new Error(data?.error || "Submit failed. Try again.");
+      const err = new Error(data?.error || "Submit failed. Try again.");
+      err.status = res.status;
+      err.isTimeout = res.status === 504 || res.status === 408;
+      throw err;
     }
 
     await markLocalSubmittedLock(shareCode, {
-      resultToken: data.resultToken,
       resultsReleaseAt: data.resultsReleaseAt,
     });
-    saveLocalPersonalReview(data.resultToken, examState);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("paper:exam-ended"));
     showSubmittedScreen({
       resultsReleaseAt: data.resultsReleaseAt,
       resultToken: data.resultToken,
@@ -368,7 +437,28 @@ async function submitExamNow() {
     });
   } catch (err) {
     submitInFlight = false;
-    showToast(err?.message || "Could not submit exam. Retry now.", "error", 4000);
+    restoreFinishBtn();
+    const isTimeout = Boolean(timedOut || err?.isTimeout);
+    const choice = await showAccessibleActionModal({
+      id: "guestSubmitErrorModal",
+      role: "alertdialog",
+      icon: isTimeout ? "schedule" : "error",
+      tone: "examred",
+      title: isTimeout ? UX_STRINGS.timeout.title : "Could not submit your test",
+      body: isTimeout ? UX_STRINGS.timeout.examBody : (err?.message || "Your answers stay saved on this device. Retry now."),
+      actions: [
+        { id: isTimeout ? "check_status" : "retry", label: isTimeout ? UX_STRINGS.timeout.actionCheck : UX_STRINGS.common.retry, variant: "primary" },
+        { id: "close", label: UX_STRINGS.common.close, variant: "secondary" },
+      ],
+      closeOnEscape: false,
+    });
+    if (choice === "check_status") {
+      await loadJoinState();
+    } else if (choice === "retry") {
+      await submitExamNow();
+    }
+  } finally {
+    if (timerId) clearTimeout(timerId);
   }
 }
 
@@ -380,9 +470,8 @@ function recordViolation(type) {
   runSync({ urgent: true, pendingViolations: [{ type, at: Date.now() }] });
 }
 
-function enterArena(sessionPayload, attemptToken) {
+function enterArena(sessionPayload) {
   examState = {
-    attemptToken,
     sessionId: sessionPayload.sessionId,
     testId: sessionPayload.testId,
     title: sessionPayload.title || "Strict Assessment",
@@ -400,6 +489,33 @@ function enterArena(sessionPayload, attemptToken) {
   };
 
   activeQEnterMs = Date.now();
+  guestDraftStore = createDraftBackupStore(`pai_guest_draft_${examState.sessionId}`);
+  const restoredLocal = guestDraftStore.load();
+  if (restoredLocal?.answers && typeof restoredLocal.answers === "object") {
+    Object.entries(restoredLocal.answers).forEach(([k, v]) => {
+      if ((examState.answers[k] === undefined || examState.answers[k] === "") && v !== undefined && v !== "") {
+        examState.answers[k] = v;
+      }
+    });
+  }
+  syncCtrl = createSyncStatusController("guestArenaSyncStatus", { onRetry: () => runSync({ urgent: true }) });
+  syncCtrl.setState("synced");
+  unbindGuestUnload?.();
+  unbindGuestUnload = bindBeforeUnloadGuard(() => Boolean(examState && !submitInFlight));
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    setGuestArenaOfflineBanner(true, "offline", UX_STRINGS.offline.examStrictBanner);
+  }
+  window.addEventListener("offline", () => {
+    if (examState && !submitInFlight) {
+      setGuestArenaOfflineBanner(true, "offline", UX_STRINGS.offline.examStrictBanner);
+    }
+  });
+  window.addEventListener("online", () => {
+    if (examState && !submitInFlight) {
+      setGuestArenaOfflineBanner(false);
+      runSync({ urgent: true });
+    }
+  });
   document.body.classList.add("strict-exam-active");
   showGuestView("guestExamArena");
   renderWatermark();
@@ -445,21 +561,48 @@ async function handleStartSubmit(ev) {
   ev?.preventDefault();
   const errEl = document.getElementById("joinFormError");
   errEl?.classList.add("hidden");
+  const nameInput = document.getElementById("joinNameInput");
+  const emailInput = document.getElementById("joinEmailInput");
+  if (nameInput && !nameInput.value.trim()) {
+    nameInput.dispatchEvent(new Event("blur"));
+    nameInput.focus();
+    return;
+  }
+  if (emailInput && (emailInput.required || emailInput.value.trim())) {
+    const emVal = emailInput.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emVal)) {
+      emailInput.dispatchEvent(new Event("blur"));
+      emailInput.focus();
+      return;
+    }
+  }
+  if (window.__paperMaintenanceActive?.maintenance) {
+    const errEl = document.getElementById("joinFormError");
+    if (errEl) {
+      errEl.textContent = "Scheduled maintenance is active — starting new tests is paused right now.";
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
   const startBtn = document.getElementById("joinStartBtn");
-  if (startBtn) startBtn.disabled = true;
+  const restoreBtn = startBtn ? setButtonBusy(startBtn, true, UX_STRINGS.common.saving) : () => {};
 
   try {
     const res = await fetch("/api/teacher/teacher-exam-start", {
       method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "PaperAI",
+      },
       body: JSON.stringify({
         code: shareCode,
-        name: document.getElementById("joinNameInput")?.value || "",
-        email: document.getElementById("joinEmailInput")?.value || "",
+        name: nameInput?.value || "",
+        email: emailInput?.value || "",
         inviteCode: document.getElementById("joinInviteInput")?.value || inviteParam || "",
         pin: document.getElementById("joinPinInput")?.value || "",
         acceptedNotice: Boolean(document.getElementById("joinAcceptNoticeCb")?.checked),
+        idempotencyKey: createIdempotencyKey("gstart"),
       }),
     });
     const data = await res.json();
@@ -473,14 +616,14 @@ async function handleStartSubmit(ev) {
     }
 
     document.documentElement.requestFullscreen?.().catch(() => {});
-    enterArena(data.session, data.attemptToken);
+    enterArena(data.session);
   } catch (err) {
     if (errEl) {
       errEl.textContent = err?.message || "Could not start assessment.";
       errEl.classList.remove("hidden");
     }
   } finally {
-    if (startBtn) startBtn.disabled = false;
+    restoreBtn();
   }
 }
 
@@ -488,13 +631,16 @@ async function handleResumeActiveSession() {
   try {
     const res = await fetch("/api/teacher/teacher-exam-start", {
       method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Requested-With": "PaperAI",
+      },
       body: JSON.stringify({ code: shareCode, acceptedNotice: true }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || "Could not resume session.");
-    enterArena(data.session, data.attemptToken);
+    enterArena(data.session);
   } catch (err) {
     showToast(err?.message || "Could not resume session.", "error");
     await loadJoinState();
@@ -513,7 +659,8 @@ async function loadJoinState() {
 
   if (!shareCode) {
     showGuestView("guestError");
-    document.getElementById("guestErrorMsg").textContent = "Missing share code (?c=...). Check the link sent by your teacher.";
+    document.getElementById("guestErrorTitle").textContent = UX_STRINGS.guest.missingCodeTitle;
+    document.getElementById("guestErrorMsg").textContent = UX_STRINGS.guest.missingCodeBody;
     joinLoadInFlight = false;
     return;
   }
@@ -523,9 +670,14 @@ async function loadJoinState() {
       `/api/teacher/test-join?code=${encodeURIComponent(shareCode)}${inviteParam ? `&i=${encodeURIComponent(inviteParam)}` : ""}`,
       { credentials: "include", cache: "no-store" }
     );
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok) {
-      throw new Error(data?.error || "Test link not found or unavailable.");
+      throw new Error(
+        data?.error ||
+          (res.status === 404
+            ? "Test link not found or unavailable."
+            : "Could not load test right now. Please try again.")
+      );
     }
 
     joinPayload = data;
@@ -643,8 +795,23 @@ async function loadJoinState() {
 function initGuestExamPage() {
   if (!document.getElementById("guestExamArena")) return;
   initTheme("guestThemeBtn");
+  initVersionAndStatusMonitor();
   document.getElementById("guestRetryBtn")?.addEventListener("click", loadJoinState);
   document.getElementById("guestStartForm")?.addEventListener("submit", handleStartSubmit);
+
+  bindFieldValidation(
+    document.getElementById("joinNameInput"),
+    (v) => (!v.trim() ? UX_STRINGS.validation.required : v.trim().length < 2 ? UX_STRINGS.validation.minLen("Name", 2) : ""),
+    "joinNameError"
+  );
+  bindFieldValidation(
+    document.getElementById("joinEmailInput"),
+    (v, el) => {
+      if (!v.trim()) return el.required ? UX_STRINGS.validation.required : "";
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? "" : UX_STRINGS.validation.email;
+    },
+    "joinEmailError"
+  );
 
   document.getElementById("arenaPrevBtn")?.addEventListener("click", () => {
     if (!examState || examState.currentIndex <= 0) return;
@@ -662,23 +829,51 @@ function initGuestExamPage() {
   });
   document.getElementById("arenaClearBtn")?.addEventListener("click", () => {
     if (!examState) return;
-    delete examState.answers[String(examState.currentIndex)];
+    const k = String(examState.currentIndex);
+    const prevAnswer = examState.answers[k];
+    if (prevAnswer === undefined) return;
+    delete examState.answers[k];
+    saveGuestLocalDraft();
     renderExamQuestion();
     renderPalette();
+    showUndoToast({
+      message: UX_STRINGS.p2.undo.clearAnswerMsg,
+      durationMs: 5000,
+      onUndo: () => {
+        if (!examState || examState.submitted) return;
+        examState.answers[k] = prevAnswer;
+        saveGuestLocalDraft();
+        renderExamQuestion();
+        renderPalette();
+      },
+    });
   });
   document.getElementById("arenaMarkBtn")?.addEventListener("click", () => {
     if (!examState) return;
     const k = String(examState.currentIndex);
     if (examState.marked[k]) delete examState.marked[k];
     else examState.marked[k] = true;
+    saveGuestLocalDraft();
     renderExamQuestion();
     renderPalette();
   });
   document.getElementById("arenaFsBtn")?.addEventListener("click", () => {
     document.documentElement.requestFullscreen?.().catch(() => {});
   });
-  document.getElementById("arenaFinishBtn")?.addEventListener("click", () => {
-    submitExamNow();
+  document.getElementById("arenaFinishBtn")?.addEventListener("click", async () => {
+    if (!examState) return;
+    const total = examState.questions?.length || 0;
+    const answered = Object.values(examState.answers || {}).filter((v) => v !== undefined && String(v).trim() !== "").length;
+    const unanswered = Math.max(0, total - answered);
+    const marked = Object.values(examState.marked || {}).filter(Boolean).length;
+    const ok = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.examSubmitTitle,
+      body: UX_STRINGS.confirmations.examSubmitBody({ answered, unanswered, marked }),
+      confirmLabel: UX_STRINGS.confirmations.examSubmitAction,
+      cancelLabel: "Keep writing",
+      returnFocusTo: document.getElementById("arenaFinishBtn"),
+    });
+    if (ok) submitExamNow();
   });
 
   loadJoinState();

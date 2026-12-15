@@ -344,7 +344,7 @@ test("End-to-end Teacher Platform lifecycle: auto-verify -> save draft -> publis
     body: { code: shareCode, name: "Ananya Verma", email: "ananya@student.org", acceptedNotice: true },
   });
   assert.equal(startRes.status, 200);
-  const attToken = startRes.body.attemptToken;
+  const attToken = decodeURIComponent(String(startRes.headers["Set-Cookie"]).split(";")[0].split("=").slice(1).join("="));
   const sess = startRes.body.session;
 
   // Verify zero answer leaks in exam start payload

@@ -107,6 +107,37 @@ export function buildHttpOnlyCookieHeader(name, value, { maxAgeSec = 31536000, p
 }
 
 /**
+ * CSRF protection for cookie-authenticated state-changing endpoints (#20, B03):
+ * Requires non-simple custom header (`X-Requested-With: PaperAI`) and validates Origin/Referer when present.
+ */
+export function verifyCookieCsrf(req) {
+  const xrw = getHeader(req, "x-requested-with").trim();
+  if (xrw !== "PaperAI") {
+    return { ok: false, status: 403, error: "CSRF check failed: missing custom request header." };
+  }
+  const rawAllowed = String(process.env.ALLOWED_ORIGIN || "").trim();
+  const allowedList = rawAllowed.split(",").map((s) => s.trim()).filter(Boolean);
+  const origin = getHeader(req, "origin").trim();
+  if (origin && allowedList.length > 0 && !allowedList.includes(origin)) {
+    return { ok: false, status: 403, error: "CSRF origin mismatch." };
+  }
+  if (!origin) {
+    const referer = getHeader(req, "referer").trim();
+    if (referer && allowedList.length > 0) {
+      try {
+        const refOrigin = new URL(referer).origin;
+        if (!allowedList.includes(refOrigin)) {
+          return { ok: false, status: 403, error: "CSRF referer mismatch." };
+        }
+      } catch {
+        return { ok: false, status: 403, error: "Invalid referer header." };
+      }
+    }
+  }
+  return { ok: true };
+}
+
+/**
  * Auto-verify any clean signed-in Paper AI user as an approved educator so they can
  * create, publish, and manage strict tests immediately without admin approval.
  * Suspended or rejected teacher records are NEVER overwritten or re-approved.

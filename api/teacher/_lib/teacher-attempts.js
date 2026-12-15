@@ -79,12 +79,10 @@ export function testCookieName(testId) {
   return `${TEACHER_COOKIE_PREFIX}${sha256Hex(`cookie:${testId}`).slice(0, 16)}`;
 }
 
-export function extractAttemptToken(req, testId, body = {}) {
-  const headerToken = String(req?.headers?.["x-teacher-attempt-token"] || req?.headers?.["X-Teacher-Attempt-Token"] || "").trim();
+export function extractAttemptToken(req, testId) {
+  if (!testId) return "";
   const cookies = parseCookies(req);
-  const cookieToken = testId ? String(cookies?.[testCookieName(testId)] || "").trim() : "";
-  const bodyToken = String(body?.attemptToken || "").trim();
-  return headerToken || cookieToken || bodyToken;
+  return String(cookies?.[testCookieName(testId)] || "").trim();
 }
 
 export function extractCookieTokenForTest(req, testId) {

@@ -13,6 +13,7 @@ import {
   getClientIpAddress,
   hashClientIp,
   timingSafeHashEqual,
+  verifyCookieCsrf,
 } from "../_lib/teacher-auth.js";
 import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 import {
@@ -59,12 +60,11 @@ const ALLOWED_FIELDS = new Set([
   "idempotencyKey",
 ]);
 
-function formatResumePayload(sessionId, sessionDoc, attemptToken, paper, nowMs) {
+function formatResumePayload(sessionId, sessionDoc, paper, nowMs) {
   const remainingSec = Math.max(1, Math.ceil((Number(sessionDoc.deadlineAt) - nowMs) / 1000));
   return {
     ok: true,
     resumed: true,
-    attemptToken,
     session: {
       sessionId,
       testId: sessionDoc.testId,
@@ -186,7 +186,7 @@ export async function runTeacherExamStart({
         }
         return {
           status: 200,
-          body: formatResumePayload(sDoc.id, sess, existingCookieToken, paper, nowMs),
+          body: formatResumePayload(sDoc.id, sess, paper, nowMs),
         };
       }
     }
@@ -472,7 +472,6 @@ export async function runTeacherExamStart({
     body: {
       ok: true,
       resumed: false,
-      attemptToken: rawAttemptToken,
       session: {
         sessionId,
         testId,
@@ -499,6 +498,11 @@ export async function runTeacherExamStart({
 export default async function handler(req, res) {
   const gate = checkMethodAndCors(req, res, { allowedMethod: "POST", cacheControl: "no-store" });
   if (!gate.ok) return;
+
+  const csrf = verifyCookieCsrf(req);
+  if (!csrf.ok) {
+    return sendJson(res, csrf.status, { error: csrf.error }, gate.corsHeaders);
+  }
 
   const parsed = await readJsonBody(req, { maxBodyBytes: 16 * 1024 });
   if (!parsed.ok) {

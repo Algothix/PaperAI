@@ -52,16 +52,17 @@ export function getCorsHeaders(
 
   const reqOrigin = getHeader(req, "origin").trim();
   let allowOrigin = "";
-  if (allowedList.length === 1) {
+  if (allowedList.length > 0 && reqOrigin && allowedList.includes(reqOrigin)) {
+    allowOrigin = reqOrigin;
+  } else if (allowedList.length === 1 && !reqOrigin) {
     allowOrigin = allowedList[0];
-  } else if (allowedList.length > 1) {
-    allowOrigin = allowedList.includes(reqOrigin) ? reqOrigin : allowedList[0];
   }
 
   const methodsSet = new Set([...allowMethods, "OPTIONS"]);
   const allowHeaders = [
     "Content-Type",
     "Authorization",
+    "X-Requested-With",
     "X-Notebook-Token",
     "X-User-Gemini-Key",
     "X-User-Gemini-Model",
@@ -187,12 +188,6 @@ export function checkMethodAndCors(
     cacheControl,
   });
 
-  const method = String(req?.method || "GET").toUpperCase();
-  if (method === "OPTIONS") {
-    sendRaw(res, 204, "", corsHeaders);
-    return { ok: false, handled: true, corsHeaders };
-  }
-
   const isProd = process.env.VERCEL_ENV === "production" || process.env.CONTEXT === "production";
   if (isProd && allowedList.length === 0) {
     sendJson(res, 500, { error: "Server CORS configuration missing." }, corsHeaders);
@@ -201,6 +196,12 @@ export function checkMethodAndCors(
 
   if (allowedList.length > 0 && reqOrigin && !allowedList.includes(reqOrigin)) {
     sendJson(res, 403, { error: "Origin not allowed." }, corsHeaders);
+    return { ok: false, handled: true, corsHeaders };
+  }
+
+  const method = String(req?.method || "GET").toUpperCase();
+  if (method === "OPTIONS") {
+    sendRaw(res, 204, "", corsHeaders);
     return { ok: false, handled: true, corsHeaders };
   }
 

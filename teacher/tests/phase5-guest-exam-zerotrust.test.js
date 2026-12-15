@@ -238,6 +238,8 @@ test("Zero-trust paper generation, opaque IDs per attempt, zero answer leaks, se
   });
   assert.equal(startA.status, 200);
   assert.ok(startA.headers["Set-Cookie"].includes("HttpOnly; SameSite=Lax; Secure"));
+  assert.equal(startA.body.attemptToken, undefined);
+  const attTokenA = decodeURIComponent(String(startA.headers["Set-Cookie"]).split(";")[0].split("=").slice(1).join("="));
   const serializedA = JSON.stringify(startA.body);
   assert.equal(serializedA.includes("correctAnswer"), false);
   assert.equal(serializedA.includes("explanation"), false);
@@ -262,7 +264,7 @@ test("Zero-trust paper generation, opaque IDs per attempt, zero answer leaks, se
   // Forged question ID outside attempt rejected
   const forgedSync = await runTeacherExamSync({
     db,
-    attemptToken: startA.body.attemptToken,
+    attemptToken: attTokenA,
     nowMs: now + 30_000,
     body: {
       sessionId: startA.body.session.sessionId,
@@ -276,7 +278,7 @@ test("Zero-trust paper generation, opaque IDs per attempt, zero answer leaks, se
   // Valid sync with seq=1
   const okSync = await runTeacherExamSync({
     db,
-    attemptToken: startA.body.attemptToken,
+    attemptToken: attTokenA,
     nowMs: now + 60_000,
     body: {
       sessionId: startA.body.session.sessionId,
@@ -291,7 +293,7 @@ test("Zero-trust paper generation, opaque IDs per attempt, zero answer leaks, se
   // Replay seq=1 rejected with 409 STALE_SEQUENCE
   const replay = await runTeacherExamSync({
     db,
-    attemptToken: startA.body.attemptToken,
+    attemptToken: attTokenA,
     nowMs: now + 65_000,
     body: {
       sessionId: startA.body.session.sessionId,
@@ -307,7 +309,7 @@ test("Zero-trust paper generation, opaque IDs per attempt, zero answer leaks, se
   const lateSubmitTime = startA.body.session.deadlineAt + (TEACHER_EXAM_GRACE_SEC + 5) * 1000;
   const subA = await runTeacherExamSubmit({
     db,
-    attemptToken: startA.body.attemptToken,
+    attemptToken: attTokenA,
     nowMs: lateSubmitTime,
     body: {
       sessionId: startA.body.session.sessionId,
@@ -377,7 +379,7 @@ test("Single attempt per device (HttpOnly cookie), resume active session, email 
     nowMs: now,
     body: { code: "SHARE98765", name: "Karan Joshi", email: "karan@one.com", acceptedNotice: true },
   });
-  const cookieTok = start.body.attemptToken;
+  const cookieTok = decodeURIComponent(String(start.headers["Set-Cookie"]).split(";")[0].split("=").slice(1).join("="));
 
   // Refresh while running resumes cleanly
   const joinResumable = await runTestJoin({
@@ -442,9 +444,10 @@ test("Single attempt per device (HttpOnly cookie), resume active session, email 
     body: { code: "SHARE98765", name: " karan   joshi ", email: "karan2@other.com", acceptedNotice: true },
   });
   assert.equal(dupNameStart.status, 200);
+  const dupTok = decodeURIComponent(String(dupNameStart.headers["Set-Cookie"]).split(";")[0].split("=").slice(1).join("="));
   await runTeacherExamSubmit({
     db,
-    attemptToken: dupNameStart.body.attemptToken,
+    attemptToken: dupTok,
     nowMs: now + 60_000,
     body: { sessionId: dupNameStart.body.session.sessionId, testId: "test_p5_1", seq: 1, answers: {} },
   });
@@ -465,7 +468,7 @@ test("Server heartbeat gap violation & 3-strike auto-submit without client viola
     body: { code: "SHARE98765", name: "Simran Gill", email: "simran@test.com", acceptedNotice: true },
   });
   const sid = start.body.session.sessionId;
-  const tok = start.body.attemptToken;
+  const tok = decodeURIComponent(String(start.headers["Set-Cookie"]).split(";")[0].split("=").slice(1).join("="));
 
   // Send ZERO violation events from client, but jump past heartbeat tolerance 3 times -> 3 strikes -> autoSubmit!
   const t1 = now + TEACHER_HEARTBEAT_GAP_MS + 5000;
