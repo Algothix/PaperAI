@@ -18,8 +18,8 @@ export const SYLLABUS = {
         "Kinetic Theory of Gases", "Oscillations", "Waves",
       ],
       Chemistry: [
-        "Some Basic Concepts of Chemistry", "Structure of Atom", "Quantum Numbers",
-        "Periodic Properties", "Classification of Elements & Periodicity",
+        "Some Basic Concepts of Chemistry", "Structure of Atom", "Quantum Numbers and Periodic Properties",
+        "Classification of Elements & Periodicity",
         "Chemical Bonding & Molecular Structure", "States of Matter", "Thermodynamics",
         "Chemical Equilibrium", "Ionic Equilibrium", "Redox Reactions", "Hydrogen",
         "The s-Block Elements", "The p-Block Elements (Group 13 & 14)",
