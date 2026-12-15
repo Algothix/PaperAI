@@ -826,6 +826,7 @@
     getDocs,
   } from "./js/firebase-init.js";
   import { apiPost, apiGet, apiPatch, apiDelete } from "./js/api.js";
+  import { openAccessibleModal, createIdempotencyKey } from "./js/ui-states.js";
   import {
     initTheme,
     getInitialsAvatar,
@@ -848,13 +849,6 @@
 
   initTheme(document.getElementById("themeToggleBtn"));
 
-  // SOLE AUTHORIZED ADMIN EMAILS (verified in firestore.rules + admin-metrics.js)
-  const ADMIN_EMAILS = [
-    "adityagawande2709@gmail.com",
-    "paperaitestgenerator@gmail.com"
-  ];
-  const isAdminEmail = (email) => ADMIN_EMAILS.map(e => e.toLowerCase()).includes((email || "").toLowerCase());
-
   const adminAuthModal = document.getElementById("adminAuthModal");
   const adminGoogleLoginBtn = document.getElementById("adminGoogleLoginBtn");
   const loginErrorMsg = document.getElementById("loginErrorMsg");
@@ -872,18 +866,20 @@
   let currentModalHistory = [];
   let currentHistFilter = "all";
 
-  // Protect Admin Access via Google Auth
+  // Server check (/api/admin-metrics -> isAdminIdentity) is the authoritative admin gate, not a client allowlist
   onAuth(async (user) => {
     if (user) {
-      if (isAdminEmail(user.email)) {
-        adminEmailNav.textContent = user.email;
+      try {
+        const metrics = await apiPost("/api/admin-metrics", {});
+        adminEmailNav.textContent = user.email || "Admin";
         adminAuthModal.classList.add("hidden");
         loginErrorMsg.classList.add("hidden");
-        loadAdminDashboard();
+        applyBankMetrics(metrics);
+        loadAdminDashboard({ skipMetricsFetch: true });
         if (typeof refreshFeedbackUnreadBadge === "function") refreshFeedbackUnreadBadge();
-      } else {
+      } catch (err) {
         adminAuthModal.classList.remove("hidden");
-        showError(`Access Denied: Logged in as ${user.email}. Only authorized admin accounts can open this portal.`);
+        showError(err?.message || `Access Denied: ${user.email || "This account"} is not authorized for the admin portal.`);
       }
     } else {
       adminAuthModal.classList.remove("hidden");
@@ -958,14 +954,16 @@
   }
 
   // BOUNDED ADMIN LOADER (limit 100 users + /api/admin-metrics aggregations)
-  async function loadAdminDashboard() {
+  async function loadAdminDashboard({ skipMetricsFetch = false } = {}) {
     userTableBody.innerHTML = `<tr><td colspan="5" class="py-8 text-center font-mono text-xs text-pencil">Loading user directory &amp; bank metrics…</td></tr>`;
 
-    apiPost("/api/admin-metrics", {})
-      .then((m) => applyBankMetrics(m))
-      .catch((err) => {
-        document.getElementById("bankMetricsStatus").textContent = err?.message || "METRICS UNAVAILABLE";
-      });
+    if (!skipMetricsFetch) {
+      apiPost("/api/admin-metrics", {})
+        .then((m) => applyBankMetrics(m))
+        .catch((err) => {
+          document.getElementById("bankMetricsStatus").textContent = err?.message || "METRICS UNAVAILABLE";
+        });
+    }
 
     try {
       const snap = await getDocs(query(collection(db, "users"), limit(100)));
@@ -1321,8 +1319,8 @@
         const barHtml = `
           <div class="space-y-1 font-mono text-xs">
             <div class="flex justify-between">
-              <span class="font-semibold text-ink">${subj}</span>
-              <span class="text-pencil">${acc}% (${sStats.correct}/${sStats.attempted} Qs)</span>
+              <span class="font-semibold text-ink">${escapeHtml(subj)}</span>
+              <span class="text-pencil">${acc}% (${Number(sStats.correct) || 0}/${Number(sStats.attempted) || 0} Qs)</span>
             </div>
             <div class="w-full bg-gridline h-2 border border-ink overflow-hidden">
               <div class="bg-jeeblue h-full transition-all duration-500" style="width: ${acc}%"></div>
@@ -1409,8 +1407,13 @@
       };
     }
 
-    userModal.classList.remove("hidden");
+    userModalCloseFn = openAccessibleModal(userModal, {
+      role: "dialog",
+      initialFocusSelector: "#closeModalBtn",
+    });
   }
+
+  let userModalCloseFn = () => userModal.classList.add("hidden");
 
   function examLabel(exam) {
     if (exam === "jee") return "JEE";
@@ -1463,11 +1466,11 @@
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                <span class="font-mono text-[10px] font-bold border px-1.5 py-0.5 ${examBadgeClass(h.exam)}">${examLabel(h.exam)}</span>
-                <span class="font-mono text-[10px] text-pencil">${formatHistDate(h.date || h.timestamp)}</span>
+                <span class="font-mono text-[10px] font-bold border px-1.5 py-0.5 ${examBadgeClass(h.exam)}">${escapeHtml(examLabel(h.exam))}</span>
+                <span class="font-mono text-[10px] text-pencil">${escapeHtml(formatHistDate(h.date || h.timestamp))}</span>
                 ${hasQs ? '<span class="font-mono text-[9px] border border-jeeblue text-jeeblue px-1 py-0.5">PAPER SAVED</span>' : ""}
               </div>
-              <p class="font-display font-semibold text-sm text-ink truncate">${meta}</p>
+              <p class="font-display font-semibold text-sm text-ink truncate">${escapeHtml(meta)}</p>
               <p class="font-mono text-[10px] text-pencil mt-0.5">
                 ${h.totalQuestions || 0} Qs · ✓ ${h.correct || 0} · ✗ ${h.incorrect || 0} · ⊘ ${skipped}
                 · ${formatTime(h.timeSpentSeconds)}
@@ -1527,11 +1530,11 @@
                 ${keys.map((subj) => {
                   const s = bd[subj] || {};
                   return `<tr>
-                    <td class="p-2 font-bold text-ink">${subj}</td>
-                    <td class="p-2 text-center">${s.attempted || 0}/${s.total || 0}</td>
-                    <td class="p-2 text-center text-emerald-700 font-bold">${s.correct || 0}</td>
-                    <td class="p-2 text-center text-examred font-bold">${s.incorrect || 0}</td>
-                    <td class="p-2 text-right font-bold">${s.marks != null ? s.marks : "—"} / ${s.maxMarks != null ? s.maxMarks : "—"}</td>
+                    <td class="p-2 font-bold text-ink">${escapeHtml(subj)}</td>
+                    <td class="p-2 text-center">${Number(s.attempted) || 0}/${Number(s.total) || 0}</td>
+                    <td class="p-2 text-center text-emerald-700 font-bold">${Number(s.correct) || 0}</td>
+                    <td class="p-2 text-center text-examred font-bold">${Number(s.incorrect) || 0}</td>
+                    <td class="p-2 text-right font-bold">${escapeHtml(s.marks != null ? s.marks : "—")} / ${escapeHtml(s.maxMarks != null ? s.maxMarks : "—")}</td>
                   </tr>`;
                 }).join("")}
               </tbody>
@@ -1551,9 +1554,9 @@
         const qText = String(q.question || "").slice(0, 180);
         paperNote += `
           <div class="border border-gridline p-2 font-mono text-[11px]">
-            <p class="font-bold text-ink">Q${String(i + 1).padStart(2, "0")} · ${q.subject || ""} · ${q.topic || ""}</p>
-            <p class="text-pencil mt-0.5">${qText}${(q.question || "").length > 180 ? "…" : ""}</p>
-            <p class="mt-1">Student: <span class="text-ink font-semibold">${sa}</span> · Correct: <span class="text-emerald-700 font-semibold">${ca}</span></p>
+            <p class="font-bold text-ink">Q${String(i + 1).padStart(2, "0")} · ${escapeHtml(q.subject || "")} · ${escapeHtml(q.topic || "")}</p>
+            <p class="text-pencil mt-0.5">${escapeHtml(qText)}${(q.question || "").length > 180 ? "…" : ""}</p>
+            <p class="mt-1">Student: <span class="text-ink font-semibold">${escapeHtml(sa)}</span> · Correct: <span class="text-emerald-700 font-semibold">${escapeHtml(ca)}</span></p>
           </div>`;
       });
       paperNote += `</div>`;
@@ -1565,8 +1568,8 @@
 
     document.getElementById("historyDetailContent").innerHTML = `
       <div class="flex flex-wrap items-center gap-2 mb-2">
-        <span class="font-mono text-[10px] font-bold border px-1.5 py-0.5 ${examBadgeClass(h.exam)}">${examLabel(h.exam)}</span>
-        <span class="font-mono text-[11px] text-pencil">${formatHistDate(h.date || h.timestamp)}</span>
+        <span class="font-mono text-[10px] font-bold border px-1.5 py-0.5 ${examBadgeClass(h.exam)}">${escapeHtml(examLabel(h.exam))}</span>
+        <span class="font-mono text-[11px] text-pencil">${escapeHtml(formatHistDate(h.date || h.timestamp))}</span>
       </div>
       <p class="font-display font-bold text-base text-ink">${escapeHtml([h.paperType, h.classStd, h.difficulty].filter(Boolean).join(" · ") || "Practice Paper")}</p>
       ${h.submissionNote ? `<p class="mt-2 font-mono text-[11px] text-examred border border-examred/30 bg-examred/5 px-2 py-1">Note: ${escapeHtml(h.submissionNote)}</p>` : ""}
@@ -1621,7 +1624,7 @@
     document.getElementById("modalHistoryList").classList.remove("hidden");
   });
 
-  closeModalBtn.addEventListener("click", () => userModal.classList.add("hidden"));
+  closeModalBtn.addEventListener("click", () => userModalCloseFn());
 
   // ============ ADMIN TABS, FEEDBACK & TESTIMONIALS MANAGER ============
   initTheme(document.getElementById("themeToggleBtn"));
@@ -1674,16 +1677,21 @@
   const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
   let pendingDeleteAction = null;
 
+  let closeAdminDeleteModalFn = () => deleteConfirmModal.classList.add("hidden");
   function openDeleteConfirm({ title, message, onConfirm }) {
     deleteModalTitle.textContent = title;
     deleteModalMessage.textContent = message;
     pendingDeleteAction = onConfirm;
-    deleteConfirmModal.classList.remove("hidden");
+    closeAdminDeleteModalFn = openAccessibleModal(deleteConfirmModal, {
+      role: "alertdialog",
+      ariaLabelledBy: "deleteModalTitle",
+      initialFocusSelector: "#deleteCancelBtn",
+    });
   }
 
   deleteCancelBtn.addEventListener("click", () => {
     pendingDeleteAction = null;
-    deleteConfirmModal.classList.add("hidden");
+    closeAdminDeleteModalFn();
   });
 
   deleteConfirmBtn.addEventListener("click", async () => {
@@ -1694,7 +1702,7 @@
     } finally {
       deleteConfirmBtn.disabled = false;
       pendingDeleteAction = null;
-      deleteConfirmModal.classList.add("hidden");
+      closeAdminDeleteModalFn();
     }
   });
 
@@ -1821,7 +1829,7 @@
     const statusBadge = document.createElement("span");
     const statusCls =
       item.status === "new"
-        ? "border-examred text-examred bg-red-50"
+        ? "border-examred text-examred bg-examred/5"
         : item.status === "read"
           ? "border-jeeblue text-jeeblue bg-blue-50"
           : "border-gridline text-pencil bg-paper";
@@ -2104,7 +2112,7 @@
         await apiPatch("/api/admin-testimonials", { id: editId, ...payload });
         showToast("Testimonial updated.", "success");
       } else {
-        await apiPost("/api/admin-testimonials", payload);
+        await apiPost("/api/admin-testimonials", payload, { idempotencyKey: createIdempotencyKey("tm") });
         showToast("Testimonial saved.", "success");
       }
       await loadAdminTestimonials();
@@ -2334,7 +2342,7 @@
               </div>
               <div class="flex flex-wrap gap-2 shrink-0">
                 ${pending ? `
-                  <button type="button" data-int-decide="approved" data-sid="${escapeHtml(it.sessionId)}" class="px-3 py-1.5 border-2 border-emerald-600 bg-emerald-600 text-white font-mono text-[11px] uppercase hover:bg-ink cursor-pointer">Approve &amp; Unlock XP</button>
+                  <button type="button" data-int-decide="approved" data-sid="${escapeHtml(it.sessionId)}" class="px-3 py-1.5 border-2 border-emerald bg-emerald-aa text-white font-mono text-[11px] uppercase hover:bg-ink cursor-pointer">Approve &amp; Unlock XP</button>
                   <button type="button" data-int-decide="invalidated" data-sid="${escapeHtml(it.sessionId)}" class="px-3 py-1.5 border-2 border-examred bg-white text-examred font-mono text-[11px] uppercase hover:bg-examred hover:text-white cursor-pointer">Invalidate</button>
                 ` : `<span class="font-mono text-[11px] text-pencil uppercase">Resolved: ${escapeHtml(it.reviewDecision)}</span>`}
               </div>

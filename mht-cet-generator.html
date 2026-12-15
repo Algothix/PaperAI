@@ -130,7 +130,7 @@
 
 
 <!-- ============ FULLSCREEN LAUNCH MODAL ============ -->
-<div id="startModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+<div id="startModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-paper border-4 border-ink max-w-md w-full p-6 sm:p-8 shadow-2xl text-center my-auto">
     <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">⚠️</div>
     <h3 class="font-display font-bold text-2xl text-ink mb-2">Ready to Start MHT-CET Test</h3>
@@ -147,7 +147,7 @@
 </div>
 
 <!-- ============ MOBILE / DESKTOP CAUTION MODAL ============ -->
-<div id="cautionModal" class="hidden fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+<div id="cautionModal" role="alertdialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-paper border-4 border-examred max-w-md w-full p-5 sm:p-8 shadow-2xl text-center my-auto">
     <div class="w-10 h-10 sm:w-12 sm:h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mx-auto mb-3">⚠️</div>
     <h3 class="font-display font-bold text-xl sm:text-2xl text-ink mb-2">Test Interrupted</h3>
@@ -568,6 +568,8 @@
     createExamRuntimeUI,
     createWallClockTimer
   } from "./js/ui.js";
+  import { confirmDangerDialog, showAccessibleActionModal } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
   import { renderMascot } from "./js/mascot.js";
   import {
     createQuestionTimeTracker,
@@ -957,18 +959,82 @@
   const generationStepperBox = document.getElementById("generationStepperBox");
   const generationMascotBox = document.getElementById("generationMascotBox");
   if (generationMascotBox) renderMascot(generationMascotBox, "writing", { width: 120, height: 88 });
+  let activeGenAbort = null;
 
-  function updateGenStep(stepIdx, statusText, errorText = "") {
+  function updateGenStep(stepIdx, statusText, errorText = "", extra = {}) {
     if (!generationStepperWrap || !generationStepperBox) return;
     generationStepperWrap.classList.remove("hidden");
     renderStepper(generationStepperBox, stepIdx, {
       statusText,
       errorText,
-      onRetry: errorText ? () => generateBtn.click() : null
+      noteText: errorText ? "" : UX_STRINGS.p1.background.keepOpen,
+      progressPct: extra.progressPct ?? null,
+      progressText: extra.progressText || "",
+      onCancel: extra.onCancel || null,
+      cancelLabel: "Stop generation",
+      onRetry: errorText ? () => generateBtn.click() : null,
     });
   }
 
-  async function generatePaperViaApi() {
+  function renderCancelledOrPartialOutcome(e) {
+    if (!generationStepperWrap || !generationStepperBox) return;
+    generationStepperWrap.classList.remove("hidden");
+    const partial = Array.isArray(e?.partialQuestions) ? e.partialQuestions : [];
+    const target = Number(e?.targetCount) || state.numQuestions;
+    const canStartPartial = Boolean(partial.length > 0 && e?.session?.sessionId);
+
+    if (e?.isCancelled || e?.name === "AbortError") {
+      const bodyMsg = e?.sessionStarted
+        ? UX_STRINGS.p1.cancelled.bodyQuotaUsed
+        : UX_STRINGS.p1.cancelled.bodyNoQuota;
+      generationStepperBox.innerHTML = `
+        <div role="status" class="bg-white border-2 border-ink p-md paper-card-shadow space-y-sm">
+          <div class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-xl text-ink shrink-0" aria-hidden="true">cancel</span>
+            <div class="space-y-1 min-w-0">
+              <p class="font-display text-sm font-bold text-ink">${escapeHtml(UX_STRINGS.p1.cancelled.title)}</p>
+              <p class="font-body text-xs text-graphite">${escapeHtml(bodyMsg)}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-sm">
+            ${canStartPartial ? `<button type="button" id="usePartialReadyBtn" class="paper-btn-primary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.partialSuccess.useReadyLabel(partial.length))}</button>` : ""}
+            <button type="button" id="resetCancelledGenBtn" class="paper-btn-secondary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.cancelled.restartLabel)}</button>
+          </div>
+        </div>`;
+    } else if (canStartPartial) {
+      const failedCount = Math.max(1, target - partial.length);
+      generationStepperBox.innerHTML = `
+        <div role="alert" class="bg-white border-2 border-examred p-md paper-card-shadow space-y-sm">
+          <p class="font-display text-sm font-bold text-ink">${escapeHtml(UX_STRINGS.p1.partialSuccess.genTitle(partial.length, target))}</p>
+          <p class="font-body text-xs text-graphite">${escapeHtml(UX_STRINGS.p1.partialSuccess.genBody(failedCount))}</p>
+          <div class="flex flex-wrap gap-sm">
+            <button type="button" id="usePartialReadyBtn" class="paper-btn-primary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.partialSuccess.useReadyLabel(partial.length))}</button>
+            <button type="button" id="retryGenAfterPartialBtn" class="paper-btn-secondary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.partialSuccess.retryRemainingLabel)}</button>
+          </div>
+        </div>`;
+    } else {
+      updateGenStep(1, "", e.message || "Generation paused. Please try again.");
+      return;
+    }
+
+    generationStepperBox.querySelector("#resetCancelledGenBtn")?.addEventListener("click", () => {
+      generationStepperWrap.classList.add("hidden");
+      formError.classList.add("hidden");
+    });
+    generationStepperBox.querySelector("#retryGenAfterPartialBtn")?.addEventListener("click", () => generateBtn.click());
+    generationStepperBox.querySelector("#usePartialReadyBtn")?.addEventListener("click", () => {
+      generationStepperWrap.classList.add("hidden");
+      const allocatedTime = TIME_MAP[state.numQuestions] || 2700;
+      strictBridge.openConsentModal({
+        sessionId: e.session.sessionId,
+        questionCount: partial.length,
+        durationSec: allocatedTime,
+        meta: { classStd: state.classStd, group: state.group, difficulty: state.difficulty },
+      });
+    });
+  }
+
+  async function generatePaperViaApi(signal) {
     const activeSubjects = state.group === "PCM" ? ["Physics", "Chemistry", "Maths"] : ["Physics", "Chemistry", "Biology"];
     const subjectsPayload = {};
     activeSubjects.forEach((s) => {
@@ -991,10 +1057,15 @@
         ...(adaptivePlan ? { adaptiveTargets: adaptivePlan.targets } : {}),
       },
       {
+        signal,
         normalizeFn: normalizeQuestions,
-        onProgress: ({ stepIndex, btnLabel, statusText }) => {
+        onProgress: ({ stepIndex, btnLabel, statusText, readyCount, targetCount, progressPct }) => {
           generateBtnText.textContent = btnLabel;
-          updateGenStep(stepIndex, statusText);
+          updateGenStep(stepIndex, statusText, "", {
+            progressPct,
+            progressText: `${readyCount} of ${targetCount} ready`,
+            onCancel: () => activeGenAbort?.abort(),
+          });
         },
       }
     );
@@ -1017,10 +1088,12 @@
     }
 
     formError.classList.add("hidden");
+    activeGenAbort?.abort();
+    activeGenAbort = new AbortController();
 
     setLoading(true);
     try {
-      const { session, questions } = await generatePaperViaApi();
+      const { session, questions } = await generatePaperViaApi(activeGenAbort.signal);
       if (generationStepperWrap) generationStepperWrap.classList.add("hidden");
 
       const allocatedTime = TIME_MAP[state.numQuestions] || 2700;
@@ -1031,9 +1104,14 @@
         meta: { classStd: state.classStd, group: state.group, difficulty: state.difficulty },
       });
     } catch (e) {
-      renderGenerationError(formError, e);
-      updateGenStep(1, "", e.message || "Generation paused. Please try again.");
+      if (!e?.isCancelled && e?.name !== "AbortError") {
+        renderGenerationError(formError, e);
+      } else {
+        formError.classList.add("hidden");
+      }
+      renderCancelledOrPartialOutcome(e);
     } finally {
+      activeGenAbort = null;
       setLoading(false);
     }
   });
@@ -1210,7 +1288,23 @@
         autoReason: submissionNote,
       });
     } catch (err) {
-      alert(err?.message || "Failed to submit MHT-CET exam to server. Check your connection and retry.");
+      const isTimeout = Boolean(err?.data?.isTimeout || err?.status === 408 || err?.status === 504);
+      const choice = await showAccessibleActionModal({
+        id: "cetSubmitErrorModal",
+        role: "alertdialog",
+        icon: isTimeout ? "schedule" : "error",
+        tone: "examred",
+        title: isTimeout ? UX_STRINGS.timeout.title : "Could not submit your MHT-CET exam",
+        body: isTimeout ? UX_STRINGS.timeout.examBody : (err?.message || "Check your connection and try again."),
+        actions: [
+          { id: "retry", label: isTimeout ? UX_STRINGS.timeout.actionCheck : UX_STRINGS.common.retry, variant: "primary" },
+          { id: "cancel", label: UX_STRINGS.common.close, variant: "secondary" },
+        ],
+        closeOnEscape: false,
+      });
+      if (choice === "retry") {
+        await evaluateTest(submissionNote);
+      }
     }
   }
 
@@ -1362,9 +1456,9 @@
             </span>
           </div>
         </div>
-        <p class="font-mono text-[10px] text-pencil mb-5">${estimateDisclaimer || ESTIMATE_DISCLAIMER}</p>
+        <p class="font-mono text-[10px] text-pencil mb-5">${escapeHtml(estimateDisclaimer || ESTIMATE_DISCLAIMER)}</p>
 
-        ${submissionNote ? `<p class="font-mono text-xs text-examred mb-4 font-semibold">⚠️ Notice: ${submissionNote}</p>` : ''}
+        ${submissionNote ? `<p class="font-mono text-xs text-examred mb-4 font-semibold">⚠️ Notice: ${escapeHtml(submissionNote)}</p>` : ''}
 
         <!-- Top Metric Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
@@ -1498,17 +1592,36 @@
     scoreBox.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  $("submitTestBtn").addEventListener("click", () => {
-    if (confirm("Are you sure you want to submit your MHT-CET test?")) {
-      evaluateTest("Manual Submission");
-    }
+  $("submitTestBtn").addEventListener("click", async () => {
+    const total = currentPaper?.questions?.length || 0;
+    const answered = Object.values(studentAnswers || {}).filter((v) => v !== undefined && String(v).trim() !== "").length;
+    const unanswered = Math.max(0, total - answered);
+    const marked = reviewList ? reviewList.size : 0;
+    const ok = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.examSubmitTitle,
+      body: UX_STRINGS.confirmations.examSubmitBody({ answered, unanswered, marked }),
+      confirmLabel: UX_STRINGS.confirmations.examSubmitAction,
+      cancelLabel: "Keep writing",
+      returnFocusTo: $("submitTestBtn"),
+    });
+    if (ok) evaluateTest("Manual Submission");
   });
 
   $("retryBtn").classList.add("hidden");
 
   $("printBtn").addEventListener("click", () => window.print());
 
-  $("newTestBtn").addEventListener("click", () => {
+  $("newTestBtn").addEventListener("click", async () => {
+    if (isTestActive && !isTestSubmitted) {
+      const leaveOk = await confirmDangerDialog({
+        title: UX_STRINGS.confirmations.examLeaveTitle,
+        body: UX_STRINGS.confirmations.examLeaveBody,
+        confirmLabel: UX_STRINGS.confirmations.examLeaveAction,
+        cancelLabel: "Keep writing",
+        returnFocusTo: $("newTestBtn"),
+      });
+      if (!leaveOk) return;
+    }
     strictBridge.destroy();
     isTestActive = false;
     outputSection.classList.add("hidden");

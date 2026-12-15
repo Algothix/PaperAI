@@ -1,47 +1,30 @@
 import crypto from "node:crypto";
 import { hashQuestion } from "../../_lib/bank.js";
 import { normalizeSubjectName, normalizeDifficulty } from "../../../js/scoring.js";
+import { sanitizeSvgMarkup, replaceSvgTagBlocksLinear } from "../../../js/ui.js";
 import { cleanPlainText } from "./teacher-validators.js";
 import { TEACHER_MAX_QUESTIONS_PER_TEST } from "./teacher-config.js";
 
 const VALID_TYPES = new Set(["MCQ_SINGLE", "MCQ_MULTIPLE", "NUMERICAL"]);
 const VALID_ORIGINS = new Set(["ai_verified", "edited", "manual"]);
 const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
-const ALLOWED_SVG_TAGS = new Set([
-  "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
-  "text", "tspan", "defs", "marker", "pattern", "clippath", "lineargradient", "radialgradient",
-  "stop", "title", "desc",
-]);
 
 /**
- * Strip unsafe elements & event attributes from AI-generated [SVG: ...] fragments server-side.
+ * Strip unsafe elements & event attributes from AI-generated [SVG: ...] fragments server-side (linear scan, zero ReDoS).
  */
 export function sanitizeTeacherSvgText(rawStr) {
   const s = String(rawStr ?? "");
-  return s.replace(/\[SVG:\s*(<svg[\s\S]*?<\/svg>)\]/gi, (_m, rawSvg) => {
-    let svg = String(rawSvg || "")
-      .replace(/<(script|foreignObject|iframe|object|embed|applet|style)[\s\S]*?<\/\1>/gi, "")
-      .replace(/<(script|foreignObject|iframe|object|embed|applet|style)[^>]*\/?>/gi, "");
-    svg = svg.replace(/<(\/?)([a-zA-Z0-9:-]+)([^>]*)>/g, (_full, slash, rawTag, rawAttrs) => {
-      if (!ALLOWED_SVG_TAGS.has(rawTag.toLowerCase())) return "";
-      if (slash) return `</${rawTag}>`;
-      const attrs = String(rawAttrs || "")
-        .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-        .replace(/\s+(?:xlink:)?(?:href|src|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*'|[^\s>]+)/gi, "")
-        .replace(/\s+style\s*=\s*(?:"[^"]*(?:expression|javascript:|url\s*\()[^"]*"|'[^']*(?:expression|javascript:|url\s*\()[^']*')/gi, "");
-      const selfClose = /\/\s*$/.test(attrs);
-      return `<${rawTag}${attrs.replace(/\/\s*$/, "")}${selfClose ? " /" : ""}>`;
-    });
-    if (!/<svg[\s>]/i.test(svg) || !/<\/svg>/i.test(svg)) return "";
-    return `[SVG: ${svg}]`;
+  return replaceSvgTagBlocksLinear(s, (_m, rawSvg) => {
+    const cleanSvg = sanitizeSvgMarkup(rawSvg);
+    return cleanSvg ? `[SVG: ${cleanSvg}]` : "";
   });
 }
 
 function stripDangerousHtml(raw) {
   let s = String(raw ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
-  // Keep clean AI [SVG: ...] tags if already valid, strip all other HTML tags
+  // Keep clean AI [SVG: ...] tags if already valid, strip all other HTML tags (linear scan)
   const preservedSvgs = [];
-  s = sanitizeTeacherSvgText(s).replace(/\[SVG:\s*<svg[\s\S]*?<\/svg>\]/gi, (m) => {
+  s = replaceSvgTagBlocksLinear(sanitizeTeacherSvgText(s), (m) => {
     const token = `@@TSVG${preservedSvgs.length}@@`;
     preservedSvgs.push(m);
     return token;

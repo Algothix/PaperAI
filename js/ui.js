@@ -66,6 +66,7 @@ export function escapeHtml(str) {
 }
 
 export function showToast(message, type = "info", durationMs = 4000) {
+  if (typeof document === "undefined") return;
   const existing = document.getElementById("paper-toast");
   if (existing) existing.remove();
 
@@ -78,7 +79,9 @@ export function showToast(message, type = "info", durationMs = 4000) {
 
   const toast = document.createElement("div");
   toast.id = "paper-toast";
-  toast.setAttribute("role", "status");
+  const isError = type === "error";
+  toast.setAttribute("role", isError ? "alert" : "status");
+  toast.setAttribute("aria-live", isError ? "assertive" : "polite");
   toast.className = `fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-white border-2 ${borderColor} px-4 py-3 font-mono text-xs text-ink shadow-[4px_4px_0_#0B1D33] max-w-sm w-[calc(100%-2rem)] text-center`;
   toast.textContent = message;
   document.body.appendChild(toast);
@@ -94,39 +97,215 @@ const ALLOWED_SVG_TAGS = new Set([
   "stop", "title", "desc",
 ]);
 
+const FORBIDDEN_SVG_BLOCKS = new Set([
+  "script", "foreignobject", "iframe", "object", "embed", "applet", "style", "animate", "set", "use",
+]);
+
+const SAFE_SVG_ATTRS = new Set([
+  "viewbox", "xmlns", "width", "height", "x", "y", "x1", "y1", "x2", "y2",
+  "cx", "cy", "r", "rx", "ry", "d", "points", "fill", "fill-opacity", "fill-rule",
+  "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "stroke-opacity",
+  "opacity", "transform", "text-anchor", "dominant-baseline", "font-size", "font-family", "font-weight",
+  "dx", "dy", "id", "class", "marker-end", "marker-start", "markerwidth", "markerheight",
+  "refx", "refy", "orient", "offset", "stop-color", "stop-opacity", "preserveaspectratio",
+  "gradientunits", "patternunits", "aria-hidden",
+]);
+
+function findTagCloseIndex(str, ltIdx) {
+  let quote = "";
+  for (let i = ltIdx + 1; i < str.length; i++) {
+    const ch = str[i];
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function sanitizeSvgAttrString(rawAttrs) {
+  const s = String(rawAttrs || "");
+  let i = 0;
+  const kept = [];
+  let selfClosing = false;
+
+  while (i < s.length) {
+    while (i < s.length && (s[i] <= " " || s[i] === "/")) {
+      if (s[i] === "/" && s.slice(i).trim() === "/") selfClosing = true;
+      i++;
+    }
+    if (i >= s.length) break;
+
+    const nameStart = i;
+    while (i < s.length && s[i] > " " && s[i] !== "=" && s[i] !== "/" && s[i] !== ">") {
+      i++;
+    }
+    const rawName = s.slice(nameStart, i);
+    const nameLower = rawName.toLowerCase();
+
+    while (i < s.length && s[i] <= " ") i++;
+
+    let val = "";
+    let hasValue = false;
+    if (i < s.length && s[i] === "=") {
+      hasValue = true;
+      i++;
+      while (i < s.length && s[i] <= " ") i++;
+      if (i < s.length && (s[i] === '"' || s[i] === "'")) {
+        const q = s[i++];
+        const valStart = i;
+        while (i < s.length && s[i] !== q) i++;
+        val = s.slice(valStart, i);
+        if (i < s.length && s[i] === q) i++;
+      } else {
+        const valStart = i;
+        while (i < s.length && s[i] > " " && s[i] !== ">") i++;
+        val = s.slice(valStart, i);
+      }
+    }
+
+    if (!rawName || nameLower.startsWith("on") || !SAFE_SVG_ATTRS.has(nameLower)) {
+      continue;
+    }
+    if (hasValue) {
+      const compactVal = val.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+      if (
+        compactVal.includes("javascript:") ||
+        compactVal.includes("vbscript:") ||
+        compactVal.includes("data:") ||
+        compactVal.includes("expression(")
+      ) {
+        continue;
+      }
+      kept.push(`${rawName}="${escapeHtml(val)}"`);
+    }
+  }
+
+  return {
+    attrStr: kept.length > 0 ? " " + kept.join(" ") : "",
+    selfClosing: selfClosing || /\/\s*$/.test(s),
+  };
+}
+
 /**
- * Strip executable elements/attributes from AI-generated inline SVGs.
+ * Strip executable elements/attributes from AI-generated inline SVGs using DOMPurify (when loaded)
+ * plus a quote-aware, slash-safe linear attribute-allowlisted tokenizer.
  */
 export function sanitizeSvgMarkup(rawSvg) {
   if (!rawSvg || typeof rawSvg !== "string") return "";
-  let s = rawSvg.trim();
-  // Drop dangerous blocks completely
-  s = s.replace(/<(script|foreignObject|iframe|object|embed|applet|style)[\s\S]*?<\/\1>/gi, "");
-  s = s.replace(/<(script|foreignObject|iframe|object|embed|applet|style)[^>]*\/?>/gi, "");
+  let s = rawSvg.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+  if (s.length > 64000) s = s.slice(0, 64000);
 
-  // Filter every tag against ALLOWED_SVG_TAGS and sanitize attributes
-  s = s.replace(/<(\/?)([a-zA-Z0-9:-]+)([^>]*)>/g, (full, slash, rawTag, rawAttrs) => {
+  if (typeof globalThis !== "undefined" && typeof globalThis.DOMPurify?.sanitize === "function") {
+    s = globalThis.DOMPurify.sanitize(s, {
+      USE_PROFILES: { svg: true, svgFilters: false },
+      FORBID_TAGS: ["script", "foreignObject", "iframe", "object", "embed", "applet", "style", "animate", "set", "use"],
+      FORBID_ATTR: ["style"],
+    });
+  }
+
+  const out = [];
+  let i = 0;
+  let skipUntilTag = "";
+
+  while (i < s.length) {
+    const lt = s.indexOf("<", i);
+    if (lt === -1) {
+      if (!skipUntilTag) out.push(escapeHtml(s.slice(i)));
+      break;
+    }
+    if (lt > i && !skipUntilTag) {
+      out.push(escapeHtml(s.slice(i, lt)));
+    }
+    const gt = findTagCloseIndex(s, lt);
+    if (gt === -1) break;
+
+    const inner = s.slice(lt + 1, gt);
+    const m = inner.match(/^\s*(\/?)\s*([a-zA-Z0-9:-]+)([\s\S]*)$/);
+    i = gt + 1;
+    if (!m) continue;
+
+    const isClose = Boolean(m[1]);
+    const rawTag = m[2];
     const tagLower = rawTag.toLowerCase();
-    if (!ALLOWED_SVG_TAGS.has(tagLower)) return "";
-    if (slash) return `</${rawTag}>`;
+    const rawAttrs = m[3] || "";
 
-    let attrs = rawAttrs
-      // Remove inline event handlers (onmouseover, onload, onerror, etc.)
-      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      // Remove javascript:/vbscript:/data: URIs in href/xlink:href/src
-      .replace(/\s+(?:xlink:)?(?:href|src|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*'|[^\s>]+)/gi, "")
-      // Remove CSS expression/javascript inside style
-      .replace(/\s+style\s*=\s*(?:"[^"]*(?:expression|javascript:|url\s*\()[^"]*"|'[^']*(?:expression|javascript:|url\s*\()[^']*')/gi, "");
+    if (skipUntilTag) {
+      if (isClose && tagLower === skipUntilTag) {
+        skipUntilTag = "";
+      }
+      continue;
+    }
 
-    const isSelfClosing = /\/\s*$/.test(attrs);
-    attrs = attrs.replace(/\/\s*$/, "");
-    return `<${rawTag}${attrs}${isSelfClosing ? " /" : ""}>`;
-  });
+    if (FORBIDDEN_SVG_BLOCKS.has(tagLower)) {
+      if (!isClose && !/\/\s*$/.test(rawAttrs)) {
+        skipUntilTag = tagLower;
+      }
+      continue;
+    }
 
-  if (!/<svg[\s>]/i.test(s) || !/<\/svg>/i.test(s)) return "";
-  if (!/viewBox=/i.test(s)) s = s.replace(/<svg/i, '<svg viewBox="0 0 400 160"');
-  if (!/xmlns=/i.test(s)) s = s.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
-  return s;
+    if (!ALLOWED_SVG_TAGS.has(tagLower)) {
+      continue;
+    }
+
+    if (isClose) {
+      out.push(`</${rawTag}>`);
+      continue;
+    }
+
+    const { attrStr, selfClosing } = sanitizeSvgAttrString(rawAttrs);
+    out.push(`<${rawTag}${attrStr}${selfClosing ? " /" : ""}>`);
+  }
+
+  let res = out.join("");
+  if (!/<svg[\s>]/i.test(res) || !/<\/svg>/i.test(res)) return "";
+  if (!/viewBox=/i.test(res)) res = res.replace(/<svg/i, '<svg viewBox="0 0 400 160"');
+  if (!/xmlns=/i.test(res)) res = res.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  return res;
+}
+
+export function replaceSvgTagBlocksLinear(input, replacer) {
+  const s = String(input || "");
+  const out = [];
+  let cursor = 0;
+  while (cursor < s.length) {
+    const start = s.indexOf("[SVG:", cursor);
+    if (start === -1) {
+      const alt = s.indexOf("[svg:", cursor);
+      if (alt === -1) {
+        out.push(s.slice(cursor));
+        break;
+      }
+    }
+    const idx = (() => {
+      const a = s.indexOf("[SVG:", cursor);
+      const b = s.indexOf("[svg:", cursor);
+      if (a === -1) return b;
+      if (b === -1) return a;
+      return Math.min(a, b);
+    })();
+    if (idx === -1) {
+      out.push(s.slice(cursor));
+      break;
+    }
+    out.push(s.slice(cursor, idx));
+    const lowerRest = s.slice(idx).toLowerCase();
+    const svgOpen = lowerRest.indexOf("<svg");
+    const svgClose = svgOpen >= 0 ? lowerRest.indexOf("</svg>", svgOpen) : -1;
+    const bracketClose = svgClose >= 0 ? lowerRest.indexOf("]", svgClose + 6) : -1;
+    if (svgOpen === -1 || svgClose === -1 || bracketClose === -1) {
+      out.push(s.slice(idx, idx + 5));
+      cursor = idx + 5;
+      continue;
+    }
+    const svgRaw = s.slice(idx + svgOpen, idx + svgClose + 6);
+    out.push(replacer(s.slice(idx, idx + bracketClose + 1), svgRaw));
+    cursor = idx + bracketClose + 1;
+  }
+  return out.join("");
 }
 
 export function sanitizeSmiles(smiles) {
@@ -307,7 +486,7 @@ export function formatMathText(str) {
     .replace(/\}\s*\\to\s*\\text\s*\{([^}]+)\}\s*\[\/\]/gi, " — $1")
     .replace(/\\\/\s*\]/gi, "");
 
-  formatted = formatted.replace(/\[SVG:\s*(<svg[\s\S]*?<\/svg>)\]/gi, (_m, svgCode) => {
+  formatted = replaceSvgTagBlocksLinear(formatted, (_m, svgCode) => {
     const cleanSvg = sanitizeSvgMarkup(svgCode);
     if (!cleanSvg) {
       return pushPH(`<span class="font-mono text-xs text-pencil bg-paper px-2 py-1 border border-gridline inline-block">[Diagram omitted]</span>`);
@@ -532,7 +711,7 @@ export function renderAppHeader(container, opts = {}) {
   } = opts;
 
   const desktopNavHtml = showNav
-    ? `<nav id="headerDesktopNav" aria-label="Desktop navigation" class="hidden md:flex items-center gap-1 ml-2 lg:ml-4">
+    ? `<nav id="headerDesktopNav" aria-label="Desktop navigation" class="hidden lg:flex items-center gap-1 ml-2 lg:ml-4">
         ${NAV_ITEMS.map((item) => {
           const isActive = item.id === activeTab;
           return `<a href="${item.href}" data-nav-tab="${item.id}" ${isActive ? 'aria-current="page"' : ""}
@@ -549,12 +728,12 @@ export function renderAppHeader(container, opts = {}) {
     : "";
 
   const gamificationChipsHtml = showGamification
-    ? `<div id="headerGamification" class="hidden items-center gap-1.5">
-        <span id="headerStreakChip" class="px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Current weekend streak">
+    ? `<div id="headerGamification" class="hidden items-center gap-1 sm:gap-1.5">
+        <span id="headerStreakChip" class="px-1.5 sm:px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Current weekend streak">
           <span class="material-symbols-outlined text-examred text-[15px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
-          <span id="headerStreakValue">0 weekends</span>
+          <span id="headerStreakValue">0<span class="hidden sm:inline"> weekends</span></span>
         </span>
-        <span id="headerXpChip" class="px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Total XP">
+        <span id="headerXpChip" class="px-1.5 sm:px-2 py-1 border border-ink bg-white text-ink font-label text-label-md uppercase inline-flex items-center gap-1 tabular-nums" title="Total XP">
           <span class="material-symbols-outlined text-amber text-[15px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
           <span id="headerXpValue">0</span>
         </span>
@@ -562,7 +741,7 @@ export function renderAppHeader(container, opts = {}) {
     : "";
 
   const backLinkHtml = backHref
-    ? `<a href="${backHref}" class="font-label text-label-md text-pencil hover:text-ink uppercase inline-flex items-center gap-1">
+    ? `<a href="${backHref}" class="hit-target-24 font-label text-label-md text-pencil hover:text-ink uppercase inline-flex items-center gap-1">
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
         <span>${escapeHtml(backLabel)}</span>
       </a>`
@@ -570,22 +749,22 @@ export function renderAppHeader(container, opts = {}) {
 
   container.innerHTML = `
     <header class="sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink no-print">
-      <div class="${maxWidthClass} mx-auto px-lg py-md flex items-center justify-between gap-sm">
+      <div class="${maxWidthClass} mx-auto px-md sm:px-lg py-md flex items-center justify-between gap-2 sm:gap-sm">
         <div class="flex items-center gap-sm min-w-0">
           <a href="index.html" class="flex items-center gap-sm shrink-0">
             <div class="w-8 h-8 bg-white border-2 border-ink logo-tilt flex items-center justify-center paper-stamp-shadow">
               <span class="font-display text-title-md font-bold text-ink">P</span>
             </div>
-            <span class="font-headline text-headline-md font-bold tracking-tight text-ink">Paper</span>
+            <span class="${showGamification ? "hidden sm:inline " : ""}font-headline text-headline-md font-bold tracking-tight text-ink">Paper</span>
           </a>
           <span class="hidden lg:inline font-label text-[10px] text-pencil border border-gridline bg-white px-2 py-0.5 uppercase tracking-wider shrink-0">CLASS 11 &amp; 12</span>
           ${desktopNavHtml}
         </div>
 
-        <div class="flex items-center gap-sm shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-sm shrink-0">
           ${backLinkHtml}
           ${gamificationChipsHtml}
-          <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
+          <button id="themeToggleBtn" type="button" class="hit-target-24 border border-ink bg-white px-2.5 py-1 font-label text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
             🌙 DARK
           </button>
           <div id="authNavContainer" class="flex items-center gap-2">
@@ -596,14 +775,14 @@ export function renderAppHeader(container, opts = {}) {
             <div id="userProfileNav" class="hidden items-center gap-2 border-2 border-ink px-2 py-1 bg-white">
               <img id="userAvatar" src="" alt="User profile" class="w-6 h-6 rounded-full border border-ink object-cover" referrerpolicy="no-referrer" />
               <span id="userNameNav" class="font-display font-bold text-xs text-ink hidden sm:inline max-w-[110px] truncate">--</span>
-              <button id="logoutBtn" type="button" class="text-examred font-label hover:underline text-[10px] uppercase cursor-pointer">LOGOUT</button>
+              <button id="logoutBtn" type="button" class="hit-target-24 text-examred font-label hover:underline text-[10px] uppercase cursor-pointer">LOGOUT</button>
             </div>
           </div>
           ${showClock ? '<span id="clock" class="hidden xl:inline font-label text-xs text-pencil tabular-nums border-l border-gridline pl-3">--:--:--</span>' : ""}
         </div>
       </div>
-      <div id="paperOfflineBanner" class="hidden bg-examred text-paper font-label text-xs uppercase text-center px-lg py-xs border-t border-ink">
-        You are offline &mdash; reconnect to generate papers or sync progress.
+      <div id="paperOfflineBanner" role="status" aria-live="polite" class="hidden bg-examred text-paper font-label text-xs uppercase text-center px-lg py-xs border-t border-ink">
+        You are offline &mdash; saved answers stay on this device; reconnect to generate papers or sync progress.
       </div>
     </header>`;
 
@@ -619,6 +798,9 @@ export function renderAppHeader(container, opts = {}) {
     window.addEventListener("offline", syncOnline);
     window.addEventListener("online", syncOnline);
   }
+  if (typeof window !== "undefined") {
+    import("./ui-states.js").then((m) => m.initVersionAndStatusMonitor?.()).catch(() => {});
+  }
 }
 
 /**
@@ -633,7 +815,9 @@ export function updateHeaderGamification({ streak = 0, xp = 0, dueCount = 0, qui
   const streakEl = document.getElementById("headerStreakValue");
   const xpEl = document.getElementById("headerXpValue");
   const stCount = Math.max(0, Number(streak) || 0);
-  if (streakEl) streakEl.textContent = `${stCount} ${stCount === 1 ? "weekend" : "weekends"}`;
+  if (streakEl) {
+    streakEl.innerHTML = `${stCount}<span class="hidden sm:inline"> ${stCount === 1 ? "weekend" : "weekends"}</span>`;
+  }
   if (xpEl) xpEl.textContent = Number(xp || 0).toLocaleString();
 
   const dot = document.getElementById("reviseDueDot");
@@ -690,14 +874,14 @@ export function renderBottomNav(container, { activeTab = "home", dueCount = 0, h
         ${sidebarLinksHtml}
       </nav>
       <div class="border-t border-gridline pt-sm space-y-1 font-label text-[10px] text-pencil">
-        <a href="top-questions.html" class="block hover:text-ink hover:underline uppercase text-examred font-semibold">Most Missed Qs</a>
-        <a href="about.html" class="block hover:text-ink hover:underline uppercase">About Paper AI</a>
+        <a href="top-questions.html" class="hit-target-24 block hover:text-ink hover:underline uppercase text-examred font-semibold">Most Missed Qs</a>
+        <a href="about.html" class="hit-target-24 block hover:text-ink hover:underline uppercase">About Paper AI</a>
         <span>JEE &middot; NEET &middot; MHT-CET</span>
       </div>
     </aside>
 
-    <nav id="appBottomNav" aria-label="Primary navigation" class="${hidden ? "hidden " : ""}md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
-      <div class="max-w-md mx-auto grid grid-cols-6">
+    <nav id="appBottomNav" aria-label="Primary navigation" class="${hidden ? "hidden " : ""}lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
+      <div class="max-w-lg mx-auto grid grid-cols-6">
         ${NAV_ITEMS.map((item, idx) => {
           const isActive = item.id === activeTab;
           const borderRight = idx < NAV_ITEMS.length - 1 ? "border-r border-gridline" : "";
@@ -732,13 +916,13 @@ export function renderAppFooter(container, { maxWidthClass = "max-w-6xl" } = {})
         </div>
         <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
           <div class="flex items-center gap-4 uppercase">
-            <a href="about.html" class="hover:text-ink hover:underline transition-colors">About</a>
+            <a href="about.html" class="hit-target-24 hover:text-ink hover:underline transition-colors">About</a>
             <span>&middot;</span>
-            <a href="feedback.html" class="hover:text-ink hover:underline transition-colors">Feedback</a>
+            <a href="feedback.html" class="hit-target-24 hover:text-ink hover:underline transition-colors">Feedback</a>
             <span>&middot;</span>
-            <a href="privacy.html" class="hover:text-ink hover:underline transition-colors">Privacy</a>
+            <a href="privacy.html" class="hit-target-24 hover:text-ink hover:underline transition-colors">Privacy</a>
             <span>&middot;</span>
-            <a href="terms.html" class="hover:text-ink hover:underline transition-colors">Terms</a>
+            <a href="terms.html" class="hit-target-24 hover:text-ink hover:underline transition-colors">Terms</a>
           </div>
           <div class="flex flex-wrap justify-center gap-2 font-label text-[10px] uppercase">
             <span class="border border-jeeblue bg-white px-2 py-0.5 text-jeeblue whitespace-nowrap shrink-0">JEE</span>
@@ -753,41 +937,89 @@ export function renderAppFooter(container, { maxWidthClass = "max-w-6xl" } = {})
 /**
  * Render the 4-step Stitch generation progress stepper into a container.
  */
-export function renderStepper(container, activeIndex = 0, { steps = ["Selecting", "Generating", "Verifying", "Ready"], statusText = "", errorText = "", onRetry = null } = {}) {
+export function renderStepper(
+  container,
+  activeIndex = 0,
+  {
+    steps = ["Selecting", "Generating", "Verifying", "Ready"],
+    statusText = "",
+    errorText = "",
+    noteText = "",
+    progressText = "",
+    progressPct = null,
+    onRetry = null,
+    onCancel = null,
+    cancelLabel = "Cancel generation",
+  } = {}
+) {
   if (!container) return;
+  const colsClass =
+    steps.length >= 6
+      ? "grid-cols-3 sm:grid-cols-7"
+      : steps.length === 5
+      ? "grid-cols-3 sm:grid-cols-5"
+      : steps.length === 3
+      ? "grid-cols-3"
+      : steps.length === 2
+      ? "grid-cols-2"
+      : "grid-cols-2 sm:grid-cols-4";
+
   const colsHtml = steps
     .map((label, idx) => {
       const done = idx < activeIndex;
       const current = idx === activeIndex;
       const badgeClass = done
-        ? "bg-emerald text-white border-ink motion-check-pop"
+        ? "bg-emerald-aa text-white border-ink motion-check-pop"
         : current
         ? "bg-ink text-paper border-ink"
-        : "bg-paper text-pencil border-gridline";
+        : "bg-paper text-pencil border-control-aa";
       const labelClass = done || current ? "text-ink font-semibold" : "text-pencil";
       const wrapClass = current ? "border-b-2 border-ink pb-xs" : "";
       const marker = done
         ? `<span class="material-symbols-outlined text-label-md" aria-hidden="true">check</span>`
         : `<span class="font-label text-label-md">${idx + 1}</span>`;
       return `
-        <div class="flex flex-col items-center gap-xs ${wrapClass}">
+        <div class="flex flex-col items-center gap-xs text-center ${wrapClass}">
           <div class="w-6 h-6 border flex items-center justify-center ${badgeClass}">${marker}</div>
-          <span class="font-label text-[11px] uppercase ${labelClass}">${escapeHtml(label)}</span>
+          <span class="font-label text-[10px] sm:text-[11px] uppercase leading-tight ${labelClass}">${escapeHtml(label)}</span>
         </div>`;
     })
     .join("");
 
+  const hasPct = typeof progressPct === "number" && Number.isFinite(progressPct);
+  const clampedPct = hasPct ? Math.max(0, Math.min(100, Math.round(progressPct))) : 0;
+  const barHtml = hasPct
+    ? `<div class="space-y-1">
+        <div class="flex items-center justify-between font-label text-[11px] text-ink">
+          <span>${escapeHtml(progressText || `${clampedPct}% complete`)}</span>
+          <span class="tabular-nums">${clampedPct}%</span>
+        </div>
+        <div class="w-full h-2.5 bg-paper border border-control-aa overflow-hidden" role="progressbar" aria-valuenow="${clampedPct}" aria-valuemin="0" aria-valuemax="100">
+          <div class="h-full bg-ink transition-all duration-200" style="width: ${clampedPct}%;"></div>
+        </div>
+      </div>`
+    : "";
+
   container.innerHTML = `
-    <div class="space-y-3">
-      <div class="grid grid-cols-4 gap-xs bg-white border-2 border-ink p-md paper-card-shadow">
+    <div class="space-y-3" role="status" aria-live="polite">
+      <div class="grid ${colsClass} gap-xs bg-white border-2 border-ink p-md paper-card-shadow">
         ${colsHtml}
       </div>
+      ${barHtml}
       ${statusText ? `<p class="font-label text-label-md text-pencil text-center">${escapeHtml(statusText)}</p>` : ""}
+      ${noteText ? `<p class="font-label text-[11px] text-graphite text-center">${escapeHtml(noteText)}</p>` : ""}
+      ${
+        typeof onCancel === "function"
+          ? `<div class="flex justify-center">
+              <button type="button" id="stepperCancelBtn" class="paper-btn-secondary py-1.5 px-4 text-xs min-h-[44px]">${escapeHtml(cancelLabel)}</button>
+            </div>`
+          : ""
+      }
       ${
         errorText
-          ? `<div class="border-l-2 border-examred bg-white p-md flex items-center justify-between gap-3">
+          ? `<div role="alert" class="border-l-2 border-examred bg-white p-md flex flex-wrap items-center justify-between gap-3">
               <p class="font-label text-xs text-examred">${escapeHtml(errorText)}</p>
-              ${onRetry ? '<button type="button" id="stepperRetryBtn" class="paper-btn-secondary py-1.5 px-3 text-[11px]">Try again</button>' : ""}
+              ${onRetry ? '<button type="button" id="stepperRetryBtn" class="paper-btn-secondary py-1.5 px-3 text-[11px] min-h-[44px]">Try again</button>' : ""}
             </div>`
           : ""
       }
@@ -796,6 +1028,10 @@ export function renderStepper(container, activeIndex = 0, { steps = ["Selecting"
   if (onRetry) {
     const retryBtn = container.querySelector("#stepperRetryBtn");
     if (retryBtn) retryBtn.addEventListener("click", onRetry);
+  }
+  if (typeof onCancel === "function") {
+    const cancelBtn = container.querySelector("#stepperCancelBtn");
+    if (cancelBtn) cancelBtn.addEventListener("click", onCancel);
   }
 }
 
@@ -1121,7 +1357,7 @@ export function createExamRuntimeUI({
             <span class="font-mono text-[10px] text-pencil uppercase block">QUESTION NAVIGATOR</span>
             <h3 id="examPaletteTitle" class="font-display text-lg font-bold text-ink">Question Palette</h3>
           </div>
-          <button type="button" id="closeExamPaletteBtn" class="font-mono text-xs font-bold text-examred hover:underline uppercase cursor-pointer">CLOSE [ESC]</button>
+          <button type="button" id="closeExamPaletteBtn" class="hit-target-24 font-mono text-xs font-bold text-examred hover:underline uppercase cursor-pointer">CLOSE [ESC]</button>
         </div>
         <div class="flex flex-wrap gap-3 font-mono text-[11px] text-pencil">
           <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 bg-ink inline-block border border-ink"></span> Answered</span>
@@ -1186,7 +1422,7 @@ export function createExamRuntimeUI({
 
       const cls = ans
         ? "bg-ink text-paper border-ink"
-        : "bg-white text-ink border-gridline hover:border-ink";
+        : "bg-white text-ink border-control-aa hover:border-ink";
       const flagDot = flag
         ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber border border-ink"></span>'
         : "";
@@ -1215,6 +1451,26 @@ export function createExamRuntimeUI({
     paletteBtn.addEventListener("click", () => {
       refreshPalette();
       sheet.classList.remove("hidden");
+      const firstFocus = sheet.querySelector("#closeExamPaletteBtn") || sheet.querySelector("button");
+      firstFocus?.focus?.();
+    });
+  }
+
+  if (!sheet.dataset.focusTrapBound) {
+    sheet.dataset.focusTrapBound = "1";
+    sheet.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab" || sheet.classList.contains("hidden")) return;
+      const focusables = [...sheet.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     });
   }
 
