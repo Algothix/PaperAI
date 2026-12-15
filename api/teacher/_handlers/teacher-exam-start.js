@@ -31,7 +31,7 @@ import {
   TEACHER_RESULT_RETENTION_DAYS,
   TEACHER_SYNC_INTERVAL_SEC,
 } from "../_lib/teacher-config.js";
-import { hashInviteCode, hashLivePin, normalizeInviteCode } from "../_lib/teacher-invites.js";
+import { hashInviteCode, hashLivePin, normalizeInviteCode, verifyLivePinHash } from "../_lib/teacher-invites.js";
 import {
   attemptTokenHash,
   buildOpaqueAttemptPaper,
@@ -212,8 +212,7 @@ export async function runTeacherExamStart({
     if (paper.pinDeadlineAt && nowMs > Number(paper.pinDeadlineAt)) {
       return { status: 403, body: { code: "PIN_EXPIRED", error: "The Live PIN deadline for this test has passed." } };
     }
-    const providedPinHash = hashLivePin(body.pin);
-    if (!providedPinHash || !timingSafeHashEqual(providedPinHash, paper.pinHash || "")) {
+    if (!verifyLivePinHash(body.pin, paper.pinHash || "")) {
       return { status: 403, body: { code: "INVALID_PIN", error: "Incorrect Live Classroom PIN." } };
     }
   }

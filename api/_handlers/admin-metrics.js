@@ -1,4 +1,4 @@
-import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { authenticateRequest, hasRecentAuthTime, isAdminIdentity, sendJson } from "../_lib/auth.js";
 import { isValidFirestoreDocId } from "../_lib/http.js";
 import { awardTestRewards } from "../_lib/rewards.js";
 import { getExamBenchmarkSecPerQ } from "../../js/exam-config.js";
@@ -224,15 +224,24 @@ export async function collectAdminMetrics(db, { pruneSessions = false, nowMs = D
 }
 
 export default async function handler(req, res) {
-  const auth = await authenticateRequest(req, res, { allowedMethod: "POST" });
+  const auth = await authenticateRequest(req, res, { allowedMethod: "POST", checkRevoked: true });
   if (!auth.ok) return;
 
-  const { db, email, body, corsHeaders } = auth;
+  const { db, email, body, token, corsHeaders } = auth;
   if (!isAdminIdentity(auth)) {
     return sendJson(res, 403, { error: "Admin access required." }, corsHeaders);
   }
 
   const action = String(body?.action || "").trim();
+  const SENSITIVE_ACTIONS = new Set(["resolve-integrity", "set-accommodation", "prune-sessions"]);
+  if (SENSITIVE_ACTIONS.has(action) && !hasRecentAuthTime(token, 1800)) {
+    return sendJson(
+      res,
+      401,
+      { error: "Recent sign-in required for privileged admin actions.", code: "auth/requires-recent-login" },
+      corsHeaders
+    );
+  }
   try {
     if (action === "list-integrity") {
       const queue = await listIntegrityQueue(db, {
@@ -251,7 +260,7 @@ export default async function handler(req, res) {
     }
     if (action === "get-accommodation") {
       const targetUid = String(body.targetUid || "").trim();
-      if (!targetUid) return sendJson(res, 400, { error: "targetUid is required." }, corsHeaders);
+      if (!isValidFirestoreDocId(targetUid)) return sendJson(res, 400, { error: "Valid targetUid is required." }, corsHeaders);
       const snap = await db.collection("users").doc(targetUid).collection("meta").doc("accommodations").get();
       const data = snap.exists ? snap.data() || {} : { extraTimePercent: 0, extraMinutes: 0 };
       return sendJson(res, 200, { ok: true, ...data }, corsHeaders);

@@ -36,9 +36,14 @@ const DEFAULT_ADMIN_EMAILS = [
   "paperaitestgenerator@gmail.com",
 ];
 
+export const RECENT_AUTH_WINDOW_SEC = 300;
+
 export function getAllowedAdminEmails() {
   const raw = (process.env.ADMIN_EMAILS || "").trim();
-  if (!raw) return DEFAULT_ADMIN_EMAILS;
+  if (!raw) {
+    const isProd = process.env.VERCEL_ENV === "production" || process.env.CONTEXT === "production";
+    return isProd ? [] : DEFAULT_ADMIN_EMAILS;
+  }
   return raw
     .split(",")
     .map((s) => s.trim().toLowerCase())
@@ -52,16 +57,32 @@ export function isAdminIdentity(auth) {
   return Boolean(auth.token?.email_verified && getAllowedAdminEmails().includes(email));
 }
 
+export function hasRecentAuthTime(token = {}, maxAgeSec = RECENT_AUTH_WINDOW_SEC, nowMs = Date.now()) {
+  const nowSec = Math.floor(nowMs / 1000);
+  const authTimeSec = Number(token?.auth_time) || 0;
+  if (!authTimeSec) return false;
+  const ageSec = nowSec - authTimeSec;
+  return ageSec <= maxAgeSec && ageSec >= -60;
+}
+
 export { getCorsHeaders, sendJson };
 
 /**
  * Authenticate a Vercel Node Function request via Firebase ID token (Authorization: Bearer <token>).
- * Enforces ALLOWED_ORIGIN, allowed HTTP methods, body size cap, and fails closed on auth/config errors.
+ * Enforces ALLOWED_ORIGIN, allowed HTTP methods, body size cap, optional revocation & auth_time checks.
  */
 export async function authenticateRequest(
   req,
   res,
-  { allowedMethod = "POST", allowedMethods = null, maxBodyBytes = 262144, cacheControl = "no-store" } = {}
+  {
+    allowedMethod = "POST",
+    allowedMethods = null,
+    maxBodyBytes = 262144,
+    cacheControl = "no-store",
+    checkRevoked = false,
+    requireRecentAuth = false,
+    recentAuthMaxAgeSec = RECENT_AUTH_WINDOW_SEC,
+  } = {}
 ) {
   const precheck = checkMethodAndCors(req, res, { allowedMethod, allowedMethods, cacheControl });
   if (!precheck.ok) {
@@ -87,9 +108,31 @@ export async function authenticateRequest(
 
   let decoded;
   try {
-    decoded = await admin.auth.verifyIdToken(match[1].trim());
-  } catch {
-    sendJson(res, 401, { error: "Invalid or expired authentication token." }, corsHeaders);
+    decoded = await admin.auth.verifyIdToken(match[1].trim(), Boolean(checkRevoked));
+  } catch (err) {
+    const isRevoked = err?.code === "auth/id-token-revoked";
+    sendJson(
+      res,
+      401,
+      {
+        error: isRevoked ? "Session has been revoked. Please sign in again." : "Invalid or expired authentication token.",
+        ...(isRevoked ? { code: "auth/id-token-revoked" } : {}),
+      },
+      corsHeaders
+    );
+    return { ok: false, corsHeaders };
+  }
+
+  if (requireRecentAuth && !hasRecentAuthTime(decoded, recentAuthMaxAgeSec)) {
+    sendJson(
+      res,
+      401,
+      {
+        error: "Recent sign-in required for this sensitive action. Please sign in again.",
+        code: "auth/requires-recent-login",
+      },
+      corsHeaders
+    );
     return { ok: false, corsHeaders };
   }
 

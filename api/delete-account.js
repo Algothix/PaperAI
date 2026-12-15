@@ -291,7 +291,7 @@ export async function deleteAccountWithDeps(
 }
 
 export default async function handler(req, res) {
-  const auth = await authenticateRequest(req, res, { allowedMethod: "POST", maxBodyBytes: 4096 });
+  const auth = await authenticateRequest(req, res, { allowedMethod: "POST", maxBodyBytes: 4096, checkRevoked: true });
   if (!auth.ok) return;
 
   const { db, authAdmin, uid, token, body, corsHeaders } = auth;

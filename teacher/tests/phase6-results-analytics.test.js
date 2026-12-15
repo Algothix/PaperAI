@@ -12,6 +12,7 @@ import { runTeacherExamSubmit } from "../../api/teacher/_handlers/teacher-exam-s
 import { formatStudentCardModel, formatClassCardModel } from "../js/teacher-result-cards.js";
 import { csvEscapeCell } from "../js/teacher-csv.js";
 import { hashInviteCode } from "../../api/teacher/_lib/teacher-invites.js";
+import { emailResultDocId } from "../../api/teacher/_lib/teacher-attempts.js";
 import { sha256Hex } from "../../api/teacher/_lib/teacher-auth.js";
 import { TEACHER_COLLECTIONS } from "../../api/teacher/_lib/teacher-config.js";
 
@@ -316,7 +317,7 @@ test("teacher-reset-attempt clears cookie tombstones + result + reactivates invi
   assert.equal(blocked.status, 409);
 
   // Teacher resets attempt (writes audit log + clears tombstone + reactivates invite)
-  const emailHash = sha256Hex("email:dev@student.edu");
+  const emailHash = emailResultDocId("dev@student.edu");
   const resetRes = await runTeacherResetAttempt({
     db,
     uid: "owner_t",

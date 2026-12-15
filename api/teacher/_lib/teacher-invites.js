@@ -8,7 +8,7 @@ import {
   TEACHER_SHARE_CODE_ALPHABET,
   TEACHER_SHARE_CODE_LEN,
 } from "./teacher-config.js";
-import { sha256Hex } from "./teacher-auth.js";
+import { hmacSha256Hex, sha256Hex, timingSafeHashEqual } from "./teacher-auth.js";
 
 const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const LIVE_PIN_RE = /^[A-Z0-9]{4,8}$/;
@@ -52,7 +52,7 @@ export function generateInviteCode(len = 12) {
 export function hashInviteCode(code) {
   const norm = normalizeInviteCode(code);
   if (!norm) return "";
-  return sha256Hex(`invite:${norm}`);
+  return hmacSha256Hex("invite", norm);
 }
 
 export function sanitizeLivePin(raw) {
@@ -67,5 +67,15 @@ export function sanitizeLivePin(raw) {
 export function hashLivePin(pin) {
   const clean = sanitizeLivePin(pin);
   if (!clean) return "";
-  return sha256Hex(`pin:${clean}`);
+  return hmacSha256Hex("pin", clean);
+}
+
+export function verifyLivePinHash(rawPin, storedHash) {
+  const clean = sanitizeLivePin(rawPin);
+  const expected = String(storedHash || "");
+  if (!clean || !expected) return false;
+  return (
+    timingSafeHashEqual(hmacSha256Hex("pin", clean), expected) ||
+    timingSafeHashEqual(sha256Hex(`pin:${clean}`), expected)
+  );
 }

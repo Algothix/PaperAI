@@ -1,4 +1,4 @@
-import { authenticateRequest, isAdminIdentity, sendJson } from "../_lib/auth.js";
+import { authenticateRequest, hasRecentAuthTime, isAdminIdentity, sendJson } from "../_lib/auth.js";
 import { isValidFirestoreDocId } from "../_lib/http.js";
 import { validateTestimonialInput } from "../../js/feedback-validation.js";
 import { runWithIdempotency } from "../_lib/idempotency.js";
@@ -216,12 +216,21 @@ export default async function handler(req, res) {
   const auth = await authenticateRequest(req, res, {
     allowedMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     maxBodyBytes: 16384,
+    checkRevoked: true,
   });
   if (!auth.ok) return;
 
-  const { db, email, method, query, body, corsHeaders } = auth;
+  const { db, email, method, query, body, token, corsHeaders } = auth;
   if (!isAdminIdentity(auth)) {
     return sendJson(res, 403, { error: "Admin access required." }, corsHeaders);
+  }
+  if ((method === "POST" || method === "PATCH" || method === "DELETE") && !hasRecentAuthTime(token, 1800)) {
+    return sendJson(
+      res,
+      401,
+      { error: "Recent sign-in required to manage testimonials.", code: "auth/requires-recent-login" },
+      corsHeaders
+    );
   }
 
   try {

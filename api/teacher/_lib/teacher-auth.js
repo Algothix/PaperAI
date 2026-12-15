@@ -7,6 +7,35 @@ export function sha256Hex(value) {
   return crypto.createHash("sha256").update(String(value ?? ""), "utf8").digest("hex");
 }
 
+export function getTeacherHmacVersion() {
+  return String(process.env.TEACHER_HMAC_KEY_VERSION || "v1").trim() || "v1";
+}
+
+export function getTeacherHmacKey() {
+  const raw = String(process.env.TEACHER_HMAC_SECRET || "").trim();
+  if (raw.length >= 16) return raw;
+  const sa = String(process.env.FIREBASE_SERVICE_ACCOUNT_B64 || "").trim();
+  if (sa) {
+    return crypto.createHash("sha256").update(`teacher-hmac-derived:${sa}`, "utf8").digest("hex");
+  }
+  const isProd = process.env.VERCEL_ENV === "production" || process.env.CONTEXT === "production";
+  if (isProd) {
+    throw new Error("Server misconfiguration: TEACHER_HMAC_SECRET is required in production.");
+  }
+  return "paper-ai-local-test-hmac-secret-do-not-use-in-prod";
+}
+
+/**
+ * Keyed HMAC-SHA-256 hex digest (64 hex chars) for low-entropy secrets (PINs, invites, email locks).
+ */
+export function hmacSha256Hex(purpose, value, secretOverride = "") {
+  const key = String(secretOverride || getTeacherHmacKey());
+  return crypto
+    .createHmac("sha256", key)
+    .update(`${String(purpose || "default")}:${String(value ?? "")}`, "utf8")
+    .digest("hex");
+}
+
 export function timingSafeHashEqual(hexA, hexB) {
   const a = String(hexA || "");
   const b = String(hexB || "");
@@ -34,8 +63,8 @@ export function getClientIpAddress(req) {
 
 export function hashClientIp(req) {
   const ip = getClientIpAddress(req) || "unknown";
-  const salt = String(process.env.TEACHER_IP_HASH_SALT || process.env.ALLOWED_ORIGIN || "paper-ai-teacher").slice(0, 64);
-  return sha256Hex(`${salt}|${ip}`);
+  const salt = String(process.env.TEACHER_IP_HASH_SALT || "").trim() || getTeacherHmacKey();
+  return hmacSha256Hex("ip", ip, salt);
 }
 
 export function parseCookies(req) {
@@ -140,7 +169,7 @@ export async function suspendTeacherAccount(db, authAdmin, uid, { reason = "", n
  * Authenticate a signed-in Paper AI user and auto-verify them unless suspended/rejected.
  */
 export async function authenticateTeacher(req, res, opts = {}) {
-  const auth = await authenticateRequest(req, res, opts);
+  const auth = await authenticateRequest(req, res, { checkRevoked: true, ...opts });
   if (!auth.ok) return auth;
 
   const { db, corsHeaders } = auth;

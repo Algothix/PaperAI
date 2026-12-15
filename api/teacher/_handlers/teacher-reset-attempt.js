@@ -175,7 +175,13 @@ export async function runTeacherResetAttempt({
 }
 
 export default async function handler(req, res) {
-  const auth = await authenticateTeacher(req, res, { allowedMethod: "POST", maxBodyBytes: 8192 });
+  const auth = await authenticateTeacher(req, res, {
+    allowedMethod: "POST",
+    maxBodyBytes: 8192,
+    checkRevoked: true,
+    requireRecentAuth: true,
+    recentAuthMaxAgeSec: 1800,
+  });
   if (!auth.ok) return;
 
   const { db, uid, email, body, corsHeaders } = auth;

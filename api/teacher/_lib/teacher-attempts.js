@@ -25,6 +25,7 @@ import {
   isTurnstileRequired,
 } from "./teacher-config.js";
 import {
+  hmacSha256Hex,
   sha256Hex,
   timingSafeHashEqual,
   generateOpaqueToken,
@@ -37,7 +38,7 @@ const LETTER_OPTS = ["A", "B", "C", "D", "E"];
 
 export function emailResultDocId(email) {
   const norm = normalizeEmail(email);
-  return sha256Hex(`email:${norm}`);
+  return hmacSha256Hex("email", norm);
 }
 
 export function normalizeDuplicateNameKey(name) {
