@@ -162,7 +162,7 @@ export function buildOpaqueAttemptPaper({ paper, sessionId, guestName, guestEmai
 
   const shuffled = shufflePaperForStudent({
     questions: canonicalQuestions,
-    seedStr: sessionId,
+    seedStr: crypto.randomBytes(16).toString("hex"),
     examKey: paper.exam || "jee",
   });
 
@@ -416,6 +416,8 @@ export async function finalizeTeacherAttempt(
   };
 
   const resultLookupRef = db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`resptr_${resHash}`);
+  const activeLockRef = db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`lock_${testId}_${emailHash}`);
+  let txFinalized = true;
 
   await db.runTransaction(async (tx) => {
     const [tSnap, sSnap, existResSnap] = await Promise.all([
@@ -425,6 +427,10 @@ export async function finalizeTeacherAttempt(
     ]);
 
     if (existResSnap.exists) {
+      txFinalized = false;
+      tx.delete(activeLockRef);
+      tx.delete(sessionRef);
+      tx.delete(keyRef);
       return;
     }
 
@@ -518,10 +524,20 @@ export async function finalizeTeacherAttempt(
       resultsReleaseAt: sessionDoc.resultsReleaseAt,
       expireAt,
     });
-    // DELETE transient session & keys holding student answers
+    // DELETE transient session, lock, & keys holding student answers
+    tx.delete(activeLockRef);
     tx.delete(sessionRef);
     tx.delete(keyRef);
   });
+
+  if (!txFinalized) {
+    return {
+      alreadyFinalized: true,
+      resultsReleaseAt: sessionDoc.resultsReleaseAt,
+      submittedAt: nowMs,
+      resultToken: null,
+    };
+  }
 
   return {
     alreadyFinalized: false,

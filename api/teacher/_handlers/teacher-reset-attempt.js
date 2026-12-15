@@ -89,6 +89,9 @@ export async function runTeacherResetAttempt({
       db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`resptr_${resultData.resultTokenHash}`).delete().catch(() => {})
     );
   }
+  cleanupOps.push(
+    db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`lock_${testId}_${emailHash}`).delete().catch(() => {})
+  );
 
   // If the student entered via an email-bound or synthetic invite, reactivate it for 1 fresh use
   if (resultData?.email) {

@@ -14,6 +14,7 @@ import {
 } from "../_lib/teacher-auth.js";
 import {
   TEACHER_COLLECTIONS,
+  TEACHER_EXAM_GRACE_SEC,
   TEACHER_RESULT_RETENTION_MS,
 } from "../_lib/teacher-config.js";
 import { finalizeTeacherAttempt } from "../_lib/teacher-attempts.js";
@@ -69,21 +70,32 @@ export async function runTeacherPurgeExpired({
     if (!isOwner && !testIdsInScope.has(s.testId)) continue;
 
     const expiredAt = Number(s.expireAt) || 0;
-    const isTerminal = s.status === "submitted" || s.status === "expired";
-    if (!isTerminal && (!expiredAt || nowMs < expiredAt)) continue;
+    const deadlineAt = Number(s.deadlineAt) || 0;
+    const graceEnd = deadlineAt > 0 ? deadlineAt + TEACHER_EXAM_GRACE_SEC * 1000 : expiredAt;
+    const pastExamWindow = graceEnd > 0 && nowMs >= graceEnd;
+    if (!pastExamWindow && (!expiredAt || nowMs < expiredAt)) continue;
 
-    if (s.status === "started" && s.testId && expiredAt && nowMs >= expiredAt) {
-      const paperSnap = await db.collection(TEACHER_COLLECTIONS.PAPERS).doc(s.testId).get().catch(() => null);
+    if (s.testId && pastExamWindow) {
+      const [paperSnap, keySnap] = await Promise.all([
+        db.collection(TEACHER_COLLECTIONS.PAPERS).doc(s.testId).get().catch(() => null),
+        db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(sd.id).get().catch(() => null),
+      ]);
       if (paperSnap?.exists) {
+        const paperData = paperSnap.data() || {};
+        const keyData = keySnap?.exists
+          ? keySnap.data() || {}
+          : { entries: [], marking: paperData.marking || {}, exam: paperData.exam || "jee" };
         try {
-          await finalizeTeacherAttempt({
-            db,
-            sessionDoc: { sessionId: sd.id, ...s },
-            paper: paperSnap.data(),
+          const fin = await finalizeTeacherAttempt(db, {
+            testId: s.testId,
+            sessionId: sd.id,
+            sessionDoc: s,
+            keyDoc: keyData,
             nowMs,
-            autoReason: "retention_purge",
           });
-          stats.sessionsFinalized += 1;
+          if (!fin?.alreadyFinalized) {
+            stats.sessionsFinalized += 1;
+          }
           stats.sessionsDeleted += 1;
           continue;
         } catch {
@@ -94,6 +106,9 @@ export async function runTeacherPurgeExpired({
 
     await db.collection(TEACHER_COLLECTIONS.EXAM_SESSIONS).doc(sd.id).delete().catch(() => {});
     await db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(sd.id).delete().catch(() => {});
+    if (s.testId && s.emailHash) {
+      await db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`lock_${s.testId}_${s.emailHash}`).delete().catch(() => {});
+    }
     stats.sessionsDeleted += 1;
     stats.keysDeleted += 1;
   }
@@ -149,8 +164,8 @@ export async function runTeacherPurgeExpired({
     const rlSnap = await db.collection(TEACHER_COLLECTIONS.RATE_LIMITS).limit(maxPerPhase).get().catch(() => null);
     for (const rld of rlSnap?.docs || []) {
       const d = rld.data() || {};
-      const resetAt = Number(d.resetAtMs) || 0;
-      if (resetAt > 0 && resetAt + 3600_000 < nowMs) {
+      const exp = Number(d.expiresAt) || (Number(d.resetAtMs) ? Number(d.resetAtMs) + 3600_000 : 0);
+      if (exp > 0 && exp < nowMs) {
         await db.collection(TEACHER_COLLECTIONS.RATE_LIMITS).doc(rld.id).delete().catch(() => {});
         stats.rateLimitsCleaned += 1;
       }

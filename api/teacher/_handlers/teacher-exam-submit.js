@@ -83,7 +83,12 @@ export async function runTeacherExamSubmit({
 
   const sessRef = db.collection(TEACHER_COLLECTIONS.EXAM_SESSIONS).doc(sessionId);
   const keyRef = db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(sessionId);
-  const [sessSnap, keySnap] = await Promise.all([sessRef.get(), keyRef.get()]);
+  const testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(testId);
+  const [sessSnap, keySnap, testSnap] = await Promise.all([
+    sessRef.get(),
+    keyRef.get(),
+    testRef.get().catch(() => null),
+  ]);
 
   if (!sessSnap.exists) {
     return { status: 404, body: { error: "Exam session not found or expired." } };
@@ -94,35 +99,56 @@ export async function runTeacherExamSubmit({
     return { status: 403, body: { error: "Invalid attempt credentials." } };
   }
 
-  if (reqSeq <= (Number(sessionDoc.lastSeq) || 0)) {
-    return {
-      status: 409,
-      body: { code: "STALE_SEQUENCE", error: "Out-of-order or replayed submit request rejected." },
-    };
-  }
-
   const ansCheck = validateAndNormalizeAttemptAnswers(body.answers, sessionDoc);
   if (!ansCheck.ok) {
     return { status: 400, body: { error: ansCheck.error } };
   }
 
-  const deadlineAt = Number(sessionDoc.deadlineAt) || 0;
-  const graceMs = TEACHER_EXAM_GRACE_SEC * 1000;
-  const pastDeadline = deadlineAt > 0 && nowMs > deadlineAt + graceMs;
+  // Atomically claim rising seq in a transaction before finalizing so concurrent replay submits fail 409
+  const seqTx = await db.runTransaction(async (tx) => {
+    const curSnap = await tx.get(sessRef);
+    if (!curSnap.exists) {
+      return { ok: false, status: 404, body: { error: "Exam session not found or expired." } };
+    }
+    const curDoc = curSnap.data() || {};
+    if (reqSeq <= (Number(curDoc.lastSeq) || 0)) {
+      return {
+        ok: false,
+        status: 409,
+        body: { code: "STALE_SEQUENCE", error: "Out-of-order or replayed submit request rejected." },
+      };
+    }
+    tx.set(sessRef, { lastSeq: reqSeq, updatedAt: nowMs }, { merge: true });
+    return { ok: true, doc: curDoc };
+  });
+  if (!seqTx.ok) {
+    return { status: seqTx.status, body: seqTx.body };
+  }
+  const latestSessionDoc = seqTx.doc || sessionDoc;
 
-  // Reject client answers sent past server deadline + grace (use last server-synced answers only)
-  const finalAnswers = pastDeadline ? sessionDoc.answers || {} : ansCheck.answers;
+  const testDoc = testSnap?.exists ? testSnap.data() || {} : null;
+  const testRevokedOrClosed = Boolean(
+    testDoc &&
+      (testDoc.status === "closed" || testDoc.status === "archived" || testDoc.linkEnabled === false)
+  );
+
+  const deadlineAt = Number(latestSessionDoc.deadlineAt) || 0;
+  const graceMs = TEACHER_EXAM_GRACE_SEC * 1000;
+  const pastDeadline = (deadlineAt > 0 && nowMs > deadlineAt + graceMs) || testRevokedOrClosed;
+
+  // Reject client answers sent past server deadline + grace or after teacher closed test (use last server-synced answers only)
+  const finalAnswers = pastDeadline ? latestSessionDoc.answers || {} : ansCheck.answers;
   const mergedTime = mergePerQuestionTimeSec(
-    sessionDoc.perQuestionTimeSec || {},
+    latestSessionDoc.perQuestionTimeSec || {},
     pastDeadline ? {} : body.perQuestionTimeSec || {},
-    Math.max(200, Number(sessionDoc.questionCount) || 180)
+    Math.max(200, Number(latestSessionDoc.questionCount) || 180)
   );
 
   const keyDoc = keySnap.exists ? keySnap.data() || {} : { entries: [], marking: {}, exam: "jee" };
   const fin = await finalizeTeacherAttempt(db, {
     testId,
     sessionId,
-    sessionDoc,
+    sessionDoc: latestSessionDoc,
     keyDoc,
     candidateAnswers: finalAnswers,
     timeSecMap: mergedTime,

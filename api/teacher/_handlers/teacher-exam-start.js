@@ -10,9 +10,11 @@ import { getFirebaseAdmin } from "../../_lib/auth.js";
 import {
   buildHttpOnlyCookieHeader,
   generateOpaqueToken,
+  getClientIpAddress,
   hashClientIp,
   timingSafeHashEqual,
 } from "../_lib/teacher-auth.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 import { enforceTeacherRateLimit } from "../_lib/teacher-rate-limit.js";
 import {
   cleanPlainText,
@@ -49,6 +51,7 @@ const ALLOWED_FIELDS = new Set([
   "pin",
   "turnstileToken",
   "acceptedNotice",
+  "idempotencyKey",
 ]);
 
 function formatResumePayload(sessionId, sessionDoc, attemptToken, paper, nowMs) {
@@ -341,7 +344,30 @@ export async function runTeacherExamStart({
   };
 
   const txOut = await db.runTransaction(async (tx) => {
-    const tSnap = await tx.get(testRef);
+    const resultRef = testRef.collection("results").doc(eHash);
+    const lockRef = db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(`lock_${testId}_${eHash}`);
+    const [tSnap, existingResTx, lockSnap] = await Promise.all([
+      tx.get(testRef),
+      tx.get(resultRef),
+      tx.get(lockRef),
+    ]);
+    if (existingResTx.exists) {
+      return {
+        ok: false,
+        status: 409,
+        code: "ALREADY_ATTEMPTED",
+        resultsReleaseAt,
+        error: "An attempt with this email has already been submitted.",
+      };
+    }
+    if (lockSnap.exists && nowMs <= Number(lockSnap.data()?.expireAt || 0)) {
+      return {
+        ok: false,
+        status: 409,
+        code: "ATTEMPT_IN_PROGRESS",
+        error: "An attempt for this email is already in progress on this or another browser. Ask your teacher to reset if your browser was lost.",
+      };
+    }
     const tData = tSnap.exists ? tSnap.data() || {} : {};
     const prevStarted = Math.max(0, Number(tData.counts?.started) || 0);
     if (prevStarted >= TEACHER_MAX_ATTEMPTS_PER_TEST) {
@@ -356,6 +382,13 @@ export async function runTeacherExamStart({
       tx.set(matchedInviteDoc.ref, { status: "consumed", usedAt: nowMs }, { merge: true });
     }
 
+    tx.set(lockRef, {
+      isAttemptLock: true,
+      testId,
+      emailHash: eHash,
+      sessionId,
+      expireAt: sessionExpireAt,
+    });
     tx.set(db.collection(TEACHER_COLLECTIONS.EXAM_SESSIONS).doc(sessionId), sessionDoc);
     tx.set(db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(sessionId), keyDoc);
     tx.set(
@@ -373,7 +406,14 @@ export async function runTeacherExamStart({
   });
 
   if (!txOut.ok) {
-    return { status: txOut.status, body: { error: txOut.error } };
+    return {
+      status: txOut.status,
+      body: {
+        ...(txOut.code ? { code: txOut.code } : {}),
+        ...(txOut.resultsReleaseAt !== undefined ? { resultsReleaseAt: txOut.resultsReleaseAt } : {}),
+        error: txOut.error,
+      },
+    };
   }
 
   const cookieHeader = buildHttpOnlyCookieHeader(testCookieName(testId), rawAttemptToken, {
@@ -422,13 +462,32 @@ export default async function handler(req, res) {
   }
 
   const { db } = getFirebaseAdmin();
-  const out = await runTeacherExamStart({
-    db,
-    body: parsed.body || {},
-    cookieTokenForTestFn: (testId) => extractCookieTokenForTest(req, testId),
-    ipHash: hashClientIp(req),
-    nowMs: Date.now(),
-  });
+  const ipHash = hashClientIp(req);
+  const rawIp = getClientIpAddress(req);
+  const startFn = () =>
+    runTeacherExamStart({
+      db,
+      body: parsed.body || {},
+      cookieTokenForTestFn: (testId) => extractCookieTokenForTest(req, testId),
+      ipHash,
+      rawIp,
+      nowMs: Date.now(),
+    });
+  const out = parsed.body?.idempotencyKey
+    ? await runTeacherWithIdempotency({
+        db,
+        uid: `guest_${ipHash}`,
+        route: "teacher-exam-start",
+        headers: req.headers || {},
+        body: parsed.body || {},
+        payloadForHash: {
+          code: parsed.body?.code || "",
+          email: parsed.body?.email || "",
+          inviteCode: parsed.body?.inviteCode || "",
+        },
+        executeFn: startFn,
+      })
+    : await startFn();
 
   const headers = {
     ...gate.corsHeaders,

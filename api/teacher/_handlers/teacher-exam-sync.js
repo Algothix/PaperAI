@@ -74,7 +74,12 @@ export async function runTeacherExamSync({
 
   const sessRef = db.collection(TEACHER_COLLECTIONS.EXAM_SESSIONS).doc(sessionId);
   const keyRef = db.collection(TEACHER_COLLECTIONS.EXAM_KEYS).doc(sessionId);
-  const [sessSnap, keySnap] = await Promise.all([sessRef.get(), keyRef.get()]);
+  const testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(testId);
+  const [sessSnap, keySnap, testSnap] = await Promise.all([
+    sessRef.get(),
+    keyRef.get(),
+    testRef.get().catch(() => null),
+  ]);
 
   if (!sessSnap.exists) {
     return { status: 404, body: { error: "Active exam session not found." } };
@@ -83,6 +88,12 @@ export async function runTeacherExamSync({
   if (sessionDoc.testId !== testId || !timingSafeHashEqual(tokenHash, sessionDoc.attemptTokenHash || "")) {
     return { status: 403, body: { error: "Invalid attempt token." } };
   }
+
+  const testDoc = testSnap?.exists ? testSnap.data() || {} : null;
+  const testRevokedOrClosed = Boolean(
+    testDoc &&
+      (testDoc.status === "closed" || testDoc.status === "archived" || testDoc.linkEnabled === false)
+  );
 
   // Enforce monotonically rising sequence numbers to defeat replay/reordered syncs
   if (reqSeq <= (Number(sessionDoc.lastSeq) || 0)) {
@@ -99,7 +110,7 @@ export async function runTeacherExamSync({
 
   const graceMs = TEACHER_EXAM_GRACE_SEC * 1000;
   const deadlineAt = Number(sessionDoc.deadlineAt) || 0;
-  const pastDeadline = deadlineAt > 0 && nowMs > deadlineAt + graceMs;
+  const pastDeadline = (deadlineAt > 0 && nowMs > deadlineAt + graceMs) || testRevokedOrClosed;
 
   // Check missing heartbeat anomaly strictly from server timestamps
   const missed = computeExpectedHeartbeatAnomalies(sessionDoc.lastHeartbeatAt, nowMs);
@@ -157,19 +168,39 @@ export async function runTeacherExamSync({
     };
   }
 
-  await sessRef.set(
-    {
-      lastSeq: reqSeq,
-      lastHeartbeatAt: nowMs,
-      heartbeatAnomalies: nextAnomalies,
-      answers: body.answers !== undefined ? ansCheck.answers : sessionDoc.answers || {},
-      marked: nextMarked,
-      perQuestionTimeSec: nextTime,
-      violations: nextViolations,
-      updatedAt: nowMs,
-    },
-    { merge: true }
-  );
+  const txRes = await db.runTransaction(async (tx) => {
+    const curSnap = await tx.get(sessRef);
+    if (!curSnap.exists) {
+      return { ok: false, status: 404, body: { error: "Active exam session not found." } };
+    }
+    const curDoc = curSnap.data() || {};
+    if (reqSeq <= (Number(curDoc.lastSeq) || 0)) {
+      return {
+        ok: false,
+        status: 409,
+        body: { code: "STALE_SEQUENCE", error: "Out-of-order or replayed sync sequence rejected." },
+      };
+    }
+    tx.set(
+      sessRef,
+      {
+        lastSeq: reqSeq,
+        lastHeartbeatAt: nowMs,
+        heartbeatAnomalies: nextAnomalies,
+        answers: body.answers !== undefined ? ansCheck.answers : curDoc.answers || {},
+        marked: nextMarked,
+        perQuestionTimeSec: nextTime,
+        violations: nextViolations,
+        updatedAt: nowMs,
+      },
+      { merge: true }
+    );
+    return { ok: true };
+  });
+
+  if (!txRes.ok) {
+    return { status: txRes.status, body: txRes.body };
+  }
 
   return {
     status: 200,

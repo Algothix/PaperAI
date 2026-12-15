@@ -26,6 +26,7 @@ import {
   hashLivePin,
 } from "../_lib/teacher-invites.js";
 import { queueBankSubmissionsForTest } from "../_lib/teacher-bank.js";
+import { runTeacherWithIdempotency } from "../_lib/teacher-idempotency.js";
 
 const ACCESS_SET = new Set(Object.values(TEACHER_ACCESS_MODES));
 
@@ -46,6 +47,26 @@ export async function runTeacherTestPublish({
   if (!SAFE_TEST_ID_RE.test(testId)) {
     return { status: 400, body: { error: "Valid testId is required to publish." } };
   }
+
+  return runTeacherWithIdempotency({
+    db,
+    uid,
+    route: "teacher-test-publish",
+    headers,
+    body,
+    payloadForHash: {
+      testId,
+      title: body?.title,
+      accessMode: body?.accessMode,
+      window: body?.window || { opensAt: body?.opensAt, closesAt: body?.closesAt, hardStop: body?.hardStop },
+      settings: body?.settings || null,
+      marking: body?.marking || null,
+      saveToBank: body?.saveToBank,
+      bankConsent: body?.bankConsent,
+      releaseAnswerKey: body?.releaseAnswerKey,
+    },
+    nowMs,
+    executeFn: async () => {
 
   const testRef = db.collection(TEACHER_COLLECTIONS.TESTS).doc(testId);
   const [snap, qSnap, teacherSnap] = await Promise.all([
@@ -310,6 +331,8 @@ export async function runTeacherTestPublish({
       ...(bankSummary ? { bankSummary } : {}),
     },
   };
+    },
+  });
 }
 
 export default async function handler(req, res) {
