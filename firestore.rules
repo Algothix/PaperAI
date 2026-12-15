@@ -21,20 +21,28 @@ service cloud.firestore {
       );
     }
 
-    function quotaFieldsUnchanged() {
+    function protectedUserFieldsUnchanged() {
       return !request.resource.data.diff(resource.data).affectedKeys()
-        .hasAny(['testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount']);
+        .hasAny([
+          'testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount',
+          'xp', 'streak', 'longestStreak', 'badges', 'lastActiveDate', 'freezeCount', 'freezeTokens',
+          'weekendStreak', 'role', 'admin', 'isAdmin', 'status', 'autoVerified'
+        ]);
     }
 
-    function noQuotaFieldsOnCreate() {
+    function noProtectedUserFieldsOnCreate() {
       return !request.resource.data.keys()
-        .hasAny(['testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount']);
+        .hasAny([
+          'testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount',
+          'xp', 'streak', 'longestStreak', 'badges', 'lastActiveDate', 'freezeCount', 'freezeTokens',
+          'weekendStreak', 'role', 'admin', 'isAdmin', 'status', 'autoVerified'
+        ]);
     }
 
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create: if isOwner(uid) && noQuotaFieldsOnCreate();
-      allow update: if isOwner(uid) && quotaFieldsUnchanged();
+      allow create: if isOwner(uid) && noProtectedUserFieldsOnCreate();
+      allow update: if isOwner(uid) && protectedUserFieldsUnchanged();
       allow delete: if false;
 
       match /private/{docId} {
@@ -44,9 +52,13 @@ service cloud.firestore {
       match /attempts/{attemptId} {
         allow read: if isOwner(uid) || isAdmin();
         allow create, update: if isOwner(uid)
+          && request.resource.data.keys().size() <= 35
           && request.resource.data.exam is string
+          && request.resource.data.exam.size() <= 24
           && request.resource.data.score is number
           && request.resource.data.maxMarks is number
+          && request.resource.data.maxMarks >= 0
+          && request.resource.data.score <= request.resource.data.maxMarks
           && request.resource.data.questions is list
           && request.resource.data.questions.size() <= 200;
         allow delete: if false;
@@ -86,8 +98,13 @@ service cloud.firestore {
 
       match /meta/{docId} {
         allow read: if (isOwner(uid) && docId != 'feedbackLimit') || isAdmin();
-        allow write: if isOwner(uid)
-          && !(docId in ['feedbackLimit', 'activeExam', 'accommodations', 'vaultIds']);
+        allow create, update: if isOwner(uid)
+          && docId == 'mistakeSync'
+          && request.resource.data.keys().hasOnly(['syncedAttemptIds', 'updatedAt'])
+          && (!('syncedAttemptIds' in request.resource.data)
+              || (request.resource.data.syncedAttemptIds is list && request.resource.data.syncedAttemptIds.size() <= 500))
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int);
+        allow delete: if false;
       }
 
       match /vault/{bankId} {
@@ -240,6 +257,66 @@ service cloud.firestore {
     }
 
     match /deletionAudit/{docId} {
+      allow read, write: if false;
+    }
+
+    match /idempotencyKeys/{docId} {
+      allow read, write: if false;
+    }
+
+    match /teachers/{uid} {
+      allow read, write: if false;
+    }
+
+    match /teacherTests/{testId} {
+      allow read, write: if false;
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /testPapers/{testId} {
+      allow read, write: if false;
+    }
+
+    match /shareCodes/{code} {
+      allow read, write: if false;
+    }
+
+    match /bankSubmissions/{subId} {
+      allow read, write: if false;
+    }
+
+    match /teacherExamSessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    match /teacherExamKeys/{keyId} {
+      allow read, write: if false;
+    }
+
+    match /teacherInvites/{inviteId} {
+      allow read, write: if false;
+    }
+
+    match /teacherRateLimits/{rlId} {
+      allow read, write: if false;
+    }
+
+    match /teacherResetAudit/{auditId} {
+      allow read, write: if false;
+    }
+
+    match /teacherDraftQuotas/{uid} {
+      allow read, write: if false;
+    }
+
+    match /teacherIdempotencyKeys/{docId} {
+      allow read, write: if false;
+    }
+
+    // Explicit catch-all deny for any unlisted collection
+    match /{document=**} {
       allow read, write: if false;
     }
   }
