@@ -134,6 +134,12 @@ export async function resolvePublishedTestByCode(db, rawCode) {
 
   const teacherSnap = await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(paper.ownerUid).get().catch(() => null);
   const teacherData = teacherSnap?.exists ? teacherSnap.data() || {} : { name: paper.teacherName || "Educator" };
+  if (
+    teacherData.status === TEACHER_STATUSES.SUSPENDED ||
+    teacherData.status === TEACHER_STATUSES.REJECTED
+  ) {
+    return null;
+  }
 
   return {
     code,

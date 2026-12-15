@@ -7,9 +7,10 @@ function sanitizeTeacherProfileView(docData = null) {
   if (!docData) {
     return { status: TEACHER_STATUSES.APPROVED, autoVerified: true };
   }
+  const st = docData.status || TEACHER_STATUSES.APPROVED;
   return {
-    status: TEACHER_STATUSES.APPROVED,
-    autoVerified: true,
+    status: st,
+    autoVerified: st === TEACHER_STATUSES.APPROVED,
     name: docData.name || "",
     institute: docData.institute || "",
     exams: Array.isArray(docData.exams) ? docData.exams : [],
@@ -17,6 +18,7 @@ function sanitizeTeacherProfileView(docData = null) {
     note: docData.note || "",
     appliedAt: docData.appliedAt || null,
     approvedAt: docData.approvedAt || null,
+    suspendedAt: docData.suspendedAt || null,
     updatedAt: docData.updatedAt || null,
   };
 }
@@ -39,6 +41,18 @@ export async function runTeacherApply({
 
   if (method === "GET") {
     const teacherDoc = await ensureAutoVerifiedTeacher(db, { uid, email, token }, nowMs);
+    if (
+      teacherDoc &&
+      (teacherDoc.status === TEACHER_STATUSES.SUSPENDED || teacherDoc.status === TEACHER_STATUSES.REJECTED)
+    ) {
+      return {
+        status: 403,
+        body: {
+          code: teacherDoc.status === TEACHER_STATUSES.SUSPENDED ? "TEACHER_SUSPENDED" : "TEACHER_FORBIDDEN",
+          error: "Your teacher access has been suspended or revoked.",
+        },
+      };
+    }
     return {
       status: 200,
       body: {
@@ -73,6 +87,16 @@ export async function runTeacherApply({
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const prev = snap.exists ? snap.data() || {} : null;
+
+    if (prev && (prev.status === TEACHER_STATUSES.SUSPENDED || prev.status === TEACHER_STATUSES.REJECTED)) {
+      return {
+        status: 403,
+        body: {
+          code: prev.status === TEACHER_STATUSES.SUSPENDED ? "TEACHER_SUSPENDED" : "TEACHER_FORBIDDEN",
+          error: "Suspended or rejected teacher accounts cannot self-reapprove.",
+        },
+      };
+    }
 
     const nextDoc = {
       uid,

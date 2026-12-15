@@ -71,8 +71,9 @@ export function buildHttpOnlyCookieHeader(name, value, { maxAgeSec = 31536000, p
 }
 
 /**
- * Auto-verify any signed-in Paper AI user as an approved educator so they can
+ * Auto-verify any clean signed-in Paper AI user as an approved educator so they can
  * create, publish, and manage strict tests immediately without admin approval.
+ * Suspended or rejected teacher records are NEVER overwritten or re-approved.
  */
 export async function ensureAutoVerifiedTeacher(db, auth, nowMs = Date.now()) {
   const uid = auth?.uid;
@@ -82,6 +83,9 @@ export async function ensureAutoVerifiedTeacher(db, auth, nowMs = Date.now()) {
   const snap = await ref.get();
   const prev = snap?.exists ? snap.data() || {} : null;
   if (prev && prev.status === TEACHER_STATUSES.APPROVED) {
+    return prev;
+  }
+  if (prev && (prev.status === TEACHER_STATUSES.SUSPENDED || prev.status === TEACHER_STATUSES.REJECTED)) {
     return prev;
   }
 
@@ -111,7 +115,29 @@ export async function ensureAutoVerifiedTeacher(db, auth, nowMs = Date.now()) {
 }
 
 /**
- * Authenticate a signed-in Paper AI user and auto-verify them as a teacher.
+ * Revoke Firebase Auth refresh tokens and persist suspended status atomically when suspending a teacher.
+ */
+export async function suspendTeacherAccount(db, authAdmin, uid, { reason = "", nowMs = Date.now() } = {}) {
+  if (!db || !uid) return null;
+  await db.collection(TEACHER_COLLECTIONS.TEACHERS).doc(uid).set(
+    {
+      status: TEACHER_STATUSES.SUSPENDED,
+      suspendedAt: nowMs,
+      suspensionReason: String(reason || "").slice(0, 240),
+      updatedAt: nowMs,
+    },
+    { merge: true }
+  );
+  if (authAdmin && typeof authAdmin.revokeRefreshTokens === "function") {
+    await authAdmin.revokeRefreshTokens(uid).catch((err) => {
+      if (err?.code !== "auth/user-not-found") throw err;
+    });
+  }
+  return true;
+}
+
+/**
+ * Authenticate a signed-in Paper AI user and auto-verify them unless suspended/rejected.
  */
 export async function authenticateTeacher(req, res, opts = {}) {
   const auth = await authenticateRequest(req, res, opts);
@@ -123,6 +149,19 @@ export async function authenticateTeacher(req, res, opts = {}) {
     teacherDoc = await ensureAutoVerifiedTeacher(db, auth, Date.now());
   } catch {
     sendJson(res, 503, { error: "Could not verify educator account." }, corsHeaders);
+    return { ok: false, corsHeaders };
+  }
+
+  if (!teacherDoc || teacherDoc.status !== TEACHER_STATUSES.APPROVED) {
+    sendJson(
+      res,
+      403,
+      {
+        code: teacherDoc?.status === TEACHER_STATUSES.SUSPENDED ? "TEACHER_SUSPENDED" : "TEACHER_FORBIDDEN",
+        error: "Your teacher access has been suspended or revoked.",
+      },
+      corsHeaders
+    );
     return { ok: false, corsHeaders };
   }
 
