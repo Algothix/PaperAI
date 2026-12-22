@@ -210,8 +210,7 @@ export const CHAPTER_WEIGHTAGE = {
     Chemistry: {
       "Some Basic Concepts of Chemistry": "High",
       "Structure of Atom": "High",
-      "Quantum Numbers": "Medium",
-      "Periodic Properties": "Medium",
+      "Quantum Numbers and Periodic Properties": "Medium",
       "Classification of Elements & Periodicity": "Medium",
       "Chemical Bonding & Molecular Structure": "High",
       "States of Matter": "Low",

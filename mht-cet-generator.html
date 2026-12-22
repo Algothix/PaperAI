@@ -29,27 +29,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous"></script>
 
-<script>
-  window.MathJax = {
-    tex: {
-      inlineMath: [['$', '$'], ['\\(', '\\)']],
-      displayMath: [['$$', '$$'], ['\\[', '\\]']],
-      processEscapes: true,
-      processEnvironments: true,
-      packages: {'[+]': ['textmacros']}
-    },
-    loader: { load: ['[tex]/textmacros'] },
-    options: {
-      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-      ignoreHtmlClass: 'tex2jax_ignore',
-      processHtmlClass: 'tex2jax_process'
-    },
-    svg: {
-      fontCache: 'global',
-      scale: 1.0
-    }
-  };
-</script>
+<script src="./js/mathjax-config.js"></script>
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L" crossorigin="anonymous"></script>
 
 <!-- SmilesDrawer Engine for Organic Structures -->
@@ -453,7 +433,7 @@
             <option value="20" selected>20 Questions (30 Mins)</option>
             <option value="50">50 Questions (45 Mins)</option>
             <option value="100">100 Questions (90 Mins)</option>
-            <option value="150">150 Questions — Full Paper (180 Mins, 200 Marks PCM)</option>
+            <option id="fullPaperOption" value="150">150 Questions — Full Paper (180 Mins, 200 Marks PCM)</option>
           </select>
         </label>
         <label class="block">
@@ -790,6 +770,7 @@
   groupButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       state.group = btn.dataset.value;
+      syncFullPaperOption();
       groupButtons.forEach((b) => {
         const active = b === btn;
         b.classList.toggle("bg-ink", active);
@@ -879,6 +860,21 @@
     topicCountEl.textContent = total;
   }
 
+  function syncFullPaperOption() {
+    const opt = document.getElementById("fullPaperOption");
+    if (!opt) return;
+    const isPcb = state.group === "PCB";
+    const targetVal = isPcb ? 200 : 150;
+    const prevVal = Number(opt.value);
+    opt.value = String(targetVal);
+    opt.textContent = isPcb
+      ? "200 Questions — Full Paper (180 Mins, 200 Marks PCB)"
+      : "150 Questions — Full Paper (180 Mins, 200 Marks PCM)";
+    if (Number(state.numQuestions) === prevVal) {
+      state.numQuestions = targetVal;
+      $("numQuestions").value = String(targetVal);
+    }
+  }
   $("numQuestions").addEventListener("change", (e) => (state.numQuestions = Number(e.target.value)));
   $("difficulty").addEventListener("change", (e) => (state.difficulty = e.target.value));
 
@@ -895,14 +891,15 @@
     if (!state.group) return "Select subject group in Step 02.";
     const topicTotal = Object.keys(state.subjects).reduce((sum, s) => sum + state.subjects[s].size, 0);
     if (topicTotal === 0) return "Select at least one topic in Step 03.";
-    // Full 150-Q paper needs topics in every group subject
-    if (Number(state.numQuestions) === 150) {
+    // Full paper (PCM: 150 Q, PCB: 200 Q) needs topics in every group subject
+    const fullCount = state.group === "PCB" ? 200 : 150;
+    if (Number(state.numQuestions) === fullCount) {
       const required = state.group === "PCM"
         ? ["Physics", "Chemistry", "Maths"]
         : ["Physics", "Chemistry", "Biology"];
       const missing = required.filter((s) => !state.subjects[s] || state.subjects[s].size === 0);
       if (missing.length) {
-        return `Full paper (150 Q) needs topics in: ${missing.join(", ")}. Select at least one topic per subject.`;
+        return `Full paper (${fullCount} Q) needs topics in: ${missing.join(", ")}. Select at least one topic per subject.`;
       }
     }
     return null;
@@ -1139,7 +1136,7 @@
       <p class="font-mono text-[11px] text-pencil mt-3 border border-gridline inline-block px-3 py-1.5 bg-white">
         MARKING SCHEME &mdash; Maths: +2 / 0 &nbsp;|&nbsp; Physics/Chemistry/Biology: +1 / 0 &nbsp;|&nbsp; No Negative Marking
         ${Number(state.numQuestions) === 150 && data.group === "PCM" ? " &nbsp;|&nbsp; Full Paper: 150 Q · 200 Marks · 180 Mins" : ""}
-        ${Number(state.numQuestions) === 150 && data.group === "PCB" ? " &nbsp;|&nbsp; Full Paper: 150 Q · 150 Marks · 180 Mins" : ""}
+        ${Number(state.numQuestions) === 200 && data.group === "PCB" ? " &nbsp;|&nbsp; Full Paper: 200 Q (50P+50C+100B) · 200 Marks · 180 Mins" : ""}
       </p>`;
 
     paperBody.innerHTML = "";
@@ -1643,7 +1640,7 @@
       if (btn) btn.click();
     }
     const num = Number(params.get("num"));
-    if ([20, 50, 100, 150].includes(num)) {
+    if ([20, 50, 100, 150, 200].includes(num)) {
       $("numQuestions").value = String(num);
       state.numQuestions = num;
     }

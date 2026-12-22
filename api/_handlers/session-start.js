@@ -100,7 +100,11 @@ export function computeSubjectTotals(config) {
     .map(([name]) => name);
 
   const subjectTotals = {};
-  if (exam === "mhtcet" && numQuestions === 150) {
+  if (exam === "mhtcet" && group === "PCB" && numQuestions === 200) {
+    subjectTotals.Physics = 50;
+    subjectTotals.Chemistry = 50;
+    subjectTotals.Biology = 100;
+  } else if (exam === "mhtcet" && numQuestions === 150) {
     const order = group === "PCM" ? ["Physics", "Chemistry", "Maths"] : ["Physics", "Chemistry", "Biology"];
     order.forEach((s) => {
       subjectTotals[s] = 50;
@@ -325,8 +329,9 @@ export async function runSessionStart(
     keyMode === "byok" ? byok.model || DEFAULT_GEMINI_MODEL : resolvedSharedModel;
 
   const numQuestions = Number(body.numQuestions);
-  if (!Number.isInteger(numQuestions) || numQuestions < 1 || numQuestions > 180) {
-    return { status: 400, body: { error: "Question count must be an integer between 1 and 180." } };
+  const maxAllowedQuestions = exam === "mhtcet" && body.group === "PCB" ? 200 : 180;
+  if (!Number.isInteger(numQuestions) || numQuestions < 1 || numQuestions > maxAllowedQuestions) {
+    return { status: 400, body: { error: `Question count must be an integer between 1 and ${maxAllowedQuestions}.` } };
   }
 
   const rawSubjects = body.subjects && typeof body.subjects === "object" ? body.subjects : {};

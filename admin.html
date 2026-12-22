@@ -25,8 +25,10 @@
 <link rel="stylesheet" href="./css/paper.css" />
 
 <style>
-  /* Speedometer Needle Smooth Transition (pivot comes from SVG rotate(angle, 100, 90) for Safari/WebKit parity) */
+  /* Speedometer Needle Smooth Transition (view-box pivot in px for Safari/WebKit parity) */
   .gauge-needle {
+    transform-box: view-box;
+    transform-origin: 100px 90px;
     transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .hist-filter-btn.active {
@@ -235,7 +237,7 @@
         <canvas id="overviewLineChart"></canvas>
       </div>
       <div class="flex flex-wrap justify-between items-center font-mono text-xs text-pencil mt-3 pt-2 border-t border-gridline">
-        <span>Cumulative growth chart by registered dates</span>
+        <span>Cumulative growth across loaded users (max 100) · IST dates</span>
         <span id="lineChartSummary" class="text-ink font-semibold">Total Users: 0 | Total Tests: 0</span>
       </div>
     </div>
@@ -268,7 +270,7 @@
         <canvas id="generatorBarChart"></canvas>
       </div>
       <p class="font-mono text-xs text-center text-pencil mt-3 pt-2 border-t border-gridline">
-        Total test paper count per examination type
+        Completed tests summed across loaded users (max 100; see Scored Histograms above for global attempts)
       </p>
     </div>
 
@@ -937,7 +939,7 @@
             <!-- JEE Speedometer Gauge -->
             <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
               <div class="relative w-full max-w-[180px] h-[100px]">
-                <svg viewBox="-8 0 216 115" class="w-full h-full overflow-visible">
+                <svg viewBox="-16 -4 232 120" class="w-full h-full overflow-visible">
                   <defs>
                     <path id="m-textArcJee" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
                   </defs>
@@ -947,14 +949,14 @@
                   <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
                   <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
                   <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
-                    <textPath href="#m-textArcJee" startOffset="9%" text-anchor="middle">POOR</textPath>
-                    <textPath href="#m-textArcJee" startOffset="31%" text-anchor="middle">FAIR</textPath>
-                    <textPath href="#m-textArcJee" startOffset="69%" text-anchor="middle">GOOD</textPath>
-                    <textPath href="#m-textArcJee" startOffset="89%" text-anchor="middle">EXCELLENT</textPath>
+                    <textPath href="#m-textArcJee" startOffset="12%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcJee" startOffset="33%" text-anchor="middle">FAIR</textPath>
+                    <textPath href="#m-textArcJee" startOffset="66%" text-anchor="middle">GOOD</textPath>
+                    <textPath href="#m-textArcJee" startOffset="85%" text-anchor="middle">EXCELLENT</textPath>
                   </text>
                   <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
                   <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-jeeGaugeScoreText">0%</text>
-                  <g id="m-jeeGaugeNeedle" class="gauge-needle" transform="rotate(-90, 100, 90)">
+                  <g id="m-jeeGaugeNeedle" class="gauge-needle" style="transform: rotate(-90deg);">
                     <polygon points="100,24 105,90 95,90" fill="#0B1D33" />
                     <circle cx="100" cy="90" r="7" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
                   </g>
@@ -1006,7 +1008,7 @@
             <!-- NEET Speedometer Gauge -->
             <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
               <div class="relative w-full max-w-[180px] h-[100px]">
-                <svg viewBox="-8 0 216 115" class="w-full h-full overflow-visible">
+                <svg viewBox="-16 -4 232 120" class="w-full h-full overflow-visible">
                   <defs>
                     <path id="m-textArcNeet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
                   </defs>
@@ -1016,14 +1018,14 @@
                   <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
                   <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
                   <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
-                    <textPath href="#m-textArcNeet" startOffset="9%" text-anchor="middle">POOR</textPath>
-                    <textPath href="#m-textArcNeet" startOffset="31%" text-anchor="middle">FAIR</textPath>
-                    <textPath href="#m-textArcNeet" startOffset="69%" text-anchor="middle">GOOD</textPath>
-                    <textPath href="#m-textArcNeet" startOffset="89%" text-anchor="middle">EXCELLENT</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="12%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="33%" text-anchor="middle">FAIR</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="66%" text-anchor="middle">GOOD</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="85%" text-anchor="middle">EXCELLENT</textPath>
                   </text>
                   <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
                   <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-neetGaugeScoreText">0%</text>
-                  <g id="m-neetGaugeNeedle" class="gauge-needle" transform="rotate(-90, 100, 90)">
+                  <g id="m-neetGaugeNeedle" class="gauge-needle" style="transform: rotate(-90deg);">
                     <polygon points="100,24 105,90 95,90" fill="#0B1D33" />
                     <circle cx="100" cy="90" r="7" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
                   </g>
@@ -1075,7 +1077,7 @@
             <!-- MHT-CET Speedometer Gauge -->
             <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
               <div class="relative w-full max-w-[180px] h-[100px]">
-                <svg viewBox="-8 0 216 115" class="w-full h-full overflow-visible">
+                <svg viewBox="-16 -4 232 120" class="w-full h-full overflow-visible">
                   <defs>
                     <path id="m-textArcCet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
                   </defs>
@@ -1085,14 +1087,14 @@
                   <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
                   <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
                   <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
-                    <textPath href="#m-textArcCet" startOffset="9%" text-anchor="middle">POOR</textPath>
-                    <textPath href="#m-textArcCet" startOffset="31%" text-anchor="middle">FAIR</textPath>
-                    <textPath href="#m-textArcCet" startOffset="69%" text-anchor="middle">GOOD</textPath>
-                    <textPath href="#m-textArcCet" startOffset="89%" text-anchor="middle">EXCELLENT</textPath>
+                    <textPath href="#m-textArcCet" startOffset="12%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcCet" startOffset="33%" text-anchor="middle">FAIR</textPath>
+                    <textPath href="#m-textArcCet" startOffset="66%" text-anchor="middle">GOOD</textPath>
+                    <textPath href="#m-textArcCet" startOffset="85%" text-anchor="middle">EXCELLENT</textPath>
                   </text>
                   <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
                   <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-mhtcetGaugeScoreText">0%</text>
-                  <g id="m-mhtcetGaugeNeedle" class="gauge-needle" transform="rotate(-90, 100, 90)">
+                  <g id="m-mhtcetGaugeNeedle" class="gauge-needle" style="transform: rotate(-90deg);">
                     <polygon points="100,24 105,90 95,90" fill="#0B1D33" />
                     <circle cx="100" cy="90" r="7" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
                   </g>
@@ -1804,11 +1806,11 @@
     const att = m.attemptHistograms || {};
     const attTotal = (Number(att.jee) || 0) + (Number(att.neet) || 0) + (Number(att.mhtcet) || 0);
 
-    document.getElementById("metricBankVerified").textContent = verified.toLocaleString();
+    document.getElementById("metricBankVerified").textContent = verified.toLocaleString("en-IN");
     document.getElementById("metricBankSplit").textContent = `JEE ${byE.jee || 0} · NEET ${byE.neet || 0} · CET ${byE.mhtcet || 0}`;
-    document.getElementById("metricBankUnverified").textContent = unverified.toLocaleString();
+    document.getElementById("metricBankUnverified").textContent = unverified.toLocaleString("en-IN");
     document.getElementById("metricVerifyRate").textContent = `Accept rate: ${rate}%`;
-    document.getElementById("metricAttemptsTotal").textContent = attTotal.toLocaleString();
+    document.getElementById("metricAttemptsTotal").textContent = attTotal.toLocaleString("en-IN");
     document.getElementById("metricAttemptsSplit").textContent = `JEE ${att.jee || 0} · NEET ${att.neet || 0} · CET ${att.mhtcet || 0}`;
     document.getElementById("metricSessionsCount").textContent = String(m.sessionsCount || 0);
     const gc = m.goalCounts || {};
@@ -1817,7 +1819,7 @@
     if (gcEl) {
       gcEl.textContent = `Onboarded: ${Number(gc.totalOnboarded) || 0} · JEE Main ${Number(bg.jee_main) || 0} · JEE Adv ${Number(bg.jee_advanced) || 0} · NEET ${Number(bg.neet) || 0} · MHT-CET ${Number(bg.mht_cet) || 0} · Not sure ${Number(bg.not_sure) || 0}`;
     }
-    document.getElementById("bankMetricsStatus").textContent = `UPDATED ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    document.getElementById("bankMetricsStatus").textContent = `UPDATED ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}`;
   }
 
   function getActiveQuotaCount(user) {
@@ -1885,7 +1887,7 @@
       const userTotalTests = (stats.jee?.testsCompleted || 0) + (stats.neet?.testsCompleted || 0) + (stats.mhtcet?.testsCompleted || 0);
 
       const rawTs = u.firstTestTimestamp || u.lastGeneratedAt || u.lastLoginAt || Date.now();
-      const dateKey = new Date(Number(rawTs)).toISOString().split('T')[0];
+      const dateKey = new Date(Number(rawTs)).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
       if (!dateMap[dateKey]) {
         dateMap[dateKey] = { newUsers: 0, newTests: 0 };
@@ -2081,7 +2083,7 @@
       const totalTests = (stats.jee?.testsCompleted || 0) + (stats.neet?.testsCompleted || 0) + (stats.mhtcet?.testsCompleted || 0);
       const activeQuota = getActiveQuotaCount(u);
       
-      const lastGenDate = u.lastGeneratedAt ? new Date(u.lastGeneratedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : "Never";
+      const lastGenDate = u.lastGeneratedAt ? new Date(u.lastGeneratedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "Never";
 
       const tr = document.createElement("tr");
       tr.className = "hover:bg-paper/50 cursor-pointer transition-colors";
@@ -2091,7 +2093,7 @@
           <div class="font-mono text-[10px] text-pencil font-normal">${escapeHtml(u.uid)}</div>
         </td>
         <td class="py-3 px-4 font-mono text-xs text-ink">${activeQuota} / ${QUOTA_LIMIT}</td>
-        <td class="py-3 px-4 font-mono text-xs font-bold text-jeeblue">${totalTests} tests</td>
+        <td class="py-3 px-4 font-mono text-xs font-bold text-jeeblue">${totalTests} ${totalTests === 1 ? "test" : "tests"}</td>
         <td class="py-3 px-4 font-mono text-xs text-pencil">${escapeHtml(lastGenDate)}</td>
         <td class="py-3 px-4 text-right">
           <button class="font-mono text-[11px] border border-ink px-2.5 py-1 bg-white hover:bg-ink hover:text-paper transition-colors">VIEW DOSSIER</button>
@@ -2130,7 +2132,8 @@
 
     if (needleEl) {
       const needleAngle = -90 + (accuracyVal / 100) * 180;
-      needleEl.setAttribute("transform", `rotate(${needleAngle}, 100, 90)`);
+      needleEl.removeAttribute("transform");
+      needleEl.style.transform = `rotate(${needleAngle}deg)`;
     }
 
     if (prepStatus) {
@@ -2315,7 +2318,7 @@
     try {
       const d = typeof isoOrTs === "number" ? new Date(isoOrTs) : new Date(isoOrTs);
       if (isNaN(d.getTime())) return "—";
-      return d.toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
     } catch (e) {
       return "—";
     }
@@ -2720,7 +2723,7 @@
     rightMeta.appendChild(statusBadge);
 
     const dateSpan = document.createElement("span");
-    dateSpan.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : "";
+    dateSpan.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "";
     rightMeta.appendChild(dateSpan);
 
     top.appendChild(leftMeta);
@@ -3210,7 +3213,7 @@
             .map((f) => `<span class="px-2 py-0.5 border border-examred bg-examred/5 text-examred font-mono text-[10px] uppercase">${escapeHtml(f)}</span>`)
             .join(" ");
           const pending = (it.reviewDecision || "pending") === "pending";
-          const submittedStr = it.submittedAt ? new Date(it.submittedAt).toLocaleString() : "—";
+          const submittedStr = it.submittedAt ? new Date(it.submittedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "—";
           return `
             <article class="bg-white border-2 border-ink p-4 paper-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-int-session="${escapeHtml(it.sessionId)}">
               <div class="space-y-1 min-w-0">

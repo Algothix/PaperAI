@@ -57,7 +57,10 @@ export const RECENT_AUTH_WINDOW_SEC = 300;
 export function getAllowedAdminEmails() {
   const raw = (process.env.ADMIN_EMAILS || "").trim();
   if (!raw) {
-    const isProd = process.env.VERCEL_ENV === "production" || process.env.CONTEXT === "production";
+    const isProd =
+      process.env.VERCEL_ENV === "production" ||
+      process.env.CONTEXT === "production" ||
+      process.env.NODE_ENV === "production";
     return isProd ? [] : DEFAULT_ADMIN_EMAILS;
   }
   return raw
@@ -68,7 +71,7 @@ export function getAllowedAdminEmails() {
 
 export function isAdminIdentity(auth) {
   if (!auth || !auth.ok) return false;
-  if (auth.token?.admin === true) return true;
+  if (auth.token?.admin === true || auth.token?.role === "admin") return true;
   const email = String(auth.email || "").toLowerCase();
   return Boolean(auth.token?.email_verified && getAllowedAdminEmails().includes(email));
 }

@@ -31,28 +31,8 @@
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous"></script>
 
 <!-- MathJax Engine & Configuration -->
-<script>
-  window.MathJax = {
-    tex: {
-      inlineMath: [['$', '$'], ['\\(', '\\)']],
-      displayMath: [['$$', '$$'], ['\\[', '\\]']],
-      processEscapes: true,
-      processEnvironments: true,
-      packages: {'[+]': ['mhchem']}
-    },
-    loader: { load: ['[tex]/mhchem'] },
-    options: {
-      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
-      ignoreHtmlClass: 'tex2jax_ignore',
-      processHtmlClass: 'tex2jax_process'
-    },
-    svg: {
-      fontCache: 'global',
-      scale: 1.0
-    }
-  };
-</script>
-<script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script src="./js/mathjax-config.js"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L" crossorigin="anonymous"></script>
 
 <!-- SmilesDrawer Engine for Organic Structures -->
 <script src="https://unpkg.com/smiles-drawer@2.4.1/dist/smiles-drawer.min.js" integrity="sha384-TQRv1XqGLh2YAsADJ9/Lf0WIoJf8XVQxJr7cI7O/ZQxJNZUVyZ6dw+GrPi6YanTd" crossorigin="anonymous"></script>
@@ -96,18 +76,21 @@
   .opt-row.correct .opt-mark { background-color: #059669; border-color: #059669; color: #fff; }
   .opt-row.incorrect .opt-mark { background-color: #B23327; border-color: #B23327; color: #fff; }
 
-  mjx-container[jax="SVG"] {
+  mjx-container[jax="SVG"],
+  mjx-container[jax="CHTML"] {
     display: inline-block !important;
     margin: 0 2px !important;
     vertical-align: middle !important;
   }
-  mjx-container[jax="SVG"][display="true"] {
+  mjx-container[jax="SVG"][display="true"],
+  mjx-container[jax="CHTML"][display="true"] {
     display: block !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     max-width: 100% !important;
     padding: 0.25rem 0;
     margin: 0.5rem 0 !important;
+    -webkit-overflow-scrolling: touch;
   }
 
   .opt-row { display: flex; align-items: flex-start; gap: 0.625rem; }

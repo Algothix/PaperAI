@@ -865,7 +865,7 @@ export function renderBottomNav(container, { activeTab = "home", dueCount = 0, h
       </div>
     </aside>
 
-    <nav id="appBottomNav" aria-label="Primary navigation" class="${hidden ? "hidden " : ""}lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
+    <nav id="appBottomNav" aria-label="Primary navigation" style="padding-bottom: env(safe-area-inset-bottom, 0px);" class="${hidden ? "hidden " : ""}lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-ink no-print">
       <div class="max-w-lg mx-auto grid grid-cols-6">
         ${NAV_ITEMS.map((item, idx) => {
           const isActive = item.id === activeTab;

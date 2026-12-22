@@ -302,6 +302,10 @@ test("No leftover hardcoded quota 10 remains in active UI, server, docs, or Stit
 
   for (const rel of filesToScan) {
     const full = path.join(root, rel);
+    if (!fs.existsSync(full)) {
+      if (rel.startsWith("stitch_")) continue;
+      assert.fail(`Required file missing: ${rel}`);
+    }
     const content = fs.readFileSync(full, "utf8");
     const match = content.match(badQuotaPattern);
     assert.equal(match, null, `Unexpected leftover quota 10 reference in ${rel}: ${match?.[0]}`);

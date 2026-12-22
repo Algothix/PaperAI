@@ -97,8 +97,7 @@ export const EXAM_CONFIG = {
     subjectSymbols: { Physics: "⚛", Chemistry: "⚗", Maths: "∑", Biology: "🧬" },
     // Source: https://cetcell.mahacet.org/ MHT-CET Information Brochure (last verified 2026)
     // PCM: 150 Qs (50 Physics + 50 Chemistry at +1 each; 50 Maths at +2 each) = 200 marks, 180 mins.
-    // CONTRADICTION FLAGGED: Existing mht-cet-generator.html uses 150 Qs for PCB too (150 marks),
-    // whereas official MHT-CET PCB full paper has 200 Qs (50 Phy + 50 Chem + 100 Bio = 200 marks, 180 mins).
+    // PCB: 200 Qs (50 Physics + 50 Chemistry + 100 Biology at +1 each) = 200 marks, 180 mins.
     // No negative marking in either PCM or PCB.
     timeMapSec: {
       20: 30 * 60,
@@ -109,10 +108,13 @@ export const EXAM_CONFIG = {
     },
     defaultDurationSec: 30 * 60,
     fullQuestionCount: 150,
+    fullQuestionCountByGroup: {
+      PCM: 150,
+      PCB: 200,
+    },
     fullPaperPattern: {
       150: {
         PCM: { Physics: 50, Chemistry: 50, Maths: 50, marks: { Physics: 50, Chemistry: 50, Maths: 100 }, totalMarks: 200 },
-        PCB: { Physics: 50, Chemistry: 50, Biology: 50, marks: { Physics: 50, Chemistry: 50, Biology: 50 }, totalMarks: 150 },
       },
       200: {
         PCB: { Physics: 50, Chemistry: 50, Biology: 100, marks: { Physics: 50, Chemistry: 50, Biology: 100 }, totalMarks: 200 },

@@ -2,7 +2,7 @@
   "name": "Paper — AI Test Generator",
   "short_name": "Paper AI",
   "description": "AI-powered JEE Main, JEE Advanced, NEET and MHT-CET practice test generator.",
-  "start_url": "/index.html",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

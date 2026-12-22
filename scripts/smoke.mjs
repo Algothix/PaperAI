@@ -3,7 +3,7 @@
  * Post-deploy smoke verification for Paper AI on Vercel (or local `vercel dev`).
  *
  * Usage:
- *   node scripts/smoke.mjs --base https://paper-ai.vercel.app [--token <FIREBASE_ID_TOKEN>]
+ *   node scripts/smoke.mjs --base https://paperaitestgenerator.vercel.app [--token <FIREBASE_ID_TOKEN>]
  *   BASE_URL=http://localhost:3000 TEST_ID_TOKEN=... node scripts/smoke.mjs
  */
 

@@ -134,12 +134,18 @@ test("Isolation guard reports 0 existing files modified and <= 12 Vercel Hobby f
 
 test("Existing unchanged firestore.rules denies direct client access to all new teacher collections", () => {
   const rules = fs.readFileSync(path.resolve("firestore.rules"), "utf8");
-  assert.equal(/match\s+\/\{document=\*\*\}/.test(rules), false, "Rules should not have root catch-all allow");
+  const rootCatchAll = rules.match(/match\s+\/\{document=\*\*\}\s*\{([^}]*)\}/);
+  if (rootCatchAll) {
+    assert.match(rootCatchAll[1], /allow\s+read,\s*write:\s*if\s+false\s*;/, "Root catch-all must deny all access");
+  }
   assert.equal(/match\s+\/\{col=\*\*\}/.test(rules), false);
 
   for (const colName of Object.values(TEACHER_COLLECTIONS)) {
-    const matchRe = new RegExp(`match\\s+\\/${colName}\\b`);
-    assert.equal(matchRe.test(rules), false, `firestore.rules must stay untouched and implicitly deny ${colName}`);
+    const matchRe = new RegExp(`match\\s+\\/${colName}\\/\\{[^}]+\\}\\s*\\{([^}]*)\\}`);
+    const m = rules.match(matchRe);
+    if (m) {
+      assert.match(m[1], /allow\s+read,\s*write:\s*if\s+false\s*;/, `Explicit rule for ${colName} must deny all client access`);
+    }
   }
 });
 

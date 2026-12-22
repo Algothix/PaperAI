@@ -78,7 +78,24 @@ async function assembleServerPaperQuestions(db, sessionRef, sessionDoc) {
     }
   }
 
-  return [...bankQuestions, ...generatedQs];
+  const combined = [...bankQuestions, ...generatedQs];
+  const seen = new Set();
+  const deduped = [];
+  for (const q of combined) {
+    if (!q || typeof q !== "object") continue;
+    const key =
+      (q.bankId && `b:${q.bankId}`) ||
+      (q.id && `i:${q.id}`) ||
+      `s:${String(q.question || q.stem || "").trim().toLowerCase().replace(/\s+/g, " ")}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(q);
+  }
+  const targetCap = Number(sessionDoc?.numQuestions);
+  if (Number.isInteger(targetCap) && targetCap > 0 && deduped.length > targetCap) {
+    return deduped.slice(0, targetCap);
+  }
+  return deduped;
 }
 
 export async function runExamStart(

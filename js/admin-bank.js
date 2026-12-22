@@ -295,7 +295,7 @@ function formatDateCompact(val) {
       ? val._seconds * 1000
       : Date.parse(val);
   if (!Number.isFinite(ms)) return "—";
-  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 }
 
 function statusPillClass(status) {
