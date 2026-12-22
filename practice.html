@@ -26,6 +26,9 @@
       <p class="font-body text-body-md text-graphite">Configure your exam, mode, class, and question count — then open your paper generator ready to launch.</p>
     </section>
 
+    <!-- Optional Natural-Language Setup Bar (mounted by js/pi-client.js) -->
+    <div id="piPromptBarHost" class="hidden"></div>
+
     <!-- 1. Exam Selection Cards -->
     <section class="flex flex-col gap-sm" aria-label="Select exam">
       <button type="button" data-exam="jee" id="examCardJee" class="exam-choice w-full text-left bg-white border-2 border-jeeblue p-lg paper-card-shadow flex items-center justify-between gap-md cursor-pointer transition-colors">
@@ -679,5 +682,6 @@
     syncClassUI();
     renderWeakPreview();
   </script>
+  <script type="module" src="./js/pi-client.js"></script>
 </body>
 </html>

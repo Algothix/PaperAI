@@ -9,6 +9,10 @@
 <!-- Chart.js & DOMPurify (pinned with SRI) -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous"></script>
+<!-- MathJax 3 (external config preserves strict CSP) & SmilesDrawer -->
+<script src="./js/mathjax-config.js"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/smiles-drawer@2.4.1/dist/smiles-drawer.min.js" integrity="sha384-TQRv1XqGLh2YAsADJ9/Lf0WIoJf8XVQxJr7cI7O/ZQxJNZUVyZ6dw+GrPi6YanTd" crossorigin="anonymous"></script>
 
 <link rel="icon" type="image/png" href="favicon.png">
 
@@ -21,14 +25,69 @@
 <link rel="stylesheet" href="./css/paper.css" />
 
 <style>
-  /* Speedometer Needle Smooth Transition */
+  /* Speedometer Needle Smooth Transition (pivot comes from SVG rotate(angle, 100, 90) for Safari/WebKit parity) */
   .gauge-needle {
-    transform-origin: 100 90;
-    transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .hist-filter-btn.active {
     background-color: #0B1D33;
     color: #F7F4EC;
+  }
+  /* Question Bank Manager & Preview */
+  .pi-math-cell mjx-container {
+    max-width: 100%;
+    overflow-x: auto;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .pi-preview-surface {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .pi-preview-light {
+    background-color: #FFFFFF !important;
+    color: #0B1D33 !important;
+    border-color: #0B1D33 !important;
+  }
+  .pi-preview-light .pi-preview-muted {
+    color: #5B6472 !important;
+  }
+  .pi-preview-light .pi-preview-box {
+    background-color: #F7F4EC !important;
+    border-color: #DCE6F0 !important;
+    color: #0B1D33 !important;
+  }
+  .pi-preview-dark {
+    background-color: #0F172A !important;
+    color: #F1F5F9 !important;
+    border-color: #334B68 !important;
+  }
+  .pi-preview-dark .pi-preview-muted {
+    color: #94A3B8 !important;
+  }
+  .pi-preview-dark .pi-preview-box {
+    background-color: #1E293B !important;
+    border-color: #334B68 !important;
+    color: #F1F5F9 !important;
+  }
+  .pi-preview-dark .smiles-container {
+    background-color: #F7F4EC !important;
+    color: #0B1D33 !important;
+  }
+  .pi-dropzone.is-dragover {
+    border-color: #1E4C8A !important;
+    background-color: rgba(30, 76, 138, 0.08) !important;
+  }
+  .pi-subtab-btn.active {
+    background-color: #0B1D33;
+    color: #F7F4EC;
+  }
+  body.dark .pi-subtab-btn.active {
+    background-color: #E2E8F0 !important;
+    color: #0B131E !important;
+  }
+  body.dark .pi-sticky-bar {
+    background-color: #0F172A !important;
+    border-color: #334B68 !important;
   }
 </style>
 </head>
@@ -95,6 +154,17 @@
     <button type="button" role="tab" aria-selected="false" data-admin-tab="integrity" class="admin-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer inline-flex items-center gap-2 hover:bg-paper">
       <span>Integrity Queue</span>
       <span id="adminIntegrityBadge" class="hidden px-1.5 py-0.5 bg-amber-500 text-ink font-mono text-[10px]">0</span>
+    </button>
+    <span class="hidden sm:inline-block h-6 w-px bg-gridline mx-1" aria-hidden="true"></span>
+    <button type="button" role="tab" aria-selected="false" data-pi-tab="bank" class="pi-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer inline-flex items-center gap-2 hover:bg-paper">
+      <span>Question Bank</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-pi-tab="review" class="pi-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer inline-flex items-center gap-2 hover:bg-paper">
+      <span>Review Queue</span>
+      <span id="piReviewPendingBadge" class="hidden px-1.5 py-0.5 bg-examred text-white font-mono text-[10px]">0</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-pi-tab="taxonomy" class="pi-tab-btn px-4 py-2 border-2 border-ink bg-white text-ink font-display font-bold text-xs tracking-wider uppercase cursor-pointer hover:bg-paper">
+      Taxonomy &amp; Sources
     </button>
   </div>
 
@@ -493,6 +563,331 @@
     </div>
   </section>
 
+  <!-- ============ PI QUESTION BANK MANAGER TAB ============ -->
+  <section id="tabPiBankPanel" class="hidden space-y-5">
+    <!-- Top Header & Toolbar -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs text-jeeblue tracking-widest uppercase">CANONICAL KNOWLEDGE BASE</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-ink">Question Bank Manager</h2>
+        <p class="font-serif text-xs text-pencil">Master bank &amp; AI-generated variants with MathJax preview, Qwen verification, and bulk curation.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="piAddQuestionBtn" type="button" class="border-2 border-ink bg-ink text-paper px-3.5 py-2 font-display font-bold text-xs tracking-wider uppercase hover:bg-examred hover:border-examred transition-colors cursor-pointer paper-stamp-shadow">
+          + Add Question
+        </button>
+        <button id="piOpenImportBtn" type="button" class="border-2 border-ink bg-white text-ink px-3 py-2 font-mono text-xs font-bold uppercase hover:bg-paper cursor-pointer">
+          Import (JSON/JSONL/CSV)
+        </button>
+        <button id="piExportJsonlBtn" type="button" class="border-2 border-ink bg-white text-ink px-3 py-2 font-mono text-xs font-bold uppercase hover:bg-paper cursor-pointer">
+          Export JSONL
+        </button>
+        <button id="piExportCsvBtn" type="button" class="border-2 border-ink bg-white text-ink px-3 py-2 font-mono text-xs font-bold uppercase hover:bg-paper cursor-pointer">
+          Export CSV
+        </button>
+        <button id="piRefreshBankBtn" type="button" class="border-2 border-ink bg-white text-ink px-3 py-2 font-mono text-xs font-bold uppercase hover:bg-paper cursor-pointer">
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary KPI Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-white border-2 border-ink p-3 paper-stamp-shadow">
+        <span class="font-mono text-[10px] text-pencil uppercase block">Master Questions</span>
+        <span id="piKpiMaster" class="font-display text-2xl font-bold text-ink tabular-nums">—</span>
+      </div>
+      <div class="bg-white border-2 border-ink p-3 paper-stamp-shadow">
+        <span class="font-mono text-[10px] text-pencil uppercase block">Approved AI Variants</span>
+        <span id="piKpiVariants" class="font-display text-2xl font-bold text-emerald-700 tabular-nums">—</span>
+      </div>
+      <div class="bg-white border-2 border-ink p-3 paper-stamp-shadow">
+        <span class="font-mono text-[10px] text-pencil uppercase block">Pending Review</span>
+        <span id="piKpiPending" class="font-display text-2xl font-bold text-amber-600 tabular-nums">—</span>
+      </div>
+      <div class="bg-white border-2 border-ink p-3 paper-stamp-shadow">
+        <span class="font-mono text-[10px] text-pencil uppercase block">Archived / Rejected</span>
+        <span id="piKpiArchived" class="font-display text-2xl font-bold text-pencil tabular-nums">—</span>
+      </div>
+      <div class="bg-white border-2 border-ink p-3 paper-stamp-shadow">
+        <span class="font-mono text-[10px] text-pencil uppercase block">Reported / Low Acc</span>
+        <span id="piKpiFlagged" class="font-display text-2xl font-bold text-examred tabular-nums">—</span>
+      </div>
+      <div class="bg-white border-2 border-ink p-3 paper-stamp-shadow">
+        <span class="font-mono text-[10px] text-pencil uppercase block">Missing Concept/Sol</span>
+        <span id="piKpiMissing" class="font-display text-2xl font-bold text-jeeblue tabular-nums">—</span>
+      </div>
+    </div>
+
+    <!-- Search & Multi-Facet Filter Bar -->
+    <div class="bg-white border-2 border-ink p-4 paper-card-shadow space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex-1 min-w-[220px]">
+          <input id="piFilterSearch" type="search" placeholder="Search question stem, ID, concept, tag, or source..." class="w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-xs text-ink" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="piRenderModeToggle" type="button" data-mode="rendered" class="border-2 border-ink bg-paper px-3 py-2 font-mono text-[11px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer" title="Toggle Rendered MathJax vs Raw TeX">
+            Preview: Rendered
+          </button>
+          <select id="piFilterSort" aria-label="Sort questions" class="border-2 border-ink bg-paper px-2.5 py-2 font-mono text-xs text-ink">
+            <option value="updatedAt:desc">Sort: Recently Updated</option>
+            <option value="createdAt:desc">Sort: Newest Created</option>
+            <option value="difficultyScore:asc">Sort: Easiest First</option>
+            <option value="difficultyScore:desc">Sort: Hardest First</option>
+            <option value="reportCount:desc">Sort: Most Reported</option>
+            <option value="accuracy:asc">Sort: Lowest Accuracy</option>
+            <option value="attempts:desc">Sort: Most Attempted</option>
+          </select>
+          <select id="piPageSize" aria-label="Page size" class="border-2 border-ink bg-paper px-2 py-2 font-mono text-xs text-ink">
+            <option value="25" selected>25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="100">100 / page</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <select id="piFilterBank" aria-label="Bank" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Bank: All</option>
+          <option value="master">Master Bank</option>
+          <option value="variant">AI Variants</option>
+        </select>
+        <select id="piFilterExam" aria-label="Exam" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Exam: All</option>
+          <option value="jee_main">JEE Main</option>
+          <option value="jee_advanced">JEE Advanced</option>
+          <option value="neet_ug">NEET UG</option>
+          <option value="mht_cet">MHT-CET</option>
+        </select>
+        <select id="piFilterSubject" aria-label="Subject" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Subject: All</option>
+        </select>
+        <select id="piFilterChapter" aria-label="Chapter" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Chapter: All</option>
+        </select>
+        <select id="piFilterConcept" aria-label="Concept" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Concept: All</option>
+        </select>
+        <select id="piFilterClass" aria-label="Class Level" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Class: All</option>
+          <option value="11">Class 11</option>
+          <option value="12">Class 12</option>
+          <option value="both">Both (11+12)</option>
+          <option value="other">Other</option>
+        </select>
+        <select id="piFilterType" aria-label="Question Type" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Type: All</option>
+          <option value="MCQ_SINGLE">MCQ Single</option>
+          <option value="MCQ_MULTIPLE">MCQ Multiple</option>
+          <option value="NUMERICAL">Numerical</option>
+        </select>
+        <select id="piFilterDifficulty" aria-label="Difficulty" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Difficulty: All</option>
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+        <select id="piFilterPubStatus" aria-label="Publication Status" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Publication: All</option>
+          <option value="approved">Approved</option>
+          <option value="pending_review">Pending Review</option>
+          <option value="archived">Archived</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <select id="piFilterVerStatus" aria-label="Verification Status" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Verification: All</option>
+          <option value="human_verified">Human Verified</option>
+          <option value="passed">Passed</option>
+          <option value="pending">Pending</option>
+          <option value="uncertain">Uncertain</option>
+          <option value="failed">Failed</option>
+        </select>
+        <select id="piFilterRights" aria-label="Rights" class="border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Rights: All</option>
+          <option value="owned">Owned</option>
+          <option value="licensed">Licensed</option>
+          <option value="open">Open / CC</option>
+          <option value="restricted">Restricted</option>
+          <option value="unknown">Unknown</option>
+        </select>
+        <div class="flex gap-1.5">
+          <input id="piFilterTenant" type="text" placeholder="Tenant ID" class="w-1/2 border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink" />
+          <select id="piFilterPyq" aria-label="PYQ Filter" class="w-1/2 border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+            <option value="all">PYQ: All</option>
+            <option value="true">PYQ Only</option>
+            <option value="false">Non-PYQ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gridline">
+        <span id="piFilterSummary" class="font-mono text-[11px] text-pencil">Ready to load questions.</span>
+        <div class="flex items-center gap-2">
+          <button id="piResetFiltersBtn" type="button" class="font-mono text-[11px] text-jeeblue hover:underline uppercase cursor-pointer">Reset Filters</button>
+          <button id="piApplyFiltersBtn" type="button" class="border-2 border-ink bg-ink text-paper px-4 py-1.5 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:border-jeeblue cursor-pointer">Apply Filters</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk Actions Bar (shown when 1+ selected) -->
+    <div id="piBulkBar" class="hidden pi-sticky-bar sticky top-16 z-20 bg-paper border-2 border-ink p-3 paper-card-shadow space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 bg-ink text-paper font-mono text-xs font-bold"><span id="piBulkCount">0</span> SELECTED</span>
+          <button id="piBulkClearBtn" type="button" class="font-mono text-[11px] text-examred hover:underline uppercase cursor-pointer">Clear</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="piBulkCategoriseBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">Categorise</button>
+          <select id="piBulkDiffSelect" aria-label="Bulk set difficulty" class="border border-ink bg-white px-2 py-1 font-mono text-[11px] text-ink">
+            <option value="">Set Difficulty...</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+          <select id="piBulkStatusSelect" aria-label="Bulk set status" class="border border-ink bg-white px-2 py-1 font-mono text-[11px] text-ink">
+            <option value="">Set Status...</option>
+            <option value="approved">Approved</option>
+            <option value="pending_review">Pending Review</option>
+            <option value="archived">Archived</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button id="piBulkVerifyBtn" type="button" class="border border-jeeblue bg-jeeblue/5 px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-jeeblue hover:bg-jeeblue hover:text-white cursor-pointer">Verify (Qwen)</button>
+          <button id="piBulkArchiveBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">Archive</button>
+          <button id="piBulkRestoreBtn" type="button" class="border border-emerald-600 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-emerald-700 hover:bg-emerald-600 hover:text-white cursor-pointer">Restore</button>
+          <button id="piBulkExportJsonlBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">Export JSONL</button>
+          <button id="piBulkExportCsvBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">Export CSV</button>
+        </div>
+      </div>
+      <div id="piBulkProgressWrap" class="hidden pt-1 border-t border-gridline">
+        <div class="flex items-center justify-between font-mono text-[10px] text-pencil mb-1">
+          <span id="piBulkProgressLabel">Running verification batch...</span>
+          <span id="piBulkProgressPct">0%</span>
+        </div>
+        <div class="w-full h-2 bg-gridline overflow-hidden border border-ink">
+          <div id="piBulkProgressBar" class="h-full bg-jeeblue transition-all" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error / Empty Notice -->
+    <div id="piBankErrorBanner" class="hidden border-2 border-examred bg-examred/5 p-3 font-mono text-xs text-examred"></div>
+
+    <!-- Desktop Responsive Table -->
+    <div class="hidden lg:block bg-white border-2 border-ink overflow-x-auto paper-card-shadow">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-paper font-mono text-[10px] text-pencil uppercase border-b-2 border-ink">
+          <tr>
+            <th class="py-2.5 px-3 w-8"><input id="piSelectAllCheckbox" type="checkbox" aria-label="Select all visible questions" class="w-4 h-4 accent-jeeblue" /></th>
+            <th class="py-2.5 px-3">ID / Bank</th>
+            <th class="py-2.5 px-3 min-w-[260px]">Question Stem</th>
+            <th class="py-2.5 px-3">Taxonomy</th>
+            <th class="py-2.5 px-3">Type</th>
+            <th class="py-2.5 px-3">Difficulty</th>
+            <th class="py-2.5 px-3">Status</th>
+            <th class="py-2.5 px-3">Stats</th>
+            <th class="py-2.5 px-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="piBankTableBody" class="divide-y divide-gridline">
+          <tr><td colspan="9" class="py-10 text-center font-mono text-xs text-pencil">Open this tab after signing in to load the question bank.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards View -->
+    <div id="piBankCardsContainer" class="lg:hidden space-y-3">
+      <div class="bg-white border-2 border-ink p-6 text-center font-mono text-xs text-pencil">Open this tab after signing in to load the question bank.</div>
+    </div>
+
+    <!-- Server-backed Pagination Bar -->
+    <div id="piPaginationBar" class="bg-white border-2 border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+      <span id="piPaginationInfo" class="text-pencil">Showing 0–0 of 0</span>
+      <div class="flex items-center gap-2">
+        <button id="piPagePrevBtn" type="button" class="border border-ink bg-paper px-3 py-1 text-ink hover:bg-ink hover:text-paper disabled:opacity-40 cursor-pointer" disabled>&larr; Prev</button>
+        <span id="piPageIndicator" class="text-ink font-bold px-2">Page 1</span>
+        <button id="piPageNextBtn" type="button" class="border border-ink bg-paper px-3 py-1 text-ink hover:bg-ink hover:text-paper disabled:opacity-40 cursor-pointer" disabled>Next &rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PI REVIEW QUEUE TAB ============ -->
+  <section id="tabPiReviewPanel" class="hidden space-y-5">
+    <div class="bg-white border-2 border-ink p-5 paper-card-shadow flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs text-examred tracking-widest uppercase font-bold">QUALITY ASSURANCE</p>
+        <h2 class="font-display text-2xl font-bold text-ink">Review Queue</h2>
+        <p class="font-serif text-xs text-pencil">Compare stored answers against blind Qwen verification outputs, inspect student reports, and approve/reject QBP imports.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="piReviewTypeFilter" aria-label="Review task type" class="border-2 border-ink bg-paper px-3 py-1.5 font-mono text-xs text-ink">
+          <option value="all">Reason: All</option>
+          <option value="verification_uncertain">Uncertain Qwen</option>
+          <option value="user_report">User Reports</option>
+          <option value="qbp_review">QBP Review</option>
+        </select>
+        <select id="piReviewStatusFilter" aria-label="Review task status" class="border-2 border-ink bg-paper px-3 py-1.5 font-mono text-xs text-ink">
+          <option value="open" selected>Status: Open</option>
+          <option value="resolved">Resolved</option>
+          <option value="all">All Tasks</option>
+        </select>
+        <button id="piRefreshReviewBtn" type="button" class="border-2 border-ink bg-ink text-paper px-3 py-1.5 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:border-jeeblue cursor-pointer">Refresh</button>
+      </div>
+    </div>
+    <div id="piReviewList" class="space-y-4">
+      <div class="bg-white border-2 border-ink p-8 text-center font-mono text-xs text-pencil">Open this tab after signing in to load pending review tasks.</div>
+    </div>
+  </section>
+
+  <!-- ============ PI TAXONOMY & SOURCES TAB ============ -->
+  <section id="tabPiTaxonomyPanel" class="hidden space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs text-jeeblue tracking-widest uppercase">METADATA REGISTRY</p>
+        <h2 class="font-display text-2xl font-bold text-ink">Taxonomy &amp; Sources</h2>
+        <p class="font-serif text-xs text-pencil">Manage canonical exams, subjects, chapters, concepts, and licensed question sources.</p>
+      </div>
+      <button id="piRefreshTaxonomyBtn" type="button" class="border-2 border-ink bg-white text-ink px-3 py-1.5 font-mono text-xs font-bold uppercase hover:bg-ink hover:text-paper cursor-pointer">Refresh</button>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button type="button" data-tax-kind="exams" class="pi-subtab-btn active border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-ink cursor-pointer">Exams</button>
+      <button type="button" data-tax-kind="subjects" class="pi-subtab-btn border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-ink cursor-pointer">Subjects</button>
+      <button type="button" data-tax-kind="chapters" class="pi-subtab-btn border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-ink cursor-pointer">Chapters</button>
+      <button type="button" data-tax-kind="concepts" class="pi-subtab-btn border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-ink cursor-pointer">Concepts</button>
+      <button type="button" data-tax-kind="sources" class="pi-subtab-btn border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-ink cursor-pointer">Sources</button>
+    </div>
+
+    <!-- Create / Edit Taxonomy Entry Form -->
+    <form id="piTaxonomyForm" class="bg-white border-2 border-ink p-4 paper-card-shadow space-y-3">
+      <div class="flex items-center justify-between border-b border-gridline pb-2">
+        <h3 id="piTaxFormTitle" class="font-display font-bold text-base text-ink">Add Exam</h3>
+        <button id="piTaxCancelEditBtn" type="button" class="hidden font-mono text-[11px] text-examred hover:underline uppercase cursor-pointer">Cancel edit</button>
+      </div>
+      <input id="piTaxEditId" type="hidden" value="" />
+      <div id="piTaxFormFields" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <span id="piTaxFormError" class="font-mono text-xs text-examred"></span>
+        <button id="piTaxSaveBtn" type="submit" class="border-2 border-ink bg-ink text-paper px-4 py-1.5 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:border-jeeblue cursor-pointer">Save Entry</button>
+      </div>
+    </form>
+
+    <!-- Search + CRUD Table -->
+    <div class="bg-white border-2 border-ink overflow-hidden paper-card-shadow">
+      <div class="p-3 border-b border-gridline bg-paper flex flex-wrap items-center justify-between gap-2">
+        <span id="piTaxTableCount" class="font-mono text-xs text-pencil">0 entries</span>
+        <input id="piTaxSearch" type="search" placeholder="Filter entries..." class="border border-ink bg-white px-2.5 py-1 font-mono text-xs text-ink w-56" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead id="piTaxTableHead" class="bg-paper font-mono text-[10px] text-pencil uppercase border-b border-gridline"></thead>
+          <tbody id="piTaxTableBody" class="divide-y divide-gridline">
+            <tr><td class="py-6 text-center font-mono text-xs text-pencil">Loading taxonomy...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <!-- ============ SHARED DELETE CONFIRMATION MODAL ============ -->
@@ -542,7 +937,7 @@
             <!-- JEE Speedometer Gauge -->
             <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
               <div class="relative w-full max-w-[180px] h-[100px]">
-                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
+                <svg viewBox="-8 0 216 115" class="w-full h-full overflow-visible">
                   <defs>
                     <path id="m-textArcJee" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
                   </defs>
@@ -552,10 +947,10 @@
                   <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
                   <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
                   <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
-                    <textPath href="#m-textArcJee" startOffset="6%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcJee" startOffset="9%" text-anchor="middle">POOR</textPath>
                     <textPath href="#m-textArcJee" startOffset="31%" text-anchor="middle">FAIR</textPath>
                     <textPath href="#m-textArcJee" startOffset="69%" text-anchor="middle">GOOD</textPath>
-                    <textPath href="#m-textArcJee" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                    <textPath href="#m-textArcJee" startOffset="89%" text-anchor="middle">EXCELLENT</textPath>
                   </text>
                   <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
                   <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-jeeGaugeScoreText">0%</text>
@@ -611,7 +1006,7 @@
             <!-- NEET Speedometer Gauge -->
             <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
               <div class="relative w-full max-w-[180px] h-[100px]">
-                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
+                <svg viewBox="-8 0 216 115" class="w-full h-full overflow-visible">
                   <defs>
                     <path id="m-textArcNeet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
                   </defs>
@@ -621,10 +1016,10 @@
                   <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
                   <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
                   <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
-                    <textPath href="#m-textArcNeet" startOffset="6%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="9%" text-anchor="middle">POOR</textPath>
                     <textPath href="#m-textArcNeet" startOffset="31%" text-anchor="middle">FAIR</textPath>
                     <textPath href="#m-textArcNeet" startOffset="69%" text-anchor="middle">GOOD</textPath>
-                    <textPath href="#m-textArcNeet" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                    <textPath href="#m-textArcNeet" startOffset="89%" text-anchor="middle">EXCELLENT</textPath>
                   </text>
                   <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
                   <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-neetGaugeScoreText">0%</text>
@@ -680,7 +1075,7 @@
             <!-- MHT-CET Speedometer Gauge -->
             <div class="bg-white p-2.5 border border-gridline mb-3 flex flex-col items-center">
               <div class="relative w-full max-w-[180px] h-[100px]">
-                <svg viewBox="0 0 200 115" class="w-full h-full overflow-visible">
+                <svg viewBox="-8 0 216 115" class="w-full h-full overflow-visible">
                   <defs>
                     <path id="m-textArcCet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" />
                   </defs>
@@ -690,10 +1085,10 @@
                   <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity="0.85" />
                   <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
                   <text font-family="'Space Grotesk', sans-serif" font-size="8.5" font-weight="700" fill="#5B6472">
-                    <textPath href="#m-textArcCet" startOffset="6%" text-anchor="middle">POOR</textPath>
+                    <textPath href="#m-textArcCet" startOffset="9%" text-anchor="middle">POOR</textPath>
                     <textPath href="#m-textArcCet" startOffset="31%" text-anchor="middle">FAIR</textPath>
                     <textPath href="#m-textArcCet" startOffset="69%" text-anchor="middle">GOOD</textPath>
-                    <textPath href="#m-textArcCet" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                    <textPath href="#m-textArcCet" startOffset="89%" text-anchor="middle">EXCELLENT</textPath>
                   </text>
                   <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
                   <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="m-mhtcetGaugeScoreText">0%</text>
@@ -805,6 +1200,487 @@
         </div>
       </div>
 
+    </div>
+  </div>
+</div>
+
+<!-- ============ PI ADD / EDIT SPLIT-SCREEN QUESTION MODAL ============ -->
+<div id="piQuestionModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+  <div class="bg-paper border-4 border-ink max-w-7xl w-full shadow-2xl my-auto flex flex-col max-h-[95vh]">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b-2 border-ink bg-white shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <h3 id="piQModalTitle" class="font-display font-bold text-lg sm:text-xl text-ink truncate">Add Question</h3>
+        <span id="piQModalBadge" class="font-mono text-[10px] uppercase px-2 py-0.5 border border-ink bg-paper text-pencil shrink-0">NEW</span>
+      </div>
+      <button id="piQModalCloseBtn" type="button" class="border-2 border-ink bg-white px-2.5 py-1 font-mono text-sm font-bold text-ink hover:bg-examred hover:text-white cursor-pointer">✕</button>
+    </div>
+
+    <!-- Split-Screen Body -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 flex-1 min-h-0 overflow-hidden">
+      <!-- LEFT PANE: FORM -->
+      <form id="piQuestionForm" novalidate class="overflow-y-auto p-4 sm:p-5 space-y-4 border-b-2 lg:border-b-0 lg:border-r-2 border-ink bg-paper">
+        <input id="piQId" type="hidden" value="" />
+        <input id="piQReviewTaskId" type="hidden" value="" />
+
+        <!-- Top row: Bank Target + Question Type -->
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Bank Target</span>
+            <select id="piQBankTarget" class="w-full border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+              <option value="master">Master Bank</option>
+              <option value="variant">AI Variant</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Question Type</span>
+            <select id="piQType" class="w-full border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+              <option value="MCQ_SINGLE">MCQ Single</option>
+              <option value="MCQ_MULTIPLE">MCQ Multiple</option>
+              <option value="NUMERICAL">Numerical</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Question Stem + Quick-Insert Toolbar -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label for="piQStem" class="font-mono text-[10px] font-bold uppercase text-ink">Question Stem *</label>
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-pi-insert="$...$" class="pi-insert-btn border border-ink bg-white px-1.5 py-0.5 font-mono text-[10px] text-ink hover:bg-ink hover:text-paper cursor-pointer">$...$</button>
+              <button type="button" data-pi-insert="\frac{}{}" class="pi-insert-btn border border-ink bg-white px-1.5 py-0.5 font-mono text-[10px] text-ink hover:bg-ink hover:text-paper cursor-pointer">\frac</button>
+              <button type="button" data-pi-insert="\ce{}" class="pi-insert-btn border border-ink bg-white px-1.5 py-0.5 font-mono text-[10px] text-ink hover:bg-ink hover:text-paper cursor-pointer">\ce{}</button>
+              <button type="button" data-pi-insert="[SMILES: ]" class="pi-insert-btn border border-ink bg-white px-1.5 py-0.5 font-mono text-[10px] text-ink hover:bg-ink hover:text-paper cursor-pointer">SMILES</button>
+              <button type="button" data-pi-insert='[SVG: <svg viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg"></svg>]' class="pi-insert-btn border border-ink bg-white px-1.5 py-0.5 font-mono text-[10px] text-ink hover:bg-ink hover:text-paper cursor-pointer">SVG</button>
+            </div>
+          </div>
+          <textarea id="piQStem" rows="4" placeholder="Enter question stem using LaTeX ($...$), \ce{...}, [SMILES: ...], or [SVG: ...]..." class="w-full border-2 border-ink bg-white p-2.5 font-mono text-xs text-ink"></textarea>
+        </div>
+
+        <!-- Options A-D (Hidden for Numerical) -->
+        <div id="piQOptionsSection" class="space-y-2">
+          <span class="font-mono text-[10px] font-bold uppercase text-ink block">Options (A–D)</span>
+          <div class="grid grid-cols-1 gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold w-6 text-center border border-ink bg-white py-1.5 text-ink">A</span>
+              <input id="piQOptA" type="text" placeholder="Option A text / LaTeX..." class="flex-1 border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold w-6 text-center border border-ink bg-white py-1.5 text-ink">B</span>
+              <input id="piQOptB" type="text" placeholder="Option B text / LaTeX..." class="flex-1 border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold w-6 text-center border border-ink bg-white py-1.5 text-ink">C</span>
+              <input id="piQOptC" type="text" placeholder="Option C text / LaTeX..." class="flex-1 border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold w-6 text-center border border-ink bg-white py-1.5 text-ink">D</span>
+              <input id="piQOptD" type="text" placeholder="Option D text / LaTeX..." class="flex-1 border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Correct Answer Controls -->
+        <div class="bg-white border border-ink p-3 space-y-2">
+          <div id="piQAnswerSingleWrap">
+            <label for="piQAnswerSingle" class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Correct Answer (Single MCQ) *</label>
+            <select id="piQAnswerSingle" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+              <option value="A">Option A</option>
+              <option value="B">Option B</option>
+              <option value="C">Option C</option>
+              <option value="D">Option D</option>
+            </select>
+          </div>
+          <div id="piQAnswerMultiWrap" class="hidden">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1.5">Correct Answers (Multiple MCQ) *</span>
+            <div class="flex flex-wrap gap-3 font-mono text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-multi-ans accent-jeeblue" value="A" /> A</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-multi-ans accent-jeeblue" value="B" /> B</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-multi-ans accent-jeeblue" value="C" /> C</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-multi-ans accent-jeeblue" value="D" /> D</label>
+            </div>
+          </div>
+          <div id="piQAnswerNumWrap" class="hidden grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Numeric Answer *</span>
+              <input id="piQAnswerNum" type="text" placeholder="e.g. 42 or 3.14" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Tolerance (±)</span>
+              <input id="piQTolerance" type="number" step="any" min="0" value="0.01" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Solution & Hint -->
+        <div class="grid grid-cols-1 gap-3">
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Step-by-step Solution</span>
+            <textarea id="piQSolution" rows="3" placeholder="Detailed solution with LaTeX steps..." class="w-full border-2 border-ink bg-white p-2 font-mono text-xs text-ink"></textarea>
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Hint (optional)</span>
+            <input id="piQHint" type="text" placeholder="Optional conceptual hint..." class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+          </label>
+        </div>
+
+        <!-- Taxonomy Section -->
+        <div class="bg-white border border-ink p-3 space-y-3">
+          <div>
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1.5">Exams (multi-select) *</span>
+            <div id="piQExamsWrap" class="flex flex-wrap gap-3 font-mono text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-q-exam accent-jeeblue" value="jee_main" /> JEE Main</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-q-exam accent-jeeblue" value="jee_advanced" /> JEE Advanced</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-q-exam accent-jeeblue" value="neet_ug" /> NEET UG</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pi-q-exam accent-jeeblue" value="mht_cet" /> MHT-CET</label>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Subject *</span>
+              <select id="piQSubject" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"></select>
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Chapter *</span>
+              <select id="piQChapter" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink"></select>
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Concept IDs (comma-sep)</span>
+              <input id="piQConcepts" type="text" placeholder="e.g. kinematics_projectile, vectors" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink" />
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Class Level</span>
+              <select id="piQClassLevel" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink">
+                <option value="11">Class 11</option>
+                <option value="12">Class 12</option>
+                <option value="both">Both (11 &amp; 12)</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+          </div>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Tags (comma-separated)</span>
+            <input id="piQTags" type="text" placeholder="e.g. high-yield, graph, trick" class="w-full border border-ink bg-paper px-2.5 py-1.5 font-mono text-xs text-ink" />
+          </label>
+        </div>
+
+        <!-- Difficulty, Timing & PYQ -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Difficulty</span>
+            <select id="piQDifficulty" class="w-full border border-ink bg-white px-2 py-1.5 font-mono text-xs text-ink">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Diff Score (0–1)</span>
+            <input id="piQDifficultyScore" type="number" step="0.05" min="0" max="1" value="0.5" class="w-full border border-ink bg-white px-2 py-1.5 font-mono text-xs text-ink" />
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Weightage</span>
+            <select id="piQWeightage" class="w-full border border-ink bg-white px-2 py-1.5 font-mono text-xs text-ink">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Est. Time (sec)</span>
+            <input id="piQEstTime" type="number" min="10" max="1800" value="120" class="w-full border border-ink bg-white px-2 py-1.5 font-mono text-xs text-ink" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
+          <label class="inline-flex items-center gap-2 font-mono text-xs text-ink pb-1.5 cursor-pointer">
+            <input id="piQIsPyq" type="checkbox" class="w-4 h-4 accent-jeeblue" /> Is PYQ
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">PYQ Year</span>
+            <input id="piQPyqYear" type="number" min="1990" max="2030" placeholder="2024" class="w-full border border-ink bg-white px-2 py-1.5 font-mono text-xs text-ink" />
+          </label>
+          <label class="block col-span-2">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Tenant ID</span>
+            <input id="piQTenantId" type="text" placeholder="global (default)" value="global" class="w-full border border-ink bg-white px-2 py-1.5 font-mono text-xs text-ink" />
+          </label>
+        </div>
+
+        <!-- Source & Rights -->
+        <div class="bg-white border border-ink p-3 space-y-2.5">
+          <span class="font-mono text-[10px] font-bold uppercase text-pencil block">Source, Attribution &amp; Rights</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Source Origin</span>
+              <input id="piQSourceOrigin" type="text" placeholder="manual / qbp / ai" class="w-full border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink" />
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Source Name</span>
+              <input id="piQSourceName" type="text" placeholder="e.g. Paper AI Curated" class="w-full border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink" />
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Model Version</span>
+              <input id="piQModelVersion" type="text" placeholder="e.g. openai/gpt-oss-120b" class="w-full border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink" />
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Attribution</span>
+              <input id="piQAttribution" type="text" placeholder="Optional credit..." class="w-full border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink" />
+            </label>
+            <label class="block">
+              <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">License Status</span>
+              <select id="piQLicenseStatus" class="w-full border border-ink bg-paper px-2 py-1.5 font-mono text-xs text-ink">
+                <option value="owned">Owned</option>
+                <option value="licensed">Licensed</option>
+                <option value="open">Open / CC</option>
+                <option value="restricted">Restricted</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </label>
+            <label class="inline-flex items-center gap-2 font-mono text-xs text-ink pb-1.5 cursor-pointer">
+              <input id="piQRedistAllowed" type="checkbox" class="w-4 h-4 accent-jeeblue" checked /> Redistribution OK
+            </label>
+          </div>
+        </div>
+
+        <!-- Status & Admin Notes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Publication Status</span>
+            <select id="piQPubStatus" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+              <option value="approved">Approved</option>
+              <option value="pending_review">Pending Review</option>
+              <option value="archived">Archived</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Verification Status</span>
+            <select id="piQVerStatus" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+              <option value="human_verified">Human Verified</option>
+              <option value="passed">Passed</option>
+              <option value="pending" selected>Pending</option>
+              <option value="uncertain">Uncertain</option>
+              <option value="failed">Failed</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="block">
+          <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Admin Notes</span>
+          <textarea id="piQAdminNotes" rows="2" placeholder="Internal review notes..." class="w-full border border-ink bg-white p-2 font-mono text-xs text-ink"></textarea>
+        </label>
+
+        <!-- Read-only Audit Info -->
+        <div id="piQAuditBox" class="hidden bg-white border border-gridline p-3 font-mono text-[11px] text-pencil space-y-1"></div>
+
+        <!-- Form Errors -->
+        <div id="piQFormError" class="hidden border-2 border-examred bg-examred/5 p-3 font-mono text-xs text-examred"></div>
+
+        <!-- Side-by-Side Verification Result Panel -->
+        <div id="piModalVerifyResult" class="hidden border-2 border-jeeblue bg-white p-3 space-y-2"></div>
+
+        <!-- Form Action Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink">
+          <button id="piQRunVerifyBtn" type="button" class="border-2 border-jeeblue bg-jeeblue/5 text-jeeblue px-3 py-2 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:text-white cursor-pointer">
+            Run Verification (MathJS + Qwen)
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="piQSaveAddBtn" type="button" class="border-2 border-ink bg-white text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase hover:bg-paper cursor-pointer">
+              Save &amp; Add Another
+            </button>
+            <button id="piQSaveBtn" type="submit" class="border-2 border-ink bg-ink text-paper px-4 py-2 font-display font-bold text-xs tracking-wider uppercase hover:bg-examred hover:border-examred cursor-pointer">
+              Save Question
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- RIGHT PANE: LIVE STUDENT PREVIEW -->
+      <div class="overflow-y-auto p-4 sm:p-5 bg-white flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gridline pb-2">
+          <span class="font-mono text-xs font-bold uppercase text-ink tracking-wider">Live Student Preview</span>
+          <div class="flex items-center gap-2">
+            <button id="piCheckDuplicatesBtn" type="button" class="border border-ink bg-paper px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">Check Duplicates</button>
+            <button id="piPreviewThemeBtn" type="button" data-theme="light" class="border border-ink bg-paper px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-ink hover:bg-ink hover:text-paper cursor-pointer">Preview: Light</button>
+          </div>
+        </div>
+
+        <!-- Stage-1 Validation Badges -->
+        <div id="piStage1Badges" class="flex flex-wrap gap-1.5 font-mono text-[10px]">
+          <span class="px-2 py-0.5 border border-gridline bg-paper text-pencil">Balanced $...$</span>
+          <span class="px-2 py-0.5 border border-gridline bg-paper text-pencil">Valid Options</span>
+          <span class="px-2 py-0.5 border border-gridline bg-paper text-pencil">Valid Numeric Answer</span>
+        </div>
+        <div id="piDupWarningBox" class="hidden border-2 border-amber-600 bg-paper p-2.5 font-mono text-[11px] text-ink"></div>
+
+        <!-- Rendered Question Card -->
+        <div id="piLivePreviewCard" class="pi-preview-surface pi-preview-light border-2 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono pi-preview-muted">
+            <span id="piPrevMeta">MCQ SINGLE · MEDIUM</span>
+            <span id="piPrevExamTags"></span>
+          </div>
+          <div id="piPrevStem" class="font-serif text-base leading-relaxed">
+            <span class="pi-preview-muted italic">Start typing a question stem to see live MathJax, SMILES, and SVG preview…</span>
+          </div>
+          <div id="piPrevOptions" class="space-y-2"></div>
+          <div id="piPrevHintBox" class="hidden pi-preview-box border p-2.5 text-xs font-serif"></div>
+          <div id="piPrevSolutionBox" class="hidden pi-preview-box border p-3 text-xs font-serif space-y-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PI ARCHIVE / PERMANENT DELETE SAFETY MODAL ============ -->
+<div id="piDeleteModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-paper border-4 border-ink max-w-lg w-full p-6 shadow-2xl space-y-4">
+    <div class="flex items-start justify-between gap-2">
+      <h3 class="font-display font-bold text-xl text-ink">Archive or Delete Question</h3>
+      <button id="piDeleteCloseBtn" type="button" class="border border-ink bg-white px-2 py-0.5 font-mono text-xs font-bold text-ink hover:bg-examred hover:text-white cursor-pointer">✕</button>
+    </div>
+    <p id="piDeleteSummary" class="font-body text-sm text-graphite">Choose how to remove question <strong id="piDeleteQId" class="font-mono text-ink">—</strong>.</p>
+
+    <div class="bg-white border-2 border-ink p-4 space-y-2">
+      <p class="font-mono text-xs font-bold text-emerald-700 uppercase">Recommended: Soft Archive</p>
+      <p class="font-serif text-xs text-pencil">Hides the question from new tests while keeping historical student attempts, stats, and linked variants intact.</p>
+      <button id="piSoftArchiveBtn" type="button" class="border-2 border-ink bg-ink text-paper px-4 py-2 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:border-jeeblue cursor-pointer">
+        Archive Question
+      </button>
+    </div>
+
+    <div class="bg-white border-2 border-examred p-4 space-y-3">
+      <p class="font-mono text-xs font-bold text-examred uppercase">Danger Zone: Permanent Delete</p>
+      <p class="font-serif text-xs text-graphite">Permanently removes this document from Firestore (<code class="font-mono">?hard=true</code>). Any linked AI variants or student attempt references may lose their parent metadata.</p>
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Type <span class="text-examred">DELETE</span> to unlock permanent deletion</span>
+        <input id="piHardDeleteConfirmInput" type="text" autocomplete="off" placeholder="DELETE" class="w-full border-2 border-ink bg-paper px-3 py-1.5 font-mono text-xs text-ink" />
+      </label>
+      <div class="flex justify-end gap-2">
+        <button id="piDeleteCancelBtn" type="button" class="border-2 border-ink bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-ink hover:bg-paper cursor-pointer">Cancel</button>
+        <button id="piHardDeleteBtn" type="button" disabled class="border-2 border-examred bg-examred text-white px-4 py-2 font-mono text-xs font-bold uppercase disabled:opacity-40 cursor-pointer">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PI IMPORT MODAL (QBP / JSON / JSONL / CSV) ============ -->
+<div id="piImportModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-paper border-4 border-ink max-w-3xl w-full p-5 sm:p-6 shadow-2xl my-auto space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b-2 border-ink pb-3">
+      <div>
+        <h3 class="font-display font-bold text-xl text-ink">Import Questions</h3>
+        <p class="font-mono text-[11px] text-pencil">QBP JSON, JSON array, JSONL, or CSV — always runs dry-run preview before commit.</p>
+      </div>
+      <button id="piImportCloseBtn" type="button" class="border-2 border-ink bg-white px-2.5 py-1 font-mono text-xs font-bold text-ink hover:bg-examred hover:text-white cursor-pointer">✕</button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Target Bank</span>
+        <select id="piImportTarget" class="w-full border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+          <option value="master">Master Bank</option>
+          <option value="variant">AI Variants</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Source Label</span>
+        <input id="piImportSourceName" type="text" placeholder="e.g. QBP Export Dec 2026" class="w-full border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+      </label>
+    </div>
+
+    <div id="piImportDropzone" class="pi-dropzone border-2 border-dashed border-ink bg-white p-6 text-center space-y-2 cursor-pointer">
+      <p class="font-display font-bold text-sm text-ink">Drag &amp; drop a .json, .jsonl, or .csv file here</p>
+      <p class="font-mono text-[11px] text-pencil">or click to browse from your computer</p>
+      <input id="piImportFileInput" type="file" accept=".json,.jsonl,.csv,.txt" class="hidden" />
+      <p id="piImportFileLabel" class="font-mono text-xs text-jeeblue font-bold"></p>
+    </div>
+
+    <div id="piImportError" class="hidden border-2 border-examred bg-examred/5 p-3 font-mono text-xs text-examred"></div>
+
+    <!-- Dry-Run Summary Preview -->
+    <div id="piImportPreviewBox" class="hidden space-y-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="bg-white border-2 border-ink p-2.5">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Valid Master</span>
+          <span id="piImpValidCount" class="font-display text-xl font-bold text-emerald-700">0</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-2.5">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Pending Review</span>
+          <span id="piImpPendingCount" class="font-display text-xl font-bold text-amber-600">0</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-2.5">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Duplicates</span>
+          <span id="piImpDupCount" class="font-display text-xl font-bold text-jeeblue">0</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-2.5">
+          <span class="font-mono text-[10px] text-pencil uppercase block">Schema Errors</span>
+          <span id="piImpErrCount" class="font-display text-xl font-bold text-examred">0</span>
+        </div>
+      </div>
+      <div id="piImportDetails" class="bg-white border border-ink p-3 max-h-52 overflow-y-auto font-mono text-[11px] space-y-1"></div>
+    </div>
+
+    <div id="piImportFinalLog" class="hidden border-2 border-emerald-600 bg-emerald-50 p-3 font-mono text-xs text-ink"></div>
+
+    <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-gridline">
+      <button id="piImportCancelBtn" type="button" class="border-2 border-ink bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-ink hover:bg-paper cursor-pointer">Close</button>
+      <button id="piImportDryRunBtn" type="button" disabled class="border-2 border-jeeblue bg-jeeblue/5 text-jeeblue px-4 py-2 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:text-white disabled:opacity-40 cursor-pointer">Preview (Dry Run)</button>
+      <button id="piImportCommitBtn" type="button" disabled class="border-2 border-ink bg-ink text-paper px-4 py-2 font-display font-bold text-xs uppercase hover:bg-examred hover:border-examred disabled:opacity-40 cursor-pointer">Commit Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PI BULK CATEGORISE MODAL ============ -->
+<div id="piBulkCategoriseModal" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-paper border-4 border-ink max-w-md w-full p-5 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b border-gridline pb-2">
+      <h3 id="piBulkCatTitle" class="font-display font-bold text-lg text-ink">Bulk Categorise</h3>
+      <button id="piBulkCatCloseBtn" type="button" class="border border-ink bg-white px-2 py-0.5 font-mono text-xs font-bold text-ink cursor-pointer">✕</button>
+    </div>
+    <p class="font-mono text-[11px] text-pencil">Leave a field blank to keep each question's existing value unchanged.</p>
+    <div class="space-y-3">
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Exam (optional replace)</span>
+        <select id="piBulkCatExam" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+          <option value="">Keep existing</option>
+          <option value="jee_main">JEE Main</option>
+          <option value="jee_advanced">JEE Advanced</option>
+          <option value="neet_ug">NEET UG</option>
+          <option value="mht_cet">MHT-CET</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Subject</span>
+        <select id="piBulkCatSubject" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+          <option value="">Keep existing</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Chapter</span>
+        <select id="piBulkCatChapter" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+          <option value="">Keep existing</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Concept IDs (comma-separated)</span>
+        <input id="piBulkCatConcepts" type="text" placeholder="Keep existing if blank" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink" />
+      </label>
+      <label class="block">
+        <span class="font-mono text-[10px] font-bold uppercase text-ink block mb-1">Class Level</span>
+        <select id="piBulkCatClass" class="w-full border border-ink bg-white px-2.5 py-1.5 font-mono text-xs text-ink">
+          <option value="">Keep existing</option>
+          <option value="11">Class 11</option>
+          <option value="12">Class 12</option>
+          <option value="both">Both (11 &amp; 12)</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+    </div>
+    <div class="flex justify-end gap-2 pt-2 border-t border-gridline">
+      <button id="piBulkCatCancelBtn" type="button" class="border-2 border-ink bg-white px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-ink cursor-pointer">Cancel</button>
+      <button id="piBulkCatApplyBtn" type="button" class="border-2 border-ink bg-ink text-paper px-4 py-1.5 font-mono text-xs font-bold uppercase hover:bg-jeeblue hover:border-jeeblue cursor-pointer">Apply to Selected</button>
     </div>
   </div>
 </div>
@@ -985,7 +1861,8 @@
         totalCetTests += Number(stats.mhtcet?.testsCompleted || 0);
       });
 
-      document.getElementById("metricLoadedUsers").textContent = String(fetchedUsers.length);
+      document.getElementById("metricLoadedUsers").textContent =
+        fetchedUsers.length >= 100 ? "100+ (capped)" : String(fetchedUsers.length);
       renderOverviewLineChart(fetchedUsers);
       renderAnalyticsCharts(totalJeeTests, totalNeetTests, totalCetTests);
       renderTable(fetchedUsers);
@@ -1030,7 +1907,7 @@
       cumulativeUsers += dateMap[d].newUsers;
       cumulativeTests += dateMap[d].newTests;
 
-      const formattedLabel = new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric' });
+      const formattedLabel = new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
       labels.push(formattedLabel);
       userData.push(cumulativeUsers);
       testData.push(cumulativeTests);
@@ -1237,11 +2114,11 @@
     const avgDuration = testsCompleted > 0 ? formatTime(timeSpent / testsCompleted) : "--";
     const accuracyVal = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
 
-    document.getElementById(`m-${examKey}-tests-completed`).textContent = `${testsCompleted} Tests`;
-    document.getElementById(`m-${examKey}-avg-attempted`).textContent = `${avgAttempted} Qs / test`;
+    document.getElementById(`m-${examKey}-tests-completed`).textContent = `${testsCompleted} ${testsCompleted === 1 ? "Test" : "Tests"}`;
+    document.getElementById(`m-${examKey}-avg-attempted`).textContent = `${avgAttempted} ${Number(avgAttempted) === 1 ? "Q" : "Qs"} / test`;
     document.getElementById(`m-${examKey}-avg-time-q`).textContent = avgTimePerQ;
     document.getElementById(`m-${examKey}-avg-duration`).textContent = avgDuration;
-    document.getElementById(`m-${examKey}-total-correct`).textContent = `${correct} Qs`;
+    document.getElementById(`m-${examKey}-total-correct`).textContent = `${correct} ${correct === 1 ? "Q" : "Qs"}`;
     document.getElementById(`m-${examKey}-accuracy`).textContent = `${accuracyVal}%`;
 
     // Speedometer Gauge Update
@@ -1258,6 +2135,7 @@
 
     if (prepStatus) {
       if (testsCompleted === 0) prepStatus.textContent = "No Test Data";
+      else if (attempted < 15) prepStatus.textContent = "Insufficient Data (<15 Qs)";
       else if (accuracyVal >= 75) prepStatus.textContent = "🟢 Excellent";
       else if (accuracyVal >= 50) prepStatus.textContent = "🟡 Good Readiness";
       else if (accuracyVal >= 25) prepStatus.textContent = "🟠 Fair Readiness";
@@ -1281,7 +2159,7 @@
     document.getElementById("modalUserEmail").textContent = email;
     document.getElementById("modalUid").textContent = u.uid;
     document.getElementById("modalQuota").textContent = `${activeQuota} / ${QUOTA_LIMIT}`;
-    document.getElementById("modalQuotaTime").textContent = u.firstTestTimestamp ? new Date(Number(u.firstTestTimestamp)).toLocaleString() : "N/A";
+    document.getElementById("modalQuotaTime").textContent = u.firstTestTimestamp ? new Date(Number(u.firstTestTimestamp)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "N/A";
 
     // 1. Render Exam Performance Speedometer Gauges
     renderModalExamCard("jee", stats.jee);
@@ -1316,12 +2194,15 @@
       subjectListContainer.innerHTML = `<p class="font-mono text-xs text-pencil">No subject analytics recorded for this user yet.</p>`;
     } else {
       Object.entries(subjectTotals).forEach(([subj, sStats]) => {
-        const acc = sStats.attempted > 0 ? Math.round((sStats.correct / sStats.attempted) * 100) : 0;
+        const attemptedCount = Number(sStats.attempted) || 0;
+        const correctCount = Number(sStats.correct) || 0;
+        const acc = attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0;
+        const scoreLabel = attemptedCount > 0 ? `${acc}% (${correctCount}/${attemptedCount} ${attemptedCount === 1 ? "Q" : "Qs"})` : "Not Attempted";
         const barHtml = `
           <div class="space-y-1 font-mono text-xs">
             <div class="flex justify-between">
               <span class="font-semibold text-ink">${escapeHtml(subj)}</span>
-              <span class="text-pencil">${acc}% (${Number(sStats.correct) || 0}/${Number(sStats.attempted) || 0} Qs)</span>
+              <span class="text-pencil">${scoreLabel}</span>
             </div>
             <div class="w-full bg-gridline h-2 border border-ink overflow-hidden">
               <div class="bg-jeeblue h-full transition-all duration-500" style="width: ${acc}%"></div>
@@ -2374,5 +3255,6 @@
   integrityFilterSelect?.addEventListener("change", loadIntegrityQueue);
   document.getElementById("refreshIntegrityBtn")?.addEventListener("click", loadIntegrityQueue);
 </script>
+<script type="module" src="./js/admin-bank.js"></script>
 </body>
 </html>

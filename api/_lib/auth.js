@@ -6,22 +6,38 @@ import { checkMethodAndCors, getCorsHeaders, getHeader, readJsonBody, sendJson }
 let cachedDb = null;
 let cachedAuth = null;
 
-/**
- * Initialize firebase-admin once per serverless container from FIREBASE_SERVICE_ACCOUNT_B64.
- */
-export function getFirebaseAdmin() {
-  if (getApps().length === 0) {
-    const b64 = process.env.FIREBASE_SERVICE_ACCOUNT_B64;
-    if (!b64) {
-      throw new Error("Server misconfiguration: FIREBASE_SERVICE_ACCOUNT_B64 is not set.");
-    }
-    let serviceAccount;
+function parseServiceAccountFromEnv(env = process.env) {
+  const rawJson = String(env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
+  if (rawJson) {
     try {
-      const jsonStr = Buffer.from(b64, "base64").toString("utf8");
-      serviceAccount = JSON.parse(jsonStr);
+      return JSON.parse(rawJson);
+    } catch {
+      throw new Error("Server misconfiguration: FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.");
+    }
+  }
+
+  const rawB64 = String(env.FIREBASE_SERVICE_ACCOUNT_B64 || "").trim();
+  if (rawB64) {
+    try {
+      const jsonStr = Buffer.from(rawB64, "base64").toString("utf8");
+      return JSON.parse(jsonStr);
     } catch {
       throw new Error("Server misconfiguration: FIREBASE_SERVICE_ACCOUNT_B64 is not valid base64 JSON.");
     }
+  }
+
+  throw new Error(
+    "Server misconfiguration: neither FIREBASE_SERVICE_ACCOUNT_JSON nor FIREBASE_SERVICE_ACCOUNT_B64 is set."
+  );
+}
+
+/**
+ * Initialize firebase-admin once per serverless container from FIREBASE_SERVICE_ACCOUNT_JSON
+ * (preferred) or legacy FIREBASE_SERVICE_ACCOUNT_B64.
+ */
+export function getFirebaseAdmin() {
+  if (getApps().length === 0) {
+    const serviceAccount = parseServiceAccountFromEnv(process.env);
     initializeApp({
       credential: cert(serviceAccount),
     });

@@ -1,9 +1,12 @@
 const DEFAULT_MAX_BODY_BYTES = 262144; // 256 KB
 export const SAFE_FIRESTORE_DOC_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
 
+const RESERVED_DOC_IDS = new Set([".", "..", "__proto__", "constructor", "prototype", "toString", "valueOf"]);
+
 export function isValidFirestoreDocId(rawId) {
   const s = String(rawId || "").trim();
-  return Boolean(s && SAFE_FIRESTORE_DOC_ID_RE.test(s) && !s.includes("..") && !s.includes("/"));
+  if (!s || RESERVED_DOC_IDS.has(s)) return false;
+  return Boolean(SAFE_FIRESTORE_DOC_ID_RE.test(s) && !s.includes("..") && !s.includes("/"));
 }
 
 export function getHeader(req, name) {
@@ -66,6 +69,7 @@ export function getCorsHeaders(
     "X-Notebook-Token",
     "X-User-Gemini-Key",
     "X-User-Gemini-Model",
+    "X-User-Groq-Key",
     ...extraAllowHeaders,
   ];
   const headers = {

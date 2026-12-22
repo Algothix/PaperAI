@@ -5,5 +5,6 @@ Disallow: /history.html
 Disallow: /notebook.html
 Disallow: /progress.html
 Disallow: /league.html
+Disallow: /profile.html
 
 Sitemap: https://paperaitestgenerator.vercel.app/sitemap.xml

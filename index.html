@@ -921,6 +921,89 @@
       <div id="studentVoicesCards" class="hidden flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-lg overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0"></div>
     </section>
 
+    <!-- =========================================================
+         INTERACTIVE FEATURES EXPLORER & PI MODEL SPOTLIGHT
+         ========================================================= -->
+    <section id="featuresExplorer" class="space-y-lg">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-sm">
+        <div>
+          <p class="font-label text-label-md text-jeeblue uppercase tracking-widest">INTERACTIVE PLATFORM TOUR</p>
+          <h2 class="mt-xs font-display text-headline-lg sm:text-display-lg text-ink">Everything inside Paper AI.</h2>
+        </div>
+        <a href="pi.html" class="font-label text-xs text-jeeblue border border-jeeblue bg-white px-md py-xs hover:bg-jeeblue hover:text-white transition-colors uppercase inline-flex items-center gap-xs shrink-0 self-start sm:self-auto">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
+          <span>Meet Pi Engine &rarr;</span>
+        </a>
+      </div>
+
+      <div id="homeFeatureTabs" role="tablist" aria-label="Paper AI Features" class="flex flex-wrap gap-xs"></div>
+      <div id="homeFeaturePanel" class="bg-white border-2 border-ink p-lg sm:p-2xl paper-card-shadow"></div>
+    </section>
+
+    <section id="piModelSpotlight" class="bg-white border-2 border-ink p-lg sm:p-2xl paper-card-shadow space-y-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-md border-b border-gridline pb-md">
+        <div class="space-y-xs">
+          <div class="flex flex-wrap items-center gap-xs">
+            <span class="px-sm py-xs border-2 border-ink bg-ink text-paper font-label text-[10px] uppercase tracking-widest">LATEST ENGINE &middot; PI</span>
+            <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-[10px] uppercase">70 / 30 HYBRID</span>
+            <span class="px-sm py-xs border border-examred bg-examred/5 text-examred font-label text-[10px] uppercase">BLIND VERIFIED</span>
+          </div>
+          <h2 class="font-display font-bold text-headline-md sm:text-3xl text-ink">Powered by Pi — Paper Intelligence</h2>
+          <p class="font-body text-sm sm:text-body-md text-graphite max-w-2xl">
+            Our multi-model test engine pairs <strong class="text-ink">openai/gpt-oss-120b</strong> (primary generator), <strong class="text-ink">openai/gpt-oss-20b</strong> (fast interpreter &amp; failover), and <strong class="text-ink">qwen/qwen3.8-27b</strong> (independent blind verifier) with deterministic <code class="font-label text-xs bg-paper px-1">mathjs</code>, LaTeX, and <code class="font-label text-xs bg-paper px-1">fuzzball</code> checks.
+          </p>
+        </div>
+        <a href="pi.html" class="paper-btn-primary text-xs px-xl py-sm shrink-0 self-start lg:self-center">Read the Full Pi Deep Dive &rarr;</a>
+      </div>
+
+      <!-- Model Cards -->
+      <div class="grid sm:grid-cols-3 gap-md">
+        <div class="border border-ink bg-paper p-md space-y-xs">
+          <span class="font-label text-[10px] text-jeeblue uppercase tracking-wider">PRIMARY GENERATOR</span>
+          <div class="font-display font-bold text-base text-ink">openai/gpt-oss-120b</div>
+          <p class="font-body text-xs text-graphite">Strict JSON schema generation in chunks of 5–6 Qs with adaptive <code class="font-label">reasoning_effort</code>.</p>
+        </div>
+        <div class="border border-ink bg-paper p-md space-y-xs">
+          <span class="font-label text-[10px] text-ink uppercase tracking-wider">INTERPRETER &amp; FAILOVER</span>
+          <div class="font-display font-bold text-base text-ink">openai/gpt-oss-20b</div>
+          <p class="font-body text-xs text-graphite">Natural-language prompt parsing + instant rate-limit failover without breaking user choices.</p>
+        </div>
+        <div class="border border-ink bg-paper p-md space-y-xs">
+          <span class="font-label text-[10px] text-examred uppercase tracking-wider">BLIND VERIFIER</span>
+          <div class="font-display font-bold text-base text-ink">qwen/qwen3.8-27b</div>
+          <p class="font-body text-xs text-graphite">Solves stem + options blind — never sees the proposed answer or solution before checking.</p>
+        </div>
+      </div>
+
+      <!-- Interactive Mini Pipeline + 70/30 Split Slider -->
+      <div class="grid lg:grid-cols-[1.25fr_.75fr] gap-lg items-start">
+        <div class="space-y-sm">
+          <div class="font-label text-[10px] text-pencil uppercase tracking-widest">Click a stage to inspect how Pi builds your paper</div>
+          <div id="homePiPipelineSteps" class="grid grid-cols-2 sm:grid-cols-4 gap-xs"></div>
+          <div id="homePiPipelineDetail" class="border-2 border-ink bg-white p-md space-y-xs"></div>
+        </div>
+
+        <div class="border-2 border-ink bg-paper p-md space-y-sm">
+          <div class="flex items-center justify-between font-label text-xs">
+            <span class="text-pencil uppercase">70/30 Split Preview</span>
+            <span id="homePiCountLabel" class="font-bold text-ink">20 Qs</span>
+          </div>
+          <input id="homePiCountSlider" type="range" min="10" max="90" step="5" value="20" class="w-full accent-[#0B1D33]" />
+          <div class="w-full h-4 border border-ink bg-white flex overflow-hidden">
+            <div id="homePiBankBar" class="h-full bg-emerald transition-all duration-200" style="width: 70%;"></div>
+            <div id="homePiAiBar" class="h-full bg-jeeblue transition-all duration-200" style="width: 30%;"></div>
+          </div>
+          <div class="flex justify-between font-label text-[10px] gap-xs">
+            <span id="homePiBankSplit" class="text-emerald font-semibold">14 Verified Bank (70%)</span>
+            <span id="homePiAiSplit" class="text-jeeblue font-semibold text-right">6 Verified AI (30%)</span>
+          </div>
+          <p class="font-body text-[11px] text-graphite pt-xs border-t border-gridline">
+            If the bank has fewer matches than target, Pi shifts the shortfall to verified AI automatically.
+          </p>
+        </div>
+      </div>
+    </section>
+
     <section id="faq" class="space-y-lg">
       <div>
         <p class="font-label text-label-md text-jeeblue uppercase tracking-widest">FAQ</p>
@@ -2246,5 +2329,6 @@
       );
     }
   </script>
+  <script type="module" src="./js/home-features.js"></script>
 </body>
 </html>

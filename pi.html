@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet Pi (Paper Intelligence) — Paper AI</title>
+  <meta name="description" content="How Pi (Paper Intelligence) combines a verified question bank, Groq multi-model generation (openai/gpt-oss-120b, gpt-oss-20b), independent blind verification (qwen/qwen3.8-27b), BKT mastery tracking, and strict privacy." />
+  <link rel="canonical" href="https://paperaitestgenerator.vercel.app/pi.html" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-20 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-5xl w-full mx-auto px-lg py-2xl flex-grow space-y-2xl">
+
+    <!-- ============ HERO ============ -->
+    <section class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow motion-enter">
+      <div class="grid lg:grid-cols-[1.2fr_.8fr] gap-xl items-center">
+        <div class="space-y-md">
+          <div class="flex flex-wrap items-center gap-xs">
+            <span class="px-sm py-xs border-2 border-ink bg-ink text-paper font-label text-[10px] uppercase tracking-widest">PI &middot; PAPER INTELLIGENCE</span>
+            <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-[10px] uppercase tracking-widest">HYBRID 70/30 ENGINE</span>
+          </div>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink leading-tight">
+            Multi-Model Exam AI Built to Verify Before It Serves.
+          </h1>
+          <p class="font-body text-body-md sm:text-body-lg text-graphite leading-relaxed">
+            <strong class="text-ink">Pi</strong> is Paper AI's generation, verification, and adaptive learning engine. Instead of asking a single chatbot for a mock test, Pi retrieves verified bank questions first, generates only the shortfall in strict JSON chunks, checks every item mathematically and with an <strong class="text-jeeblue">independent blind solver</strong>, and tracks your real mastery using Bayesian Knowledge Tracing.
+          </p>
+          <div class="flex flex-wrap items-center gap-sm pt-xs">
+            <a href="practice.html" class="paper-btn-primary text-xs px-xl py-sm">Try Pi on Practice &rarr;</a>
+            <a href="#pipeline" class="paper-btn-secondary text-xs px-lg py-sm">Walk Through the Pipeline</a>
+          </div>
+        </div>
+
+        <div class="space-y-md">
+          <div class="hidden lg:flex justify-end pr-sm">
+            <div id="piHeroMascot"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-sm">
+            <div class="border-2 border-ink bg-paper p-md">
+              <div class="font-display font-bold text-2xl text-jeeblue">70 / 30</div>
+              <div class="font-label text-[10px] text-pencil uppercase mt-0.5">Bank-First Split</div>
+            </div>
+            <div class="border-2 border-ink bg-paper p-md">
+              <div class="font-display font-bold text-2xl text-emerald">3-Stage</div>
+              <div class="font-label text-[10px] text-pencil uppercase mt-0.5">Verification Funnel</div>
+            </div>
+            <div class="border-2 border-ink bg-paper p-md">
+              <div class="font-display font-bold text-2xl text-examred">0 PII</div>
+              <div class="font-label text-[10px] text-pencil uppercase mt-0.5">Sent to LLMs</div>
+            </div>
+            <div class="border-2 border-ink bg-paper p-md">
+              <div class="font-display font-bold text-2xl text-ink">6 Modes</div>
+              <div class="font-label text-[10px] text-pencil uppercase mt-0.5">NBQ Ranking</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LATEST INTEGRATED MODELS ============ -->
+    <section class="space-y-md">
+      <div class="flex flex-wrap items-end justify-between gap-sm">
+        <div>
+          <p class="font-label text-label-md text-pencil uppercase tracking-widest">MODEL ARCHITECTURE</p>
+          <h2 class="font-headline text-headline-md sm:text-2xl text-ink">Latest Models Powering Pi</h2>
+        </div>
+        <span class="font-label text-[11px] text-pencil border border-gridline bg-white px-sm py-xs">Groq OpenAI-Compatible Endpoint + Deterministic Checks</span>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-md">
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-sm py-xs border border-jeeblue bg-jeeblue/5 text-jeeblue font-label text-[10px] uppercase">Primary Generator</span>
+            <span class="font-label text-[10px] text-pencil">PI_PRIMARY_MODEL</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">openai/gpt-oss-120b</h3>
+          <p class="font-body text-sm text-graphite leading-relaxed">
+            Crafts original, syllabus-aligned JEE Main, JEE Advanced, NEET UG, and MHT-CET questions in chunks of max 5–6 items with strict JSON schema (`strict: true`, `additionalProperties: false`). Uses <code class="font-label text-xs bg-paper px-1">reasoning_effort: low</code> for standard sets and <code class="font-label text-xs bg-paper px-1">medium</code> for hard / JEE Advanced prompts.
+          </p>
+        </article>
+
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-sm py-xs border border-ink bg-paper text-ink font-label text-[10px] uppercase">Fast Interpreter &amp; Failover</span>
+            <span class="font-label text-[10px] text-pencil">PI_FAST_MODEL</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">openai/gpt-oss-20b</h3>
+          <p class="font-body text-sm text-graphite leading-relaxed">
+            Parses optional natural-language practice prompts into structured specs (validated against Firestore taxonomy) without overriding your explicit controls. Also serves as the immediate failover model when the primary model hits <code class="font-label text-xs bg-paper px-1">429</code> rate limits.
+          </p>
+        </article>
+
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-sm py-xs border border-examred bg-examred/5 text-examred font-label text-[10px] uppercase">Independent Blind Verifier</span>
+            <span class="font-label text-[10px] text-pencil">PI_VERIFIER_MODEL</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">qwen/qwen3.8-27b</h3>
+          <p class="font-body text-sm text-graphite leading-relaxed">
+            A completely separate model family solves each generated question <em>blind</em> — receiving only <code class="font-label text-xs bg-paper px-1">index</code>, <code class="font-label text-xs bg-paper px-1">questionType</code>, <code class="font-label text-xs bg-paper px-1">stem</code>, and <code class="font-label text-xs bg-paper px-1">options</code> (never the proposed answer or solution). Checks validity, ambiguity, syllabus fit, and answer agreement.
+          </p>
+        </article>
+
+        <article class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-[10px] uppercase">Zero-Token Guardrails</span>
+            <span class="font-label text-[10px] text-pencil">STAGE 1 + BYOK</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">mathjs &middot; fuzzball &middot; Zod + Optional Gemini BYOK</h3>
+          <p class="font-body text-sm text-graphite leading-relaxed">
+            Before spending verifier tokens, deterministic code validates balanced LaTeX <code class="font-label text-xs bg-paper px-1">$...$</code> delimiters, 4 distinct MCQ options, safe <code class="font-label text-xs bg-paper px-1">mathjs</code> numeric evaluation, and <code class="font-label text-xs bg-paper px-1">fuzzball</code> duplicate similarity (threshold 87). Your optional BYOK Gemini key flow remains completely intact.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ INTERACTIVE 4-STAGE PIPELINE ============ -->
+    <section id="pipeline" class="space-y-md scroll-mt-20">
+      <div>
+        <p class="font-label text-label-md text-pencil uppercase tracking-widest">INTERACTIVE WALKTHROUGH</p>
+        <h2 class="font-headline text-headline-md sm:text-2xl text-ink">Inside a Single Pi Test Generation</h2>
+      </div>
+      <div id="piStageButtons" class="grid grid-cols-2 lg:grid-cols-4 gap-sm"></div>
+      <div id="piStagePanel" class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow"></div>
+    </section>
+
+    <!-- ============ INTERACTIVE 70/30 CALCULATOR ============ -->
+    <section class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow space-y-lg">
+      <div>
+        <p class="font-label text-label-md text-pencil uppercase tracking-widest">HYBRID BANK-FIRST SIMULATOR</p>
+        <h2 class="font-headline text-headline-md text-ink">See How Shortfall Shifting Works</h2>
+        <p class="font-body text-sm text-graphite mt-1">Adjust the paper length, available verified bank questions, and target ratio to see exact composition and chunked Groq calls.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-lg">
+        <label class="space-y-xs block">
+          <div class="flex justify-between font-label text-xs"><span class="text-pencil uppercase">Paper Size</span><span id="calcTotalVal" class="font-bold text-ink">20 Qs</span></div>
+          <input id="calcTotalQs" type="range" min="10" max="90" step="5" value="20" class="w-full accent-[#0B1D33]" />
+        </label>
+        <label class="space-y-xs block">
+          <div class="flex justify-between font-label text-xs"><span class="text-pencil uppercase">Verified Bank Available</span><span id="calcAvailVal" class="font-bold text-ink">12 Qs</span></div>
+          <input id="calcBankAvail" type="range" min="0" max="90" step="1" value="12" class="w-full accent-[#1E4C8A]" />
+        </label>
+        <label class="space-y-xs block">
+          <div class="flex justify-between font-label text-xs"><span class="text-pencil uppercase">Target Bank Ratio</span><span id="calcRatioVal" class="font-bold text-ink">70%</span></div>
+          <input id="calcBankRatio" type="range" min="0" max="100" step="10" value="70" class="w-full accent-[#B23327]" />
+        </label>
+      </div>
+
+      <div class="space-y-sm">
+        <div class="w-full h-5 border-2 border-ink bg-paper flex overflow-hidden">
+          <div id="calcBarBank" class="h-full bg-emerald transition-all duration-200" style="width: 60%;"></div>
+          <div id="calcBarAi" class="h-full bg-jeeblue transition-all duration-200" style="width: 40%;"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-sm text-center">
+          <div class="border border-gridline bg-paper p-sm">
+            <div id="calcResBank" class="font-display font-bold text-xl text-emerald">12</div>
+            <div class="font-label text-[10px] text-pencil uppercase">Verified Bank</div>
+          </div>
+          <div class="border border-gridline bg-paper p-sm">
+            <div id="calcResAi" class="font-display font-bold text-xl text-jeeblue">8</div>
+            <div class="font-label text-[10px] text-pencil uppercase">Verified AI</div>
+          </div>
+          <div class="border border-gridline bg-paper p-sm">
+            <div id="calcResShift" class="font-display font-bold text-xl text-examred">2</div>
+            <div class="font-label text-[10px] text-pencil uppercase">Shortfall Shifted</div>
+          </div>
+        </div>
+        <p id="calcGroqChunks" class="font-label text-xs text-graphite border-l-2 border-jeeblue bg-paper pl-sm py-xs"></p>
+      </div>
+    </section>
+
+    <!-- ============ HOW INTELLIGENT IS PI? (BKT + NBQ) ============ -->
+    <section id="intelligence" class="space-y-lg scroll-mt-20">
+      <div>
+        <p class="font-label text-label-md text-pencil uppercase tracking-widest">HOW INTELLIGENT IS PI?</p>
+        <h2 class="font-headline text-headline-md sm:text-2xl text-ink">Bayesian Mastery Tracking &amp; 6 Learning Modes</h2>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-lg">
+        <!-- Live BKT Playground -->
+        <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+            <div>
+              <h3 class="font-display font-bold text-lg text-ink">Live BKT Mastery Simulator</h3>
+              <p class="font-label text-[10px] text-pencil">Exact math from <code class="bg-paper px-1">lib/pi/bkt.js</code> (pInit=0.25, pLearn=0.15, pSlip=0.12, pGuess=0.25)</p>
+            </div>
+            <span id="bktStateBadge" class="px-sm py-xs border border-gridline bg-paper text-pencil font-label text-[11px] font-semibold uppercase">UNTOUCHED</span>
+          </div>
+
+          <div class="space-y-xs">
+            <div class="flex justify-between font-label text-xs">
+              <span class="text-pencil">Mastery Probability P(L)</span>
+              <span id="bktProbVal" class="font-bold text-ink tabular-nums">0.250 (25%)</span>
+            </div>
+            <div class="w-full h-4 border-2 border-ink bg-paper overflow-hidden">
+              <div id="bktProgressBar" class="h-full bg-jeeblue transition-all duration-300" style="width: 25%;"></div>
+            </div>
+            <div class="flex justify-between font-label text-[10px] text-pencil">
+              <span>Attempts: <strong id="bktAttemptsVal" class="text-ink">0</strong></span>
+              <span>Mastered requires P(L) &ge; 0.85 &amp; &ge; 3 attempts</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-sm">
+            <button id="bktCorrectBtn" type="button" class="paper-btn-primary text-xs px-md py-sm cursor-pointer">Simulate Correct &#10003;</button>
+            <button id="bktWrongBtn" type="button" class="paper-btn-secondary text-xs px-md py-sm border-examred text-examred hover:bg-examred hover:text-white cursor-pointer">Simulate Wrong &#10007;</button>
+            <button id="bktResetBtn" type="button" class="paper-btn-secondary text-xs px-md py-sm cursor-pointer">Reset</button>
+          </div>
+
+          <div id="bktHistoryStrip" class="flex flex-wrap gap-1 pt-xs"></div>
+        </div>
+
+        <!-- Zero-PII Scrubber Demo -->
+        <div class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md flex flex-col justify-between">
+          <div class="space-y-sm">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+              <div>
+                <h3 class="font-display font-bold text-lg text-ink">Zero-PII LLM Boundary</h3>
+                <p class="font-label text-[10px] text-pencil">Every outbound Groq/Qwen request passes <code class="bg-paper px-1">sanitizeForLlm()</code></p>
+              </div>
+              <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-[10px] uppercase">VERIFIED</span>
+            </div>
+            <pre id="piPrivacyOutput" class="font-label text-[11px] bg-paper border border-gridline p-md overflow-x-auto leading-relaxed text-ink"></pre>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
+            <button id="piPrivacyToggleBtn" type="button" class="paper-btn-secondary text-xs px-md py-sm cursor-pointer">Show Incoming App Request</button>
+            <span class="font-label text-[10px] text-pencil">Master bank &amp; AI variants stay separate.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Learning Modes -->
+      <div class="space-y-sm">
+        <h3 class="font-display font-bold text-lg text-ink">Next Best Question (NBQ) Across 6 Learning Modes</h3>
+        <div id="piModesGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-sm"></div>
+      </div>
+    </section>
+
+    <!-- ============ SAFETY, GOVERNANCE & LIMITATIONS ============ -->
+    <section class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow space-y-md">
+      <h2 class="font-headline text-headline-md text-ink">Separation, Integrity &amp; Honest Limits</h2>
+      <div class="grid sm:grid-cols-3 gap-md text-sm font-body text-graphite">
+        <div class="border border-gridline bg-paper p-md space-y-xs">
+          <div class="font-label text-[11px] text-ink font-semibold uppercase">Master vs. AI Variants</div>
+          <p>AI-generated items never overwrite verified master documents in <code class="font-label text-xs">questions</code>. They live in <code class="font-label text-xs">question_variants</code> until an admin explicitly promotes them.</p>
+        </div>
+        <div class="border border-gridline bg-paper p-md space-y-xs">
+          <div class="font-label text-[11px] text-ink font-semibold uppercase">Human Review Queue</div>
+          <p>Uncertain Qwen checks and student-reported questions route into <code class="font-label text-xs">review_tasks</code> for side-by-side admin review, edit, approve, or archive actions.</p>
+        </div>
+        <div class="border border-gridline bg-paper p-md space-y-xs">
+          <div class="font-label text-[11px] text-ink font-semibold uppercase">Independent &amp; Honest</div>
+          <p>Even with multi-model blind verification, AI questions can occasionally contain subtle flaws. Always cross-check critical concepts with NCERT and official textbooks. Rank/percentile figures are practice estimates only.</p>
+        </div>
+      </div>
+      <div class="pt-sm flex flex-wrap gap-sm">
+        <a href="jee-generator.html" class="paper-btn-primary text-xs px-lg py-sm">Generate JEE Test &rarr;</a>
+        <a href="neet-generator.html" class="paper-btn-secondary text-xs px-lg py-sm">Generate NEET Test &rarr;</a>
+        <a href="mht-cet-generator.html" class="paper-btn-secondary text-xs px-lg py-sm">Generate MHT-CET Test &rarr;</a>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+  <script type="module" src="./js/pi-page.js"></script>
+</body>
+</html>

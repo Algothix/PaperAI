@@ -2,6 +2,24 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "regions": ["bom1"],
+  "rewrites": [
+    {
+      "source": "/api/v1/admin",
+      "destination": "/api/v1/admin/index.js"
+    },
+    {
+      "source": "/api/v1/admin/(.*)",
+      "destination": "/api/v1/admin/index.js?__piPath=$1"
+    },
+    {
+      "source": "/api/v1",
+      "destination": "/api/v1/index.js"
+    },
+    {
+      "source": "/api/v1/(.*)",
+      "destination": "/api/v1/index.js?__piPath=$1"
+    }
+  ],
   "redirects": [
     {
       "source": "/history.html",
@@ -22,7 +40,9 @@
     "api/byok-validate.js": { "maxDuration": 30 },
     "api/exam-submit.js": { "maxDuration": 60 },
     "api/delete-account.js": { "maxDuration": 60 },
-    "api/[route].js": { "maxDuration": 30 }
+    "api/[route].js": { "maxDuration": 30 },
+    "api/v1/index.js": { "maxDuration": 60 },
+    "api/v1/admin/index.js": { "maxDuration": 60 }
   },
   "headers": [
     {
@@ -36,7 +56,7 @@
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-P/GxLPgniD7cGCxdLEyXSrXJsKs4htQBgQwX406j7rI=' 'sha256-wBvgr+InP1cYt6iP50yCorHL4tuP/TftT3onCkYtLAE=' 'sha256-WIJhH7Dp8oYVsSHCopENhQDukcSQyTqg6CcXlTcPQG4=' 'sha256-RALB+owaB5ihGUzQrOf1NtKboMIFxiQVANm+W7I+jrM=' 'sha256-zsUqXTWyGaFUgsdwVWZvcKFlmq/UYifUilyxAohpd3I=' 'sha256-EZkDSsciiFGq8/SRi7w4djw3yNk6sGQ91mluBi3Dnbw=' 'sha256-dqBeuxIzHConWt80tIYzfhPAJWe9QOrbSb3NpUuSKhQ=' 'sha256-sIRpCoaAXe1aaMCgNnl2vB+myyMEsavm61E6lLiWkrE=' 'sha256-3LHx8EFc12rqfih9ImizOD1/Vn7iWbDaGqxd89iWMI8=' 'sha256-JfeFJowG4t4ffkfdoLnfYJWkL8t2gN1WVvOl06RQcIQ=' 'sha256-0TFo8WUMMyAk71ig+tnD4ZpHMbo7KVPdFiiNlgoUFKw=' 'sha256-ZSDRwrH04MtkBOn6mbTQASV5zJdurlJglJXA2irSzDw=' 'sha256-FVmy01Ski6EEbKoD54Vl171ntpXPz3oFxdt7sggRC2s=' 'sha256-M7V8es++qeheQjHSPQ3edZPF6PG9/m6t7AJ6TD8XS1M=' 'sha256-M061qIgeoDwk1y/6hI1HrIvJJ2AQ6Dd/bhB7j7kli0I=' 'sha256-5+mOc+RHrfxgD8+2+WIduZatpazRSNbgQFzBVksev8c=' 'sha256-BcCzvmoQ196oSHkmxBxv07umX+LLmoaK4pnyuNUAxww=' 'sha256-bv15gDxYDhp22QhAK9daP1IsDbJb91WMGAGbwowm+pA=' 'sha256-l9LwPzen0qLXEi6msdd9+ZGJJT/1YK2HFZYxJSpAb1M=' 'sha256-piwYHhdjGrjo0oi0F4nO+cGPlrMfHGRfRH4FgAsEHtQ=' 'sha256-kHsaijwGQ0cfv984MUZeSu3IqOOSm5TcQizxBYJ68hE=' 'sha256-NZd1lQxTahwcbA68cGwA2MsMzE8/isfC0St5UoverpY=' 'sha256-Uei0lXGHPdXcgg4qZ1uscXhwIAQmRDmKpyW4/1ZeyVE=' 'sha256-81S1Fuc7I7jUb914ZDMV+yDQOtZegNf9nz+sxystmHg=' 'sha256-3ftILb4QCguHmswOwV6AgGhNkHo0vCqPuBTVl7x5lec=' 'sha256-GnjtOITdx7RRv7vBeAVbS4cXl3MUAs/OQaPdfqzHaUQ=' 'sha256-k9DF2IbNEfKSwKwpYM/wYy4wUgtnAaO0AtYheMazZ0c=' 'sha256-5XnT+5AquLCei3lj1KlFS+wt8jiWW5sBlkay4jIj104=' 'sha256-YYrEsQXTAhCChRw7EEhLYJe2iFlDHOBg3anOB5aNGmY=' 'sha256-udhJ1xrf4QbNIQ1AdK4kADwyyKn90ck4e1IUuIRjktU=' 'sha256-jBrl0jvEb745/y87juc3aDC4kOvKbKSR4L6DM6K32m4=' 'sha256-26UXAaaKDjf/WW70QiBXvYh4StSIUg/cj43UFbrpezs=' 'sha256-IbkfNhL5yOr5M/SK9xB3mA0L23DOYAUAMu/ZrkGeBKM=' 'sha256-mhsAK6hnCt2GfGrdJBpkOWW98SU+9K343Bw7g/xbD3U=' 'sha256-V53afKUjXi1F/12aSmDZJbcaNbD+E4vsWQ2QolXeh9I=' 'sha256-nWay8UdS+qKqoEGdIf9V4jo0docellrz/yK64oX0vwo=' 'sha256-Delksm0vdfTrw1XW9CDaGnxQ9zNQm7sDVb6y1qal9kY=' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://apis.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: https://lh3.googleusercontent.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://notebook.googleapis.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+          "value": "default-src 'self'; script-src 'self' 'sha256-h2gJ2HKYs16/X/OF2wcF1mN0NaptkoRroALarNN3Y5k=' 'sha256-wBvgr+InP1cYt6iP50yCorHL4tuP/TftT3onCkYtLAE=' 'sha256-WIJhH7Dp8oYVsSHCopENhQDukcSQyTqg6CcXlTcPQG4=' 'sha256-RALB+owaB5ihGUzQrOf1NtKboMIFxiQVANm+W7I+jrM=' 'sha256-zsUqXTWyGaFUgsdwVWZvcKFlmq/UYifUilyxAohpd3I=' 'sha256-EZkDSsciiFGq8/SRi7w4djw3yNk6sGQ91mluBi3Dnbw=' 'sha256-dqBeuxIzHConWt80tIYzfhPAJWe9QOrbSb3NpUuSKhQ=' 'sha256-sIRpCoaAXe1aaMCgNnl2vB+myyMEsavm61E6lLiWkrE=' 'sha256-3LHx8EFc12rqfih9ImizOD1/Vn7iWbDaGqxd89iWMI8=' 'sha256-JfeFJowG4t4ffkfdoLnfYJWkL8t2gN1WVvOl06RQcIQ=' 'sha256-0TFo8WUMMyAk71ig+tnD4ZpHMbo7KVPdFiiNlgoUFKw=' 'sha256-ZSDRwrH04MtkBOn6mbTQASV5zJdurlJglJXA2irSzDw=' 'sha256-FVmy01Ski6EEbKoD54Vl171ntpXPz3oFxdt7sggRC2s=' 'sha256-M7V8es++qeheQjHSPQ3edZPF6PG9/m6t7AJ6TD8XS1M=' 'sha256-M061qIgeoDwk1y/6hI1HrIvJJ2AQ6Dd/bhB7j7kli0I=' 'sha256-5+mOc+RHrfxgD8+2+WIduZatpazRSNbgQFzBVksev8c=' 'sha256-BcCzvmoQ196oSHkmxBxv07umX+LLmoaK4pnyuNUAxww=' 'sha256-bv15gDxYDhp22QhAK9daP1IsDbJb91WMGAGbwowm+pA=' 'sha256-l9LwPzen0qLXEi6msdd9+ZGJJT/1YK2HFZYxJSpAb1M=' 'sha256-piwYHhdjGrjo0oi0F4nO+cGPlrMfHGRfRH4FgAsEHtQ=' 'sha256-kHsaijwGQ0cfv984MUZeSu3IqOOSm5TcQizxBYJ68hE=' 'sha256-NZd1lQxTahwcbA68cGwA2MsMzE8/isfC0St5UoverpY=' 'sha256-Uei0lXGHPdXcgg4qZ1uscXhwIAQmRDmKpyW4/1ZeyVE=' 'sha256-81S1Fuc7I7jUb914ZDMV+yDQOtZegNf9nz+sxystmHg=' 'sha256-3ftILb4QCguHmswOwV6AgGhNkHo0vCqPuBTVl7x5lec=' 'sha256-GnjtOITdx7RRv7vBeAVbS4cXl3MUAs/OQaPdfqzHaUQ=' 'sha256-k9DF2IbNEfKSwKwpYM/wYy4wUgtnAaO0AtYheMazZ0c=' 'sha256-5XnT+5AquLCei3lj1KlFS+wt8jiWW5sBlkay4jIj104=' 'sha256-YYrEsQXTAhCChRw7EEhLYJe2iFlDHOBg3anOB5aNGmY=' 'sha256-udhJ1xrf4QbNIQ1AdK4kADwyyKn90ck4e1IUuIRjktU=' 'sha256-jBrl0jvEb745/y87juc3aDC4kOvKbKSR4L6DM6K32m4=' 'sha256-26UXAaaKDjf/WW70QiBXvYh4StSIUg/cj43UFbrpezs=' 'sha256-IbkfNhL5yOr5M/SK9xB3mA0L23DOYAUAMu/ZrkGeBKM=' 'sha256-mhsAK6hnCt2GfGrdJBpkOWW98SU+9K343Bw7g/xbD3U=' 'sha256-V53afKUjXi1F/12aSmDZJbcaNbD+E4vsWQ2QolXeh9I=' 'sha256-nWay8UdS+qKqoEGdIf9V4jo0docellrz/yK64oX0vwo=' 'sha256-Delksm0vdfTrw1XW9CDaGnxQ9zNQm7sDVb6y1qal9kY=' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://apis.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: https://lh3.googleusercontent.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://notebook.googleapis.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
         }
       ]
     },
