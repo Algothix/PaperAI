@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paper AI | AI Test Generator for JEE, NEET &amp; MHT-CET</title>
+
+  <link rel="canonical" href="https://paperaitestgenerator.vercel.app/" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Paper AI â€” Free AI Test Generator for JEE, NEET &amp; MHT-CET" />
+  <meta property="og:description" content="Create AI-powered, syllabus-aligned practice tests for JEE Main, JEE Advanced, NEET UG and MHT-CET." />
+  <meta property="og:url" content="https://paperaitestgenerator.vercel.app/" />
+  <meta property="og:site_name" content="Paper AI Test Generator" />
+  <meta property="og:image" content="https://paperaitestgenerator.vercel.app/og-image.png" />
+  <meta property="og:image:alt" content="Paper AI Test Generator for JEE, NEET and MHT-CET" />
+  <meta name="google-site-verification" content="8jtJFBsH_PsZUUHejoi3jwOlnlvKGheMtCFcC1t34k4" />
+  <meta name="description" content="Generate free AI-powered practice tests for JEE Main, JEE Advanced, NEET UG and MHT-CET. Create syllabus-aligned mock tests for Class 11 and 12 with instant solutions." />
+  <meta name="keywords" content="AI test generator, JEE test generator, JEE Main test generator, JEE Advanced test generator, NEET test generator, MHT-CET test generator, AI mock test generator, free test generator, JEE mock test, NEET mock test, MHT-CET mock test" />
+  <meta name="author" content="Paper AI Test Generator" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0B1D33" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Paper AI" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+
+  <!-- Tailwind + Shared Stitch Design Tokens -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+  <link rel="stylesheet" href="./css/tailwind.css" />
+  
+</head>
+
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-20 md:pb-0">
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+  </script>
+
+  <!-- SHARED STICKY HEADER -->
+  <div id="appHeader"></div>
+
+  <main class="max-w-6xl w-full mx-auto px-lg py-xl space-y-2xl flex-grow">
+
+    <!-- =========================================================
+         LOGGED OUT HERO (Stitch Welcome + Desktop Responsive)
+         ========================================================= -->
+    <section id="loggedOutHero" class="space-y-2xl">
+      <div class="grid lg:grid-cols-[1.15fr_.85fr] gap-2xl items-center">
+        <!-- Left Stamp Hero -->
+        <div class="space-y-lg motion-enter">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex flex-col items-start gap-sm">
+              <span class="font-label text-label-md text-pencil uppercase tracking-widest">AI PRACTICE PLATFORM</span>
+              <h1 class="flex flex-col items-start gap-xs">
+                <span class="font-display text-display-lg-mobile sm:text-display-lg text-ink bg-white border-2 border-ink px-md py-xs paper-stamp-shadow stamp-tilt-neg inline-block">Generate.</span>
+                <span class="font-display text-display-lg-mobile sm:text-display-lg text-ink bg-white border-2 border-ink px-md py-xs paper-stamp-shadow stamp-tilt-pos inline-block">Practise.</span>
+                <span class="font-display text-display-lg-mobile sm:text-display-lg text-ink bg-white border-2 border-ink px-md py-xs paper-stamp-shadow stamp-tilt-neg inline-block">Evaluate.</span>
+                <span class="font-display text-display-lg-mobile sm:text-display-lg text-paper bg-ink border-2 border-ink px-md py-xs paper-stamp-shadow stamp-tilt-pos inline-block">Improve.</span>
+              </h1>
+            </div>
+            <div id="heroMascotMobile" class="lg:hidden shrink-0 pt-md"></div>
+          </div>
+
+          <p class="font-body text-body-md sm:text-body-lg text-graphite max-w-xl">
+            Free AI-powered mock tests for <strong class="text-ink">JEE Main &amp; Advanced</strong>, <strong class="text-ink">NEET UG</strong>, and <strong class="text-ink">MHT-CET</strong> â€” tailored to your Class 11 &amp; 12 syllabus.
+          </p>
+
+          <!-- Three Exam Chips -->
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="px-sm py-xs border border-jeeblue bg-white text-jeeblue font-label text-label-md uppercase inline-flex items-center gap-xs">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">functions</span>
+              <span>JEE MAIN / ADV</span>
+            </span>
+            <span class="px-sm py-xs border border-examred bg-white text-examred font-label text-label-md uppercase inline-flex items-center gap-xs">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">biotech</span>
+              <span>NEET UG</span>
+            </span>
+            <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md uppercase inline-flex items-center gap-xs">
+              <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">school</span>
+              <span>MHT-CET</span>
+            </span>
+          </div>
+
+          <!-- Primary & Secondary CTAs -->
+          <div class="flex flex-col sm:flex-row gap-md pt-xs">
+            <button id="googleSignInHeroBtn" type="button" class="paper-btn-primary text-sm px-2xl py-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z" />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+            <a href="#generators" class="paper-btn-secondary text-sm px-2xl py-lg">
+              <span>Explore generators</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_downward</span>
+            </a>
+          </div>
+
+          <a href="/teacher/" class="inline-flex flex-wrap items-center gap-xs border-2 border-ink bg-white px-md py-xs text-xs font-label text-ink hover:bg-ink hover:text-paper transition-colors paper-stamp-shadow">
+            <span class="px-1.5 py-0.5 bg-jeeblue text-white font-bold uppercase text-[10px]">NEW</span>
+            <span><strong>For Teachers:</strong> Create &amp; share strict class tests &rarr;</span>
+          </a>
+
+          <!-- Three Benefits -->
+          <div class="grid grid-cols-3 gap-sm pt-xs max-w-lg">
+            <div class="flex flex-col items-center text-center gap-xs bg-white border border-ink p-sm">
+              <span class="material-symbols-outlined text-emerald text-title-md" aria-hidden="true">verified</span>
+              <span class="font-label text-[11px] text-ink uppercase">Verified questions</span>
+            </div>
+            <div class="flex flex-col items-center text-center gap-xs bg-white border border-ink p-sm">
+              <span class="material-symbols-outlined text-jeeblue text-title-md" aria-hidden="true">menu_book</span>
+              <span class="font-label text-[11px] text-ink uppercase">Mistake notebook</span>
+            </div>
+            <div class="flex flex-col items-center text-center gap-xs bg-white border border-ink p-sm">
+              <span class="material-symbols-outlined text-examred text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+              <span class="font-label text-[11px] text-ink uppercase">Weekend streaks</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sample Verified Question Preview + Mascot -->
+        <div class="space-y-md motion-enter motion-delay-1">
+          <div class="hidden lg:flex items-center justify-end gap-sm pr-sm">
+            <span class="font-label text-label-md text-pencil border border-ink bg-white px-sm py-xs paper-stamp-shadow">READY FOR EXAM PREP?</span>
+            <div id="heroMascotDesktop" class="shrink-0"></div>
+          </div>
+
+          <article class="w-full bg-white border-2 border-ink p-xl paper-card-shadow flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-sm border-b border-gridline pb-sm">
+              <span class="font-label text-label-md text-jeeblue uppercase">Q12 &middot; PHYSICS &middot; +4 / -1</span>
+              <span class="px-sm py-xs border border-emerald bg-emerald-tint text-ink font-label text-label-md uppercase inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">verified</span>
+                <span>VERIFIED</span>
+              </span>
+            </header>
+
+            <p class="font-body text-body-md text-ink">
+              A solid sphere rolls without slipping down an inclined plane of angle 30&deg;. What is its linear acceleration?
+            </p>
+
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="border border-gridline bg-paper px-md py-sm flex items-center gap-sm">
+                <span class="font-label text-label-md text-pencil">A</span>
+                <span class="font-body text-body-md text-graphite">g / 2</span>
+              </div>
+              <div class="border-2 border-ink bg-ink text-paper px-md py-sm flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm">
+                  <span class="font-label text-label-md text-paper">B</span>
+                  <span class="font-body text-body-md text-paper">5g / 14</span>
+                </div>
+                <span class="material-symbols-outlined text-paper text-label-lg" aria-hidden="true">check</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-sm pt-sm border-t border-gridline text-center">
+              <div class="bg-paper border border-gridline p-sm">
+                <p class="font-display text-title-md text-ink">AI</p>
+                <p class="font-label text-[10px] text-pencil uppercase">GENERATED</p>
+              </div>
+              <div class="bg-paper border border-gridline p-sm">
+                <p class="font-display text-title-md text-jeeblue">100%</p>
+                <p class="font-label text-[10px] text-pencil uppercase">SYLLABUS</p>
+              </div>
+              <div class="bg-paper border border-gridline p-sm">
+                <p class="font-display text-title-md text-examred">FREE</p>
+                <p class="font-label text-[10px] text-pencil uppercase">FOR STUDENTS</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         LOGGED IN STUDENT DASHBOARD (Stitch Home Dashboard + Live Firestore)
+         ========================================================= -->
+    <div id="loggedInDashboard" class="hidden space-y-2xl">
+
+      <!-- 1. Greeting + Student Profile & Quota Strip -->
+      <section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-lg">
+        <div class="flex items-center gap-md">
+          <div class="relative shrink-0">
+            <img id="dashAvatar" src="" alt="Student profile" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-ink" referrerpolicy="no-referrer" />
+            <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald border-2 border-white" title="Signed in"></span>
+          </div>
+          <div>
+            <span id="dashDateLine" class="font-label text-label-md text-pencil uppercase tracking-widest block">-- &middot; COMPETITIVE PREP</span>
+            <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">
+              <span id="dashGreetingTime">Welcome back</span>, <span id="dashGreetingName">Student</span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-xs mt-1">
+              <p id="dashUserEmail" class="font-label text-[11px] text-pencil">--</p>
+              <div id="dashGoalSwitcher" class="hidden flex-wrap items-center gap-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6-Hour AI Test Quota Card -->
+        <div class="w-full lg:w-[340px] bg-white border-2 border-ink p-md paper-card-shadow">
+          <div class="flex items-center justify-between mb-xs">
+            <div>
+              <p class="font-label text-[10px] text-pencil uppercase tracking-wider">AI TEST QUOTA</p>
+              <p class="font-display font-bold text-headline-md text-ink tabular-nums" id="quotaCountDisplay">0 / 5</p>
+            </div>
+            <span id="quotaStatusText" class="font-label text-[10px] border border-gridline bg-paper px-2 py-0.5 text-pencil uppercase">5 of 5 Left</span>
+          </div>
+          <div class="w-full h-2.5 bg-paper border border-ink overflow-hidden">
+            <div id="quotaProgressBar" class="h-full bg-jeeblue transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between mt-xs font-label text-[10px] text-pencil">
+            <span>6-HOUR LIMIT</span>
+            <span id="resetTimerText" class="text-ink font-semibold tabular-nums">Available Now</span>
+          </div>
+          <div id="quotaExhaustedActions" class="hidden mt-sm pt-sm border-t border-gridline space-y-xs">
+            <p class="font-body text-xs text-ink leading-snug">You have used your 5 tests for now. Revise your mistakes or try Most Missed Questions while you wait.</p>
+            <div class="flex flex-wrap gap-xs">
+              <a href="notebook.html" class="px-2.5 py-1 border border-ink bg-paper text-ink hover:bg-ink hover:text-paper font-label text-[10px] uppercase">Revise Mistakes</a>
+              <a href="top-questions.html" class="px-2.5 py-1 border border-ink bg-white text-ink hover:bg-ink hover:text-paper font-label text-[10px] uppercase">Most Missed</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="dashStaleBar" class="hidden"></div>
+      <section id="firstTimeChecklistSlot" class="hidden"></section>
+
+      <!-- Personalise Banner (Existing users before setting goals) & Weekend Reminder Banner -->
+      <section id="personaliseBanner" class="hidden bg-white border-2 border-jeeblue p-md sm:p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md">
+        <div class="space-y-0.5">
+          <span class="font-label text-[10px] text-jeeblue uppercase font-bold tracking-widest">PERSONALISE PAPER AI</span>
+          <p class="font-body text-body-md text-ink">Pick your class and target exams so Home, weak topics, and weekly leagues match your prep.</p>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button id="personaliseBannerBtn" type="button" class="paper-btn-primary py-2 px-md text-xs">Set my goals</button>
+        </div>
+      </section>
+
+      <section id="weekendReminderBanner" class="hidden bg-paper border-2 border-examred p-md paper-card-shadow flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-examred text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+          <div>
+            <span class="font-label text-[10px] text-examred uppercase font-bold tracking-widest block">WEEKEND REMINDER</span>
+            <p id="weekendReminderText" class="font-body text-body-md text-ink">Practise one 10-question test or revision session this weekend to grow your streak.</p>
+          </div>
+        </div>
+        <a id="weekendReminderAction" href="practice.html" class="paper-btn-secondary py-2 px-md text-xs shrink-0">Quick Practice &rarr;</a>
+      </section>
+
+      <!-- 2. Daily Goal Ring Hero Card + Level / Weekend Streak Grid -->
+      <section class="grid lg:grid-cols-12 gap-lg">
+        <!-- Daily Goal Ring -->
+        <article class="lg:col-span-6 bg-white border-2 border-ink p-xl paper-card-shadow flex flex-col justify-between gap-lg motion-enter">
+          <div class="flex items-center gap-lg">
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 96 96" aria-hidden="true">
+                <circle cx="48" cy="48" r="40" stroke="#DCE6F0" stroke-width="8" fill="none"></circle>
+                <circle id="dailyGoalRingCircle" cx="48" cy="48" r="40" stroke="#0B1D33" stroke-width="8" fill="none" stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="butt" class="transition-all duration-700"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="dailyGoalCount" class="font-headline text-headline-md text-ink tabular-nums">0/20</span>
+                <span class="font-label text-[10px] text-pencil uppercase">DONE</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-md text-pencil uppercase">DAILY GOAL</span>
+              <h2 id="dailyGoalHeadline" class="font-headline text-headline-md text-ink">Start today&apos;s practice sheet.</h2>
+              <p id="dailyGoalSubtext" class="font-body text-body-md text-graphite">20 questions target for today.</p>
+            </div>
+          </div>
+          <a href="#generators" class="paper-btn-primary w-full">
+            <span>Continue practising</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+
+        <!-- Level + Weekly Streak -->
+        <div class="lg:col-span-6 flex flex-col gap-lg">
+          <article id="levelProgressCard" class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-sm motion-enter motion-delay-1">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-amber text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">military_tech</span>
+                <span id="dashLevelTitle" class="font-title text-title-md text-ink">Level 1: First Page</span>
+              </div>
+              <span id="dashLevelXpText" class="font-label text-label-md text-pencil tabular-nums">0 / 100 XP</span>
+            </div>
+            <div class="w-full h-3 bg-paper border border-ink overflow-hidden">
+              <div id="dashLevelBar" class="h-full bg-amber border-r border-ink transition-all duration-500" style="width: 0%;"></div>
+            </div>
+            <div class="flex items-center justify-between font-label text-label-md text-pencil">
+              <span id="dashLevelNextText">Complete a test to earn XP</span>
+              <span id="dashLeagueRank" class="text-ink">FREE PRACTICE</span>
+            </div>
+          </article>
+
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col gap-md motion-enter motion-delay-2">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-examred text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">local_fire_department</span>
+                <span id="dashWeekendStreakTitle" class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKEND STREAK Â· 0 WEEKENDS</span>
+              </div>
+              <span id="dashFreezeChip" class="px-sm py-xs border border-jeeblue bg-white text-jeeblue font-label text-[11px] uppercase inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">ac_unit</span>
+                <span id="dashFreezeText">0 FREEZES</span>
+              </span>
+            </div>
+            <div id="weeklyStreakDots" class="grid grid-cols-6 gap-xs text-center"></div>
+            <p id="weekendStreakStatusMsg" class="font-body text-xs text-graphite">Practise this Saturday or Sunday to start your weekend streak.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2b. Weekly League Position & Most Missed Questions -->
+      <section class="grid lg:grid-cols-12 gap-lg" aria-label="League standing and most missed questions">
+        <!-- Left Card: Weekly League Position & XP to Top 1% -->
+        <article id="dashLeagueCard" class="lg:col-span-6 bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm flex-wrap">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-amber text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">emoji_events</span>
+                <span class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY LEAGUE STANDING</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <span id="dashLeagueTierChip" class="px-2 py-0.5 border border-ink bg-paper font-label text-[10px] uppercase text-ink font-semibold">GOLD LEAGUE</span>
+                <span id="dashLeagueGroupChip" class="px-2 py-0.5 border border-jeeblue bg-white font-label text-[10px] uppercase text-jeeblue">GENERAL</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-md border-2 border-ink bg-paper p-md">
+              <div>
+                <span class="font-label text-[10px] text-pencil uppercase block">YOUR POSITION</span>
+                <div class="flex items-baseline gap-xs mt-0.5">
+                  <span id="dashLeaguePosBig" class="font-headline text-headline-lg text-ink tabular-nums">--</span>
+                  <span id="dashLeagueCohortSize" class="font-label text-xs text-pencil">Weekly cohort</span>
+                </div>
+              </div>
+              <div class="border-l border-gridline pl-md">
+                <span class="font-label text-[10px] text-pencil uppercase block">XP TO REACH TOP 1%</span>
+                <div class="flex items-baseline gap-xs mt-0.5">
+                  <span id="dashLeagueTop1XpBig" class="font-headline text-headline-lg text-jeeblue tabular-nums">-- XP</span>
+                </div>
+                <span id="dashLeagueTop1Meta" class="font-label text-[11px] text-pencil block truncate">Top 1% target updates weekly</span>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between font-label text-[11px] text-pencil">
+                <span id="dashLeagueBarLabel">Progress to Top 1% cutoff</span>
+                <span id="dashLeagueWeeklyXpLabel" class="text-ink font-semibold tabular-nums">0 XP this week</span>
+              </div>
+              <div class="w-full h-2.5 bg-paper border border-ink overflow-hidden">
+                <div id="dashLeagueTop1Bar" class="h-full bg-jeeblue border-r border-ink transition-all duration-500" style="width: 0%;"></div>
+              </div>
+              <p id="dashLeagueStatusFootnote" class="font-body text-xs text-graphite">Complete a mock test or daily challenge to enter this week&apos;s cohort.</p>
+            </div>
+          </div>
+
+          <a href="league.html" class="paper-btn-secondary w-full min-h-[44px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
+            <span>Open Weekly League &rarr;</span>
+          </a>
+        </article>
+
+        <!-- Right Card: Most Missed Questions -->
+        <article id="dashMostMissedCard" class="lg:col-span-6 bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm flex-wrap">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-examred text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">warning</span>
+                <span class="font-label text-label-md text-examred uppercase tracking-widest font-semibold">MOST MISSED QUESTIONS</span>
+              </div>
+              <span class="px-2 py-0.5 border border-examred bg-examred/5 font-label text-[10px] uppercase text-examred font-semibold">NO QUOTA Â· +10 XP/Q</span>
+            </div>
+
+            <div>
+              <h3 class="font-title text-title-md text-ink">Tackle what trips up other aspirants</h3>
+              <p id="dashMostMissedDesc" class="font-body text-xs sm:text-sm text-graphite mt-0.5">
+                Practise real high-miss JEE, NEET &amp; MHT-CET questions ranked by peer wrong and skip rates â€” weighted by chapter importance.
+              </p>
+            </div>
+
+            <div id="dashMostMissedList" class="space-y-xs">
+              <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
+                <span class="font-label text-xs text-ink">High-miss questions Â· +10 XP first solve</span>
+                <span class="font-label text-[10px] text-emerald uppercase font-semibold shrink-0">0 QUOTA USED</span>
+              </div>
+              <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
+                <span class="font-label text-xs text-ink">Ranked by peer wrong &amp; skip score</span>
+                <span class="font-label text-[10px] text-amber-aa uppercase font-semibold shrink-0">UP TO +100 XP/DAY</span>
+              </div>
+            </div>
+          </div>
+
+          <a id="dashMostMissedCta" href="top-questions.html" class="paper-btn-primary w-full min-h-[44px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+            <span>Practise Most Missed Questions &rarr;</span>
+          </a>
+        </article>
+      </section>
+
+      <!-- 3. Today's Plan Row (3 Action Cards) -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-pencil uppercase tracking-widest">TODAY&apos;S PLAN</span>
+          <span class="font-label text-label-md text-pencil">3 ITEMS</span>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-md">
+          <!-- Card 1: Daily Challenge -->
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-xs">
+                <span class="font-label text-label-md text-pencil uppercase">DAILY CHALLENGE</span>
+                <span id="dailyChallengeBadge" class="px-sm py-xs border border-amber bg-white text-ink font-label text-[11px] tabular-nums inline-flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-amber text-label-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
+                  <span>+50 XP</span>
+                </span>
+              </div>
+              <h3 class="font-title text-title-md text-ink">5-Q Daily Mix</h3>
+              <p id="dailyResetLabel" class="font-label text-label-md text-pencil tabular-nums">Weak topics Â· Bank &amp; mistakes first</p>
+            </div>
+            <a id="dailyChallengeStartLink" href="jee-generator.html?daily=1" class="paper-btn-primary w-full min-h-[44px]">Start daily challenge</a>
+          </article>
+
+          <!-- Card 2: Revise Due -->
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-xs">
+                <span class="font-label text-label-md text-pencil uppercase">REVISE &amp; HISTORY</span>
+                <span id="dashDueDot" class="hidden w-2.5 h-2.5 rounded-full bg-examred inline-block" aria-label="Questions due"></span>
+              </div>
+              <h3 id="dashDueHeadline" class="font-title text-title-md text-ink">Review Past Attempts</h3>
+              <p class="font-label text-label-md text-pencil">Inspect answers &amp; solutions</p>
+            </div>
+            <a href="progress.html?tab=history" class="paper-btn-secondary w-full min-h-[44px]">Open history</a>
+          </article>
+
+          <!-- Card 3: Weak Topics Summary -->
+          <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between gap-md">
+            <div class="flex flex-col gap-sm">
+              <span class="font-label text-label-md text-pencil uppercase">WEAK TOPICS</span>
+              <div id="dashWeakChips" class="flex flex-wrap gap-xs">
+                <span class="font-label text-[11px] px-sm py-xs border border-gridline bg-paper text-pencil">Complete a test to unlock</span>
+              </div>
+            </div>
+            <a href="practice.html?mode=weak" class="paper-btn-secondary w-full min-h-[44px]">Practise weak topics</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. Performance Overview (3 Exam Speedometer Cards) -->
+      <section class="space-y-md">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-sm">
+          <div>
+            <p class="font-label text-label-md text-jeeblue uppercase tracking-widest mb-xs">YOUR PREPARATION</p>
+            <h2 class="font-display text-headline-lg sm:text-3xl text-ink">Exam Readiness</h2>
+            <p class="font-body text-sm text-pencil mt-xs">Track your real-time accuracy, speed, and completed mock tests across every exam.</p>
+          </div>
+          <span class="self-start sm:self-auto px-sm py-xs border border-ink bg-white font-label text-[10px] text-ink uppercase">REAL-TIME ANALYTICS</span>
+        </div>
+
+        <div id="homeReadinessGrid" class="grid lg:grid-cols-3 gap-lg">
+          <!-- JEE Card -->
+          <article data-exam-card="jee" class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-jeeblue"></div>
+            <div>
+              <div class="flex items-start justify-between gap-md mb-md pt-xs">
+                <div>
+                  <span class="font-label text-[10px] text-jeeblue uppercase tracking-widest">Engineering</span>
+                  <h3 class="font-display text-xl font-bold text-ink mt-0.5">JEE Main &amp; Adv</h3>
+                  <p class="font-label text-[10px] text-pencil mt-0.5">PHYSICS &middot; CHEMISTRY &middot; MATHS</p>
+                </div>
+                <span id="jee-tests-completed" class="px-sm py-xs border border-jeeblue bg-jeeblue/5 text-jeeblue font-label text-[10px] uppercase">0 Tests</span>
+              </div>
+
+              <div class="border border-gridline bg-paper p-md mb-md">
+                <div class="relative mx-auto w-full max-w-[220px] h-[125px]">
+                  <svg role="img" aria-label="JEE readiness gauge" viewBox="0 0 200 115" class="w-full h-full">
+                    <defs><path id="textArcJee" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" /></defs>
+                    <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity=".75" />
+                    <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity=".75" />
+                    <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity=".75" />
+                    <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity=".75" />
+                    <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
+                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#5B6472">
+                      <textPath href="#textArcJee" startOffset="6%" text-anchor="middle">POOR</textPath>
+                      <textPath href="#textArcJee" startOffset="31%" text-anchor="middle">FAIR</textPath>
+                      <textPath href="#textArcJee" startOffset="69%" text-anchor="middle">GOOD</textPath>
+                      <textPath href="#textArcJee" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                    </text>
+                    <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
+                    <g id="jeeGaugeNeedle" transform="rotate(-90, 100, 90)">
+                      <polygon points="100,26 104,90 96,90" fill="#0B1D33" />
+                      <circle cx="100" cy="90" r="6" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
+                    </g>
+                    <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="jeeGaugeScoreText">0%</text>
+                  </svg>
+                </div>
+                <div class="text-center -mt-1">
+                  <span class="font-label text-[10px] text-pencil uppercase">JEE Readiness</span>
+                  <span id="jeePrepStatus" class="font-display text-sm font-bold text-jeeblue block mt-0.5">No Test Data</span>
+                </div>
+              </div>
+
+              <div class="font-label text-[11px] divide-y divide-gridline mb-md">
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Attempted</span><span id="jee-avg-attempted" class="font-semibold text-ink">0 Qs / test</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Time / Q</span><span id="jee-avg-time-q" class="font-semibold text-ink">--</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Duration</span><span id="jee-avg-duration" class="font-semibold text-ink">--</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Total Correct</span><span id="jee-total-correct" class="font-semibold text-ink">0 Qs</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Accuracy</span><span id="jee-accuracy" class="font-semibold text-jeeblue">0%</span></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-sm">
+              <a href="jee-generator.html" class="paper-btn-primary text-[11px] py-2 px-3">Start JEE &rarr;</a>
+              <a href="progress.html?exam=jee&tab=history" class="paper-btn-secondary text-[11px] py-2 px-3">History</a>
+            </div>
+          </article>
+
+          <!-- NEET Card -->
+          <article data-exam-card="neet" class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-examred"></div>
+            <div>
+              <div class="flex items-start justify-between gap-md mb-md pt-xs">
+                <div>
+                  <span class="font-label text-[10px] text-examred uppercase tracking-widest">Medical</span>
+                  <h3 class="font-display text-xl font-bold text-ink mt-0.5">NEET (UG)</h3>
+                  <p class="font-label text-[10px] text-pencil mt-0.5">PHYSICS &middot; CHEM &middot; BOT &middot; ZOO</p>
+                </div>
+                <span id="neet-tests-completed" class="px-sm py-xs border border-examred bg-examred/5 text-examred font-label text-[10px] uppercase">0 Tests</span>
+              </div>
+
+              <div class="border border-gridline bg-paper p-md mb-md">
+                <div class="relative mx-auto w-full max-w-[220px] h-[125px]">
+                  <svg role="img" aria-label="NEET readiness gauge" viewBox="0 0 200 115" class="w-full h-full">
+                    <defs><path id="textArcNeet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" /></defs>
+                    <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity=".75" />
+                    <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity=".75" />
+                    <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity=".75" />
+                    <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity=".75" />
+                    <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
+                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#5B6472">
+                      <textPath href="#textArcNeet" startOffset="6%" text-anchor="middle">POOR</textPath>
+                      <textPath href="#textArcNeet" startOffset="31%" text-anchor="middle">FAIR</textPath>
+                      <textPath href="#textArcNeet" startOffset="69%" text-anchor="middle">GOOD</textPath>
+                      <textPath href="#textArcNeet" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                    </text>
+                    <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
+                    <g id="neetGaugeNeedle" transform="rotate(-90, 100, 90)">
+                      <polygon points="100,26 104,90 96,90" fill="#0B1D33" />
+                      <circle cx="100" cy="90" r="6" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
+                    </g>
+                    <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="neetGaugeScoreText">0%</text>
+                  </svg>
+                </div>
+                <div class="text-center -mt-1">
+                  <span class="font-label text-[10px] text-pencil uppercase">NEET Readiness</span>
+                  <span id="neetPrepStatus" class="font-display text-sm font-bold text-examred block mt-0.5">No Test Data</span>
+                </div>
+              </div>
+
+              <div class="font-label text-[11px] divide-y divide-gridline mb-md">
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Attempted</span><span id="neet-avg-attempted" class="font-semibold text-ink">0 Qs / test</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Time / Q</span><span id="neet-avg-time-q" class="font-semibold text-ink">--</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Duration</span><span id="neet-avg-duration" class="font-semibold text-ink">--</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Total Correct</span><span id="neet-total-correct" class="font-semibold text-ink">0 Qs</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Accuracy</span><span id="neet-accuracy" class="font-semibold text-examred">0%</span></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-sm">
+              <a href="neet-generator.html" class="paper-btn-primary text-[11px] py-2 px-3">Start NEET &rarr;</a>
+              <a href="progress.html?exam=neet&tab=history" class="paper-btn-secondary text-[11px] py-2 px-3">History</a>
+            </div>
+          </article>
+
+          <!-- MHT-CET Card -->
+          <article data-exam-card="mhtcet" class="relative bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col justify-between">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-emerald"></div>
+            <div>
+              <div class="flex items-start justify-between gap-md mb-md pt-xs">
+                <div>
+                  <span class="font-label text-[10px] text-emerald uppercase tracking-widest">State Entrance</span>
+                  <h3 class="font-display text-xl font-bold text-ink mt-0.5">MHT-CET</h3>
+                  <p class="font-label text-[10px] text-pencil mt-0.5">PCM &middot; PCB &middot; MAHARASHTRA</p>
+                </div>
+                <span id="mhtcet-tests-completed" class="px-sm py-xs border border-emerald bg-emerald-tint text-emerald-700 font-label text-[10px] uppercase">0 Tests</span>
+              </div>
+
+              <div class="border border-gridline bg-paper p-md mb-md">
+                <div class="relative mx-auto w-full max-w-[220px] h-[125px]">
+                  <svg role="img" aria-label="MHT-CET readiness gauge" viewBox="0 0 200 115" class="w-full h-full">
+                    <defs><path id="textArcCet" d="M 12 90 A 88 88 0 0 1 188 90" fill="none" /></defs>
+                    <path d="M 20 90 A 80 88 0 0 1 50.3 33.4 L 62.7 47.6 A 60 66 0 0 0 40 90 Z" fill="#EF4444" opacity=".75" />
+                    <path d="M 50.3 33.4 A 80 88 0 0 1 100 10 L 100 30 A 60 66 0 0 0 62.7 47.6 Z" fill="#F59E0B" opacity=".75" />
+                    <path d="M 100 10 A 80 88 0 0 1 149.7 33.4 L 137.3 47.6 A 60 66 0 0 0 100 30 Z" fill="#84CC16" opacity=".75" />
+                    <path d="M 149.7 33.4 A 80 88 0 0 1 180 90 L 160 90 A 60 66 0 0 0 137.3 47.6 Z" fill="#10B981" opacity=".75" />
+                    <path d="M 20 90 A 80 88 0 0 1 180 90" fill="none" stroke="#DCE6F0" stroke-width="3" />
+                    <text font-family="'Space Grotesk', sans-serif" font-size="8" font-weight="700" fill="#5B6472">
+                      <textPath href="#textArcCet" startOffset="6%" text-anchor="middle">POOR</textPath>
+                      <textPath href="#textArcCet" startOffset="31%" text-anchor="middle">FAIR</textPath>
+                      <textPath href="#textArcCet" startOffset="69%" text-anchor="middle">GOOD</textPath>
+                      <textPath href="#textArcCet" startOffset="93%" text-anchor="middle">EXCELLENT</textPath>
+                    </text>
+                    <path d="M 60 90 A 40 40 0 0 1 140 90" fill="none" stroke="#DCE6F0" stroke-width="2" />
+                    <g id="mhtcetGaugeNeedle" transform="rotate(-90, 100, 90)">
+                      <polygon points="100,26 104,90 96,90" fill="#0B1D33" />
+                      <circle cx="100" cy="90" r="6" fill="#0B1D33" stroke="#FFFFFF" stroke-width="2" />
+                    </g>
+                    <text x="100" y="70" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="22" fill="#0B1D33" id="mhtcetGaugeScoreText">0%</text>
+                  </svg>
+                </div>
+                <div class="text-center -mt-1">
+                  <span class="font-label text-[10px] text-pencil uppercase">MHT-CET Readiness</span>
+                  <span id="mhtcetPrepStatus" class="font-display text-sm font-bold text-emerald-700 block mt-0.5">No Test Data</span>
+                </div>
+              </div>
+
+              <div class="font-label text-[11px] divide-y divide-gridline mb-md">
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Attempted</span><span id="mhtcet-avg-attempted" class="font-semibold text-ink">0 Qs / test</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Time / Q</span><span id="mhtcet-avg-time-q" class="font-semibold text-ink">--</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Avg. Duration</span><span id="mhtcet-avg-duration" class="font-semibold text-ink">--</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Total Correct</span><span id="mhtcet-total-correct" class="font-semibold text-ink">0 Qs</span></div>
+                <div class="flex justify-between py-2"><span class="text-pencil">Accuracy</span><span id="mhtcet-accuracy" class="font-semibold text-emerald-700">0%</span></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-sm">
+              <a href="mht-cet-generator.html" class="paper-btn-primary text-[11px] py-2 px-3">Start CET &rarr;</a>
+              <a href="progress.html?exam=mhtcet&tab=history" class="paper-btn-secondary text-[11px] py-2 px-3">History</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. Subject Mastery & Weak Topics -->
+      <section class="grid lg:grid-cols-2 gap-lg">
+        <article class="bg-white border-2 border-ink p-xl paper-card-shadow">
+          <div class="flex items-start justify-between gap-md mb-lg">
+            <div>
+              <p class="font-label text-[10px] text-jeeblue uppercase tracking-widest mb-xs">Analytics</p>
+              <h3 class="font-headline text-headline-md text-ink">Subject Mastery</h3>
+              <p class="font-body text-sm text-pencil mt-0.5">Identify which subjects need more practice.</p>
+            </div>
+            <span class="px-sm py-xs border border-gridline bg-paper font-label text-[10px] text-pencil uppercase">MASTERY</span>
+          </div>
+          <div id="subjectProgressList" class="space-y-md">
+            <p class="font-label text-xs text-pencil">No subject analytics available yet. Complete a practice test to track mastery.</p>
+          </div>
+        </article>
+
+        <article class="bg-white border-2 border-ink p-xl paper-card-shadow">
+          <div class="flex items-start justify-between gap-md mb-lg">
+            <div>
+              <p class="font-label text-[10px] text-examred uppercase tracking-widest mb-xs">Smart Revision</p>
+              <h3 class="font-headline text-headline-md text-ink">Topics to Revise</h3>
+              <p class="font-body text-sm text-pencil mt-0.5">Chapters where your accuracy is below 50%.</p>
+            </div>
+            <span class="px-sm py-xs border border-examred bg-examred/5 font-label text-[10px] text-examred uppercase">&lt; 50%</span>
+          </div>
+          <div id="weakTopicsList" class="space-y-sm max-h-60 overflow-y-auto pr-1">
+            <p class="font-label text-xs text-pencil">No weak topics detected yet.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- 5b. Syllabus Coverage Heat Map (Part B3) -->
+      <section class="bg-white border-2 border-ink p-xl paper-card-shadow space-y-md">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-sm border-b border-gridline pb-md">
+          <div>
+            <p class="font-label text-[10px] text-emerald uppercase tracking-widest mb-xs">SYLLABUS COVERAGE</p>
+            <h3 class="font-headline text-headline-md text-ink">Chapter Mastery Heat Map</h3>
+            <p class="font-body text-sm text-pencil mt-0.5">Click any chapter tile to jump straight to targeted practice or its concise revision sheet.</p>
+          </div>
+          <a href="notebook.html?tab=vault" class="font-label text-xs text-ink underline uppercase shrink-0">Saved Vault &rarr;</a>
+        </div>
+        <div id="coverageHeatmapMount">
+          <p class="font-label text-xs text-pencil">Loading syllabus coverage...</p>
+        </div>
+      </section>
+
+      <!-- 6. Recent Tests List (Real testHistory) -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md text-pencil uppercase tracking-widest">RECENT TESTS</span>
+          <a href="progress.html?tab=history" class="font-label text-label-md text-ink underline uppercase">View all</a>
+        </div>
+        <div id="recentTestsList" class="grid md:grid-cols-3 gap-md">
+          <div class="md:col-span-3 bg-white border-2 border-ink p-lg paper-card-shadow text-center">
+            <p class="font-label text-xs text-pencil uppercase">No completed tests yet â€” start a mock test below.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Turn Weak Areas Into Strengths Banner -->
+      <section class="bg-ink text-paper border-2 border-ink p-xl paper-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-lg">
+        <div>
+          <span class="font-label text-[10px] text-paper/70 uppercase tracking-widest">READY TO PRACTICE?</span>
+          <h3 class="font-display text-headline-lg text-paper mt-xs">Turn your weak areas into strengths.</h3>
+          <p class="font-body text-sm text-paper/80 mt-xs">Generate a fresh AI-powered mock test aligned to your exact chapters and difficulty level.</p>
+        </div>
+        <a href="#generators" class="shrink-0 bg-examred text-paper border-2 border-paper px-xl py-md font-display font-bold text-xs uppercase tracking-wider hover:bg-paper hover:text-ink transition-colors inline-flex items-center justify-center gap-xs">
+          <span>GENERATE NEW TEST</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </section>
+
+    </div>
+
+    <!-- =========================================================
+         EXAM GENERATORS DIRECTORY (Both Signed-out & Signed-in)
+         ========================================================= -->
+    <section id="generators" class="space-y-xl pt-lg border-t-2 border-ink/15">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-md">
+        <div>
+          <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">SELECT AN EXAM</span>
+          <h2 class="font-display text-headline-lg sm:text-display-lg text-ink mt-xs">Practice Test Generators</h2>
+        </div>
+        <p class="font-body text-body-md text-pencil max-w-md">
+          Choose your entrance exam to customize chapters, question count, difficulty, and start a timed mock paper.
+        </p>
+      </div>
+
+      <div id="homeGeneratorsGrid" class="grid md:grid-cols-3 gap-lg">
+        <!-- JEE Generator Card -->
+        <article data-gen-card="jee" class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-jeeblue"></div>
+          <div>
+            <div class="flex items-center justify-between gap-md mb-lg pt-xs">
+              <span class="font-label text-[10px] text-jeeblue border border-jeeblue bg-jeeblue/5 px-sm py-xs uppercase">ENGINEERING</span>
+              <span class="font-label text-[10px] text-pencil uppercase">MAIN &amp; ADV</span>
+            </div>
+            <div class="w-12 h-12 border-2 border-jeeblue bg-jeeblue/5 flex items-center justify-center mb-md">
+              <span class="material-symbols-outlined text-jeeblue text-headline-lg" aria-hidden="true">functions</span>
+            </div>
+            <h3 class="font-display text-headline-lg text-ink mb-sm">JEE Test Generator</h3>
+            <p class="font-body text-sm text-pencil leading-relaxed mb-lg">
+              Build customized <strong class="text-ink">JEE Main</strong> (+4/&minus;1 for MCQ &amp; Numerical) and <strong class="text-ink">JEE Advanced</strong> (Single, Multiple partial marking &amp; Numerical) practice papers.
+            </p>
+          </div>
+          <a href="jee-generator.html" aria-label="Start JEE test generator" class="paper-btn-primary w-full">
+            <span>START JEE TEST</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </article>
+
+        <!-- NEET Generator Card -->
+        <article data-gen-card="neet" class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-examred"></div>
+          <div>
+            <div class="flex items-center justify-between gap-md mb-lg pt-xs">
+              <span class="font-label text-[10px] text-examred border border-examred bg-examred/5 px-sm py-xs uppercase">MEDICAL</span>
+              <span class="font-label text-[10px] text-pencil uppercase">NTA NEET UG</span>
+            </div>
+            <div class="w-12 h-12 border-2 border-examred bg-examred/5 flex items-center justify-center mb-md">
+              <span class="material-symbols-outlined text-examred text-headline-lg" aria-hidden="true">biotech</span>
+            </div>
+            <h3 class="font-display text-headline-lg text-ink mb-sm">NEET Test Generator</h3>
+            <p class="font-body text-sm text-pencil leading-relaxed mb-lg">
+              Practice for <strong class="text-ink">NEET UG</strong> (+4/&minus;1) with NCERT-aligned Physics, Chemistry, Botany, and Zoology MCQs and instant explanations.
+            </p>
+          </div>
+          <a href="neet-generator.html" aria-label="Start NEET UG test generator" class="paper-btn-primary w-full">
+            <span>START NEET TEST</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </article>
+
+        <!-- MHT-CET Generator Card -->
+        <article data-gen-card="mhtcet" class="group relative flex flex-col justify-between border-2 border-ink bg-white p-xl paper-card-shadow">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-emerald"></div>
+          <div>
+            <div class="flex items-center justify-between gap-md mb-lg pt-xs">
+              <span class="font-label text-[10px] text-emerald-700 border border-emerald bg-emerald-tint px-sm py-xs uppercase">MAHARASHTRA</span>
+              <span class="font-label text-[10px] text-pencil uppercase">PCM &amp; PCB</span>
+            </div>
+            <div class="w-12 h-12 border-2 border-emerald bg-emerald-tint flex items-center justify-center mb-md">
+              <span class="material-symbols-outlined text-emerald text-headline-lg" aria-hidden="true">school</span>
+            </div>
+            <h3 class="font-display text-headline-lg text-ink mb-sm">MHT-CET Test Generator</h3>
+            <p class="font-body text-sm text-pencil leading-relaxed mb-lg">
+              Prepare for <strong class="text-ink">MHT-CET</strong> (Maths +2, Phy/Chem/Bio +1, zero negative marking) with topic-wise or full-syllabus State Board tests.
+            </p>
+          </div>
+          <a href="mht-cet-generator.html" aria-label="Start MHT-CET test generator" class="paper-btn-primary w-full">
+            <span>START MHT-CET TEST</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TEACHER PLATFORM SPOTLIGHT (Both Signed-out & Signed-in)
+         ========================================================= -->
+    <section id="teacher-platform" class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow space-y-xl">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-lg border-b-2 border-ink/15 pb-lg">
+        <div class="space-y-xs max-w-2xl">
+          <div class="flex flex-wrap items-center gap-xs">
+            <span class="px-2 py-0.5 border border-ink bg-ink text-paper font-label text-[10px] uppercase font-bold tracking-widest">NEW FEATURE</span>
+            <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">FOR EDUCATORS &amp; COACHING BATCHES</span>
+          </div>
+          <h2 class="font-display text-headline-lg sm:text-display-lg text-ink">Teacher Platform: Host Strict Class Tests</h2>
+          <p class="font-body text-body-md text-graphite">
+            Every signed-in user gets instant Teacher Dashboard access with zero manual approval. Create AI-assisted or manual papers, share one strict link with your class, and view instant analytics.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-sm shrink-0">
+          <a href="/teacher/" class="paper-btn-primary text-xs px-lg py-md">
+            <span>Open Teacher Dashboard</span>
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a href="/teacher/create.html" class="paper-btn-secondary text-xs px-lg py-md">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">edit_document</span>
+            <span>Create a Test</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-md">
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-jeeblue">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span class="font-label text-[10px] uppercase font-bold">01 &middot; AI OR MANUAL</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">7-Step Test Wizard</h3>
+          <p class="font-body text-xs text-graphite">
+            Pick JEE, NEET, or MHT-CET topics, generate verified AI drafts or write manually / import CSV with full <code>LaTeX</code> support and custom marking.
+          </p>
+        </article>
+
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-examred">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+            <span class="font-label text-[10px] uppercase font-bold">02 &middot; NO STUDENT LOGIN</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">Shareable Strict Link &amp; QR</h3>
+          <p class="font-body text-xs text-graphite">
+            Students open your link or QR code without an account enforced by server timers, shuffled papers, one-attempt locks, optional PIN, and single-use invites.
+          </p>
+        </article>
+
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-emerald-700">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-label text-[10px] uppercase font-bold">03 &middot; ZERO KEY LEAKS</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">Delayed Result Release</h3>
+          <p class="font-body text-xs text-graphite">
+            Answers stay on the server until the entire class window closes. Teachers see live scores immediately; students unlock keys only after release time.
+          </p>
+        </article>
+
+        <article class="border border-ink bg-paper p-md space-y-xs">
+          <div class="flex items-center gap-xs text-ink">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span class="font-label text-[10px] uppercase font-bold">04 &middot; INSIGHTS &amp; PNG</span>
+          </div>
+          <h3 class="font-title text-title-md text-ink">Analytics &amp; Scorecards</h3>
+          <p class="font-body text-xs text-graphite">
+            Inspect class rank tables, most-missed questions, subject accuracy, formula-safe CSV exports, and downloadable Paper AI result cards.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HOW IT WORKS & FAQ (Stitch Graph-Sheet Cards)
+         ========================================================= -->
+    <section id="how-it-works" class="bg-white border-2 border-ink p-xl sm:p-2xl paper-card-shadow space-y-xl">
+      <div class="max-w-2xl">
+        <p class="font-label text-label-md text-jeeblue uppercase tracking-widest">HOW IT WORKS</p>
+        <h2 class="mt-xs font-display text-headline-lg sm:text-display-lg text-ink">From syllabus to test in minutes.</h2>
+        <p class="mt-sm font-body text-body-md text-pencil">No complicated setup. Pick your chapters, solve in exam mode, and review every step.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-lg">
+        <div class="border border-ink bg-paper p-lg space-y-sm">
+          <div class="w-10 h-10 bg-ink text-paper border border-ink font-display font-bold flex items-center justify-center">01</div>
+          <h3 class="font-title text-title-md text-ink">Choose Your Exam</h3>
+          <p class="font-body text-sm text-graphite">Select JEE Main, JEE Advanced, NEET UG, or MHT-CET and your Class 11 / 12 syllabus.</p>
+        </div>
+        <div class="border border-ink bg-paper p-lg space-y-sm">
+          <div class="w-10 h-10 bg-jeeblue text-white border border-ink font-display font-bold flex items-center justify-center">02</div>
+          <h3 class="font-title text-title-md text-ink">Customize Your Paper</h3>
+          <p class="font-body text-sm text-graphite">Pick chapters, question count, and difficulty level for focused drilling.</p>
+        </div>
+        <div class="border border-ink bg-paper p-lg space-y-sm">
+          <div class="w-10 h-10 bg-examred text-white border border-ink font-display font-bold flex items-center justify-center">03</div>
+          <h3 class="font-title text-title-md text-ink">Solve &amp; Evaluate</h3>
+          <p class="font-body text-sm text-graphite">Finish your timed paper and inspect accuracy, negative marks, and weak chapters.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="studentVoicesSection" class="hidden space-y-lg">
+      <div class="flex flex-wrap items-end justify-between gap-md">
+        <div>
+          <p class="font-label text-label-md text-jeeblue uppercase tracking-widest">STUDENT VOICES</p>
+          <h2 class="font-display text-headline-lg text-ink">What aspirants say</h2>
+        </div>
+        <a href="feedback.html" class="font-label text-label-md text-jeeblue hover:underline uppercase inline-flex items-center gap-xs">
+          Share feedback
+          <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+        </a>
+      </div>
+      <div id="studentVoicesSummary" class="hidden"></div>
+      <div id="studentVoicesCards" class="hidden flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-lg overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0"></div>
+    </section>
+
+    <section id="faq" class="space-y-lg">
+      <div>
+        <p class="font-label text-label-md text-jeeblue uppercase tracking-widest">FAQ</p>
+        <h2 class="mt-xs font-display text-headline-lg sm:text-display-lg text-ink">Questions, answered.</h2>
+      </div>
+      <div class="space-y-sm max-w-4xl">
+        <details class="group border-2 border-ink bg-white paper-card-shadow">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-lg font-display font-bold text-ink">
+            <span>Is Paper free for students?</span>
+            <span class="font-label text-lg transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="px-lg pb-lg font-body text-sm text-graphite border-t border-gridline pt-md">
+            Yes. Paper provides free AI-powered mock tests for JEE Main, JEE Advanced, NEET UG, and MHT-CET without requiring a paid subscription.
+          </div>
+        </details>
+        <details class="group border-2 border-ink bg-white paper-card-shadow">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-lg font-display font-bold text-ink">
+            <span>Which exams and classes does Paper support?</span>
+            <span class="font-label text-lg transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="px-lg pb-lg font-body text-sm text-graphite border-t border-gridline pt-md">
+            Paper supports JEE Main, JEE Advanced, NEET UG, and MHT-CET (PCM &amp; PCB) across Class 11 and Class 12 syllabi.
+          </div>
+        </details>
+        <details class="group border-2 border-ink bg-white paper-card-shadow">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-lg font-display font-bold text-ink">
+            <span>Are percentile and rank figures official predictions?</span>
+            <span class="font-label text-lg transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="px-lg pb-lg font-body text-sm text-graphite border-t border-gridline pt-md">
+            No. Percentile and rank figures are estimated from previous-year trends for practice benchmarking only.
+          </div>
+        </details>
+        <details class="group border-2 border-ink bg-white paper-card-shadow">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-lg font-display font-bold text-ink">
+            <span>How do teachers create and share a class test?</span>
+            <span class="font-label text-lg transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div class="px-lg pb-lg font-body text-sm text-graphite border-t border-gridline pt-md">
+            Sign in with Google and open the <a href="/teacher/" class="text-jeeblue font-semibold hover:underline">Teacher Dashboard</a> â€” all signed-in accounts are verified automatically. Create a test with AI or manually, publish a schedule window, and share the link or QR code with your students (no student login needed).
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+  <!-- =========================================================
+       AUTH & LIVE DASHBOARD ANALYTICS SCRIPT
+       ========================================================= -->
+  <script type="module">
+    import { db, signInWithGoogle, signOutUser, onAuth, doc, getDoc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from "./js/firebase-init.js";
+    import {
+      renderAppHeader,
+      renderAppFooter,
+      renderBottomNav,
+      updateHeaderGamification,
+      setupAvatar,
+      initTheme,
+      escapeHtml,
+      showToast
+    } from "./js/ui.js";
+    import { renderMascot } from "./js/mascot.js";
+    import { scoreWeakTopics, reconcileUserAnalytics } from "./js/analytics.js";
+    import {
+      FEATURES,
+      GAMIFICATION_CONFIG,
+      DEFAULT_TIMEZONE,
+      detectBrowserTimeZone,
+      getLocalDateParts,
+      getLocalWeekKey,
+      buildWeekendHistoryDisplay,
+      getLevelInfo,
+      getLeagueTierInfo,
+      computeLeagueTopOnePercentStats,
+      resolveWeeklyXp,
+    } from "./js/gamification-config.js";
+    import {
+      EXAM_GOAL_META,
+      LEAGUE_GROUP_LABELS,
+      resolveLeagueGroupForGoals,
+      resolvePersonalisedExams,
+      classifyOnboardingNeed,
+    } from "./js/preferences.js";
+    import { openStudyGoalsModal } from "./js/onboarding.js";
+    import { mountStudentVoices } from "./js/testimonials.js";
+    import { isStaticPreviewHost, apiPost } from "./js/api.js";
+    import { QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
+    import { renderCoverageHeatmap } from "./js/coverage.js";
+    import { renderStaleDataBar, buildFirstTimeChecklistModel, renderFirstTimeChecklist } from "./js/ui-states.js";
+    import { UX_STRINGS } from "./js/ux-strings.js";
+
+    async function loadStudentVoices() {
+      const sectionEl = document.getElementById("studentVoicesSection");
+      const summaryHostEl = document.getElementById("studentVoicesSummary");
+      const cardsHostEl = document.getElementById("studentVoicesCards");
+      if (!sectionEl || isStaticPreviewHost()) return;
+
+      try {
+        const res = await fetch("/api/public-testimonials");
+        if (!res.ok) return;
+        const payload = await res.json();
+        mountStudentVoices({ sectionEl, summaryHostEl, cardsHostEl, payload, minRatingsForSummary: 5 });
+      } catch {
+        // Keep Student Voices hidden on offline or server error
+      }
+    }
+    loadStudentVoices();
+
+    renderAppHeader(document.getElementById("appHeader"), {
+      activeTab: "home",
+      maxWidthClass: "max-w-6xl",
+      showNav: true,
+      showGamification: true,
+      showClock: false
+    });
+    renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-6xl" });
+    renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "home", hidden: true });
+
+    renderMascot(document.getElementById("heroMascotMobile"), "waving");
+    renderMascot(document.getElementById("heroMascotDesktop"), "waving");
+
+    initTheme(document.getElementById("themeToggleBtn"));
+
+    const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+    const googleSignInHeroBtn = document.getElementById("googleSignInHeroBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const userProfileNav = document.getElementById("userProfileNav");
+    const userAvatar = document.getElementById("userAvatar");
+    const userNameNav = document.getElementById("userNameNav");
+    const bottomNavEl = document.getElementById("appBottomNav");
+
+    const loggedOutHero = document.getElementById("loggedOutHero");
+    const loggedInDashboard = document.getElementById("loggedInDashboard");
+    const dashGreetingName = document.getElementById("dashGreetingName");
+    const dashGreetingTime = document.getElementById("dashGreetingTime");
+    const dashDateLine = document.getElementById("dashDateLine");
+    const dashUserEmail = document.getElementById("dashUserEmail");
+    const dashAvatar = document.getElementById("dashAvatar");
+
+    const quotaCountDisplay = document.getElementById("quotaCountDisplay");
+    const quotaProgressBar = document.getElementById("quotaProgressBar");
+    const resetTimerText = document.getElementById("resetTimerText");
+
+    let resetCountdownInterval = null;
+    let unsubscribeQuotaListener = null;
+    let unsubscribeGamification = null;
+    let unsubscribePreferences = null;
+    let currentAuthUser = null;
+    let latestUserDoc = null;
+    let latestGamDoc = null;
+    let latestPrefsDoc = null;
+    let activeFocusExam = null;
+    let showAllExamsHome = false;
+    let syncInFlight = false;
+    let onboardingGateChecked = false;
+
+    function updateGreetingMeta() {
+      const now = new Date();
+      const hour = now.getHours();
+      if (dashGreetingTime) {
+        dashGreetingTime.textContent = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+      }
+      if (dashDateLine) {
+        const day = now.toLocaleDateString("en-IN", { weekday: "short" }).toUpperCase();
+        const ddMm = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }).toUpperCase();
+        dashDateLine.textContent = `${day} Â· ${ddMm} Â· COMPETITIVE PREP`;
+      }
+    }
+    updateGreetingMeta();
+
+    function applyPersonalisationToHome() {
+      const prefs = latestPrefsDoc;
+      const stats = latestUserDoc?.stats || null;
+      const resolved = resolvePersonalisedExams(prefs, stats);
+
+      if (!activeFocusExam || !resolved.primaryExamKeys.includes(activeFocusExam)) {
+        activeFocusExam = resolved.primaryExamKeys[0] || "jee";
+      }
+
+      // Goal-aware greeting & date line
+      if (currentAuthUser) {
+        const baseName = currentAuthUser.displayName || currentAuthUser.email.split("@")[0];
+        if (prefs?.onboardingCompleted && Array.isArray(prefs.goals) && prefs.goals.length > 0) {
+          const focusGoalMeta =
+            EXAM_GOAL_META[prefs.goals.find((g) => (EXAM_GOAL_META[g]?.examKey || "") === activeFocusExam) || prefs.goals[0]];
+          const yrSuffix = prefs.targetYear ? ` ${prefs.targetYear}` : "";
+          if (dashGreetingName) {
+            dashGreetingName.textContent = focusGoalMeta
+              ? `${baseName}, ${focusGoalMeta.shortLabel}${yrSuffix}`
+              : baseName;
+          }
+        } else if (dashGreetingName) {
+          dashGreetingName.textContent = baseName;
+        }
+      }
+
+      // Existing-user "Personalise Paper AI" banner
+      const personaliseBanner = document.getElementById("personaliseBanner");
+      if (personaliseBanner) {
+        personaliseBanner.classList.toggle("hidden", !currentAuthUser || Boolean(prefs?.onboardingCompleted));
+      }
+
+      // Multi-goal quick switcher in greeting
+      const switcherEl = document.getElementById("dashGoalSwitcher");
+      if (switcherEl) {
+        switcherEl.replaceChildren();
+        if (resolved.isPersonalised && resolved.primaryExamKeys.length > 1) {
+          switcherEl.classList.remove("hidden");
+          switcherEl.classList.add("flex");
+          resolved.primaryExamKeys.forEach((k) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const active = activeFocusExam === k;
+            btn.className = `px-2 py-0.5 border font-label text-[10px] uppercase cursor-pointer ${
+              active ? "border-ink bg-ink text-paper" : "border-control-aa bg-white text-pencil hover:border-ink"
+            }`;
+            btn.textContent = k === "mhtcet" ? "MHT-CET" : k.toUpperCase();
+            btn.addEventListener("click", () => {
+              activeFocusExam = k;
+              applyPersonalisationToHome();
+            });
+            switcherEl.appendChild(btn);
+          });
+        } else {
+          switcherEl.classList.add("hidden");
+          switcherEl.classList.remove("flex");
+        }
+      }
+
+      // Update Daily Challenge href to match active goal exam
+      const dcLink = document.getElementById("dailyChallengeStartLink");
+      if (dcLink) {
+        const targetPage =
+          activeFocusExam === "neet"
+            ? "neet-generator.html"
+            : activeFocusExam === "mhtcet"
+            ? "mht-cet-generator.html"
+            : "jee-generator.html";
+        dcLink.href = `${targetPage}?daily=1`;
+      }
+
+      // Update Most Missed CTA link & live preview when active goal changes
+      const mmCta = document.getElementById("dashMostMissedCta");
+      const mmExam = activeFocusExam || "jee";
+      if (mmCta) {
+        mmCta.href = `top-questions.html?exam=${encodeURIComponent(mmExam)}`;
+      }
+      if (currentAuthUser) {
+        loadDashboardMostMissedPreview(mmExam);
+        if (latestGamDoc) {
+          updateDashboardLeagueCard(currentAuthUser.uid, latestGamDoc, latestPrefsDoc);
+        }
+      }
+
+      // Filter & reorder Exam Readiness cards and Generator cards cleanly
+      const visibleSet = new Set(
+        showAllExamsHome || !resolved.isPersonalised ? ["jee", "neet", "mhtcet"] : resolved.primaryExamKeys
+      );
+
+      const readinessGrid = document.getElementById("homeReadinessGrid");
+      if (readinessGrid) {
+        const cards = Array.from(readinessGrid.querySelectorAll("[data-exam-card]"));
+        cards.forEach((card) => {
+          const ex = card.dataset.examCard;
+          card.classList.toggle("hidden", !visibleSet.has(ex));
+          card.style.order = String(resolved.primaryExamKeys.indexOf(ex) >= 0 ? resolved.primaryExamKeys.indexOf(ex) : 9);
+        });
+        readinessGrid.className =
+          visibleSet.size === 1 ? "grid lg:grid-cols-1 max-w-md gap-lg" : visibleSet.size === 2 ? "grid lg:grid-cols-2 gap-lg" : "grid lg:grid-cols-3 gap-lg";
+      }
+
+      const genGrid = document.getElementById("homeGeneratorsGrid");
+      if (genGrid) {
+        const cards = Array.from(genGrid.querySelectorAll("[data-gen-card]"));
+        cards.forEach((card) => {
+          const ex = card.dataset.genCard;
+          card.classList.toggle("hidden", !visibleSet.has(ex));
+          card.style.order = String(resolved.primaryExamKeys.indexOf(ex) >= 0 ? resolved.primaryExamKeys.indexOf(ex) : 9);
+        });
+        genGrid.className =
+          visibleSet.size === 1 ? "grid md:grid-cols-1 max-w-md gap-lg" : visibleSet.size === 2 ? "grid md:grid-cols-2 gap-lg" : "grid md:grid-cols-3 gap-lg";
+      }
+
+      // Show "More exams" toggle under #generators if user is personalised with hidden exams
+      let moreGenWrap = document.getElementById("homeMoreExamsWrap");
+      if (!moreGenWrap && genGrid && genGrid.parentElement) {
+        moreGenWrap = document.createElement("div");
+        moreGenWrap.id = "homeMoreExamsWrap";
+        moreGenWrap.className = "pt-2";
+        genGrid.insertAdjacentElement("afterend", moreGenWrap);
+      }
+      if (moreGenWrap) {
+        moreGenWrap.replaceChildren();
+        if (currentAuthUser && resolved.isPersonalised && resolved.otherExamKeys.length > 0) {
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "font-label text-label-md text-jeeblue hover:underline uppercase cursor-pointer";
+          toggleBtn.textContent = showAllExamsHome
+            ? "Show only my goal exams"
+            : `More exams (${resolved.otherExamKeys.map((k) => (k === "mhtcet" ? "MHT-CET" : k.toUpperCase())).join(", ")}) â†’`;
+          toggleBtn.addEventListener("click", () => {
+            showAllExamsHome = !showAllExamsHome;
+            applyPersonalisationToHome();
+          });
+          moreGenWrap.appendChild(toggleBtn);
+        }
+      }
+
+      if (latestUserDoc?.testHistory) {
+        const allowed = showAllExamsHome || !resolved.isPersonalised ? null : new Set([activeFocusExam]);
+        const hist = allowed
+          ? latestUserDoc.testHistory.filter((t) => allowed.has(String(t.exam || "jee").toLowerCase()))
+          : latestUserDoc.testHistory;
+        renderRecentTests(hist.length > 0 ? hist : latestUserDoc.testHistory);
+      }
+    }
+
+    function renderWeeklyStreakDots(streakObj = {}, preferredWeekendDays = "both") {
+      const wrap = document.getElementById("weeklyStreakDots");
+      const titleEl = document.getElementById("dashWeekendStreakTitle");
+      const msgEl = document.getElementById("weekendStreakStatusMsg");
+      if (!wrap) return;
+
+      const { items, streak, meta } = buildWeekendHistoryDisplay(streakObj, {
+        nowMs: Date.now(),
+        count: GAMIFICATION_CONFIG.VISIBLE_WEEKENDS_HOME,
+        preferredWeekendDays,
+      });
+
+      const cur = Number(streak.current) || 0;
+      if (titleEl) {
+        titleEl.textContent = `WEEKEND STREAK Â· ${cur} ${cur === 1 ? "WEEKEND" : "WEEKENDS"}`;
+      }
+
+      wrap.replaceChildren();
+      items.forEach((wk) => {
+        const col = document.createElement("div");
+        col.className = `flex flex-col items-center gap-1 p-1.5 border ${
+          wk.isCurrent ? "border-ink bg-paper" : "border-gridline bg-white"
+        }`;
+
+        const dotsRow = document.createElement("div");
+        dotsRow.className = "flex items-center gap-1";
+
+        [
+          { key: "S", done: wk.satDone, enabled: wk.satEnabled, today: wk.satActiveToday },
+          { key: "S", done: wk.sunDone, enabled: wk.sunEnabled, today: wk.sunActiveToday },
+        ].forEach((d) => {
+          const dot = document.createElement("div");
+          let cls = "w-5 h-5 border flex items-center justify-center font-mono text-[9px] font-bold ";
+          if (d.done) {
+            cls += "bg-ink text-paper border-ink";
+          } else if (wk.status === "frozen") {
+            cls += "bg-blue-50 text-jeeblue border-jeeblue";
+          } else if (!d.enabled) {
+            cls += "bg-paper text-pencil border-control-aa";
+          } else if (d.today || wk.isCurrent) {
+            cls += "bg-white text-examred border-examred";
+          } else {
+            cls += "bg-paper text-pencil border-gridline";
+          }
+          dot.className = cls;
+          dot.textContent = wk.status === "frozen" && !d.done ? "â„" : d.key;
+          dotsRow.appendChild(dot);
+        });
+
+        const lbl = document.createElement("span");
+        lbl.className = "font-mono text-[9px] text-pencil uppercase truncate max-w-full";
+        lbl.textContent = wk.label;
+
+        col.append(dotsRow, lbl);
+        wrap.appendChild(col);
+      });
+
+      if (msgEl) {
+        const thisWeekCompleted = Boolean(streak.completedDaysByWeekend?.[meta.currentWeekendId]);
+        if (meta.isWeekendNow) {
+          msgEl.textContent = thisWeekCompleted
+            ? "Streak safe for this weekend! Bonus tests on Sat or Sun still earn XP."
+            : "Do one 10-Q test or revision today to lock in your weekend streak.";
+        } else {
+          const daysToSat = 5 - meta.parts.indexMon0;
+          msgEl.textContent = `${
+            cur > 0 ? "Streak safe. " : ""
+          }${daysToSat} ${daysToSat === 1 ? "day" : "days"} until Saturday â€” practise this Saturday or Sunday to keep it going.`;
+        }
+      }
+    }
+    renderWeeklyStreakDots({});
+
+    function updateWeekendReminderBanner(gamDoc = {}, focusExam = "jee") {
+      const banner = document.getElementById("weekendReminderBanner");
+      const textEl = document.getElementById("weekendReminderText");
+      const linkEl = document.getElementById("weekendReminderAction");
+      if (!banner) return;
+
+      const quietMode = Boolean(gamDoc?.quietMode);
+      const remindersEnabled = Boolean(gamDoc?.reminders?.enabled);
+      if (quietMode || !remindersEnabled) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      const tz = gamDoc?.streak?.tz || gamDoc?.tz || DEFAULT_TIMEZONE;
+      const parts = getLocalDateParts(Date.now(), tz);
+      const { streak, meta } = buildWeekendHistoryDisplay(gamDoc?.streak || {}, { nowMs: Date.now() });
+      const activeWkCompleted = Boolean(streak.completedDaysByWeekend?.[meta.currentWeekendId]);
+
+      const isFriEvening = parts.dayCode === "FRI" && parts.hour >= 17;
+      const isSatMorning = parts.dayCode === "SAT" && parts.hour < 12 && !activeWkCompleted;
+
+      if (!isFriEvening && !isSatMorning) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      if (textEl) {
+        textEl.textContent = isFriEvening
+          ? "Weekend starts tomorrow â€” plan a quick Saturday or Sunday session to keep your weekend streak growing."
+          : "Saturday morning check-in: finish one 10-Q test or revision session today to lock in this weekend.";
+      }
+      if (linkEl) {
+        linkEl.href = `practice.html${focusExam ? `?exam=${encodeURIComponent(focusExam)}` : ""}`;
+      }
+    }
+
+    async function handleGoogleSignIn() {
+      try {
+        await signInWithGoogle();
+      } catch (error) {
+        console.error("Google Sign-In Error:", error);
+        if (error?.code === "auth/unauthorized-domain") {
+          const host = window.location.hostname || "this domain";
+          showToast(
+            `Google Sign-In blocked on ${host}. Open via localhost (e.g. vercel dev) or add ${host} in Firebase Authentication â†’ Settings â†’ Authorized domains.`,
+            "error",
+            6000
+          );
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+          showToast(error?.message || "Google Sign-In failed.", "error", 4500);
+        }
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        await signOutUser();
+      } catch (error) {
+        console.error("Logout Error:", error);
+      }
+    }
+
+    if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", handleGoogleSignIn);
+    if (googleSignInHeroBtn) googleSignInHeroBtn.addEventListener("click", handleGoogleSignIn);
+    if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
+
+    document.getElementById("personaliseBannerBtn")?.addEventListener("click", () => {
+      openStudyGoalsModal({
+        mode: "prompt",
+        initialPrefs: latestPrefsDoc,
+        initialDailyGoal: latestGamDoc?.dailyGoal?.target || 20,
+        currentWeekLeagueGroup: latestGamDoc?.leagueGroup || null,
+        onSaved: (res) => {
+          latestPrefsDoc = res?.preferences || latestPrefsDoc;
+          applyPersonalisationToHome();
+          refreshFirstTimeChecklist();
+          showToast(UX_STRINGS.p2.completion.onboardingTitle, "success", 3600);
+        },
+      });
+    });
+
+    function refreshFirstTimeChecklist(explicitHistoryCount = null) {
+      if (!currentAuthUser) return;
+      const uid = currentAuthUser.uid;
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(`paper_first_time_skipped_${uid}`) === "1";
+      } catch {}
+
+      const histLen =
+        explicitHistoryCount !== null && explicitHistoryCount !== undefined
+          ? Number(explicitHistoryCount) || 0
+          : Array.isArray(latestUserDoc?.testHistory)
+          ? latestUserDoc.testHistory.length
+          : 0;
+      const reviewedCount = Number(latestGamDoc?.totalRevisions || latestGamDoc?.revisionsCompleted || 0);
+      const model = buildFirstTimeChecklistModel({
+        onboardingCompleted: Boolean(latestPrefsDoc?.onboardingCompleted),
+        historyCount: histLen,
+        reviewedMistakesCount: reviewedCount,
+        weekendPrefSet: Boolean(latestGamDoc?.preferredWeekendDays),
+        dismissed,
+      });
+      renderFirstTimeChecklist("firstTimeChecklistSlot", model, {
+        onSkip: () => {
+          try {
+            localStorage.setItem(`paper_first_time_skipped_${uid}`, "1");
+          } catch {}
+          renderFirstTimeChecklist("firstTimeChecklistSlot", { visible: false });
+        },
+      });
+    }
+
+    function checkAndTriggerOnboarding() {
+      if (!currentAuthUser || onboardingGateChecked) return;
+      if (latestUserDoc === undefined || latestPrefsDoc === undefined) return;
+      onboardingGateChecked = true;
+
+      const need = classifyOnboardingNeed({
+        user: currentAuthUser,
+        userDoc: latestUserDoc,
+        prefs: latestPrefsDoc,
+      });
+
+      if (need.needsMandatoryOnboarding) {
+        openStudyGoalsModal({
+          mode: "onboarding",
+          initialPrefs: latestPrefsDoc,
+          initialDailyGoal: latestGamDoc?.dailyGoal?.target || 20,
+          onSaved: (res) => {
+            latestPrefsDoc = res?.preferences || latestPrefsDoc;
+            applyPersonalisationToHome();
+            refreshFirstTimeChecklist();
+            showToast(UX_STRINGS.p2.completion.onboardingTitle, "success", 3600);
+          },
+        });
+      } else if (need.needsExistingUserPrompt && !sessionStorage.getItem(`ob_prompt_dismissed_${currentAuthUser.uid}`)) {
+        openStudyGoalsModal({
+          mode: "prompt",
+          initialPrefs: latestPrefsDoc,
+          initialDailyGoal: latestGamDoc?.dailyGoal?.target || 20,
+          onSaved: (res) => {
+            latestPrefsDoc = res?.preferences || latestPrefsDoc;
+            applyPersonalisationToHome();
+            refreshFirstTimeChecklist();
+            showToast(UX_STRINGS.p2.completion.onboardingTitle, "success", 3600);
+          },
+          onSkip: () => {
+            sessionStorage.setItem(`ob_prompt_dismissed_${currentAuthUser.uid}`, "1");
+          },
+        });
+      }
+    }
+
+    onAuth((user) => {
+      currentAuthUser = user || null;
+      onboardingGateChecked = false;
+      latestUserDoc = undefined;
+      latestPrefsDoc = undefined;
+      dashMostMissedExamLoaded = null;
+      if (user) {
+        const displayName = user.displayName || user.email.split("@")[0];
+
+        if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+        if (userProfileNav) {
+          userProfileNav.classList.remove("hidden");
+          userProfileNav.classList.add("flex");
+        }
+        if (bottomNavEl) bottomNavEl.classList.remove("hidden");
+        if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+        if (userNameNav) userNameNav.textContent = displayName;
+
+        if (loggedOutHero) loggedOutHero.classList.add("hidden");
+        if (loggedInDashboard) loggedInDashboard.classList.remove("hidden");
+        if (dashGreetingName) dashGreetingName.textContent = displayName;
+        if (dashUserEmail) dashUserEmail.textContent = user.email;
+        if (dashAvatar) setupAvatar(dashAvatar, user.photoURL, displayName);
+
+        listenToUserData(user.uid);
+        listenToGamification(user.uid);
+        listenToPreferences(user.uid);
+        loadDashboardMostMissedPreview(activeFocusExam || "jee");
+
+        if (!isStaticPreviewHost() && !syncInFlight) {
+          syncInFlight = true;
+          apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() })
+            .catch(() => {})
+            .finally(() => { syncInFlight = false; });
+        }
+      } else {
+        if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+        if (userProfileNav) {
+          userProfileNav.classList.add("hidden");
+          userProfileNav.classList.remove("flex");
+        }
+        if (bottomNavEl) bottomNavEl.classList.add("hidden");
+        updateHeaderGamification({ visible: false });
+
+        if (loggedOutHero) loggedOutHero.classList.remove("hidden");
+        if (loggedInDashboard) loggedInDashboard.classList.add("hidden");
+        if (resetCountdownInterval) clearInterval(resetCountdownInterval);
+        if (unsubscribeQuotaListener) unsubscribeQuotaListener();
+        if (unsubscribeGamification) unsubscribeGamification();
+        if (unsubscribePreferences) unsubscribePreferences();
+        applyPersonalisationToHome();
+      }
+    });
+
+    function formatTime(seconds) {
+      if (!seconds || seconds <= 0) return "0s";
+      const m = Math.floor(seconds / 60);
+      const s = Math.round(seconds % 60);
+      if (m === 0) return `${s}s`;
+      return `${m}m ${s}s`;
+    }
+
+    function renderExamStats(examKey, stats) {
+      const testsCompleted = stats?.testsCompleted || 0;
+      const attempted = stats?.totalQuestionsAttempted || 0;
+      const correct = stats?.totalCorrect || 0;
+      const timeSpent = stats?.totalTimeSpentSeconds || 0;
+
+      const avgAttempted = testsCompleted > 0 ? (attempted / testsCompleted).toFixed(1) : "0";
+      const avgTimePerQ = attempted > 0 ? formatTime(timeSpent / attempted) : "--";
+      const avgDuration = testsCompleted > 0 ? formatTime(timeSpent / testsCompleted) : "--";
+      const accuracyVal = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+
+      const completedEl = document.getElementById(`${examKey}-tests-completed`);
+      const attemptedEl = document.getElementById(`${examKey}-avg-attempted`);
+      const timeQEl = document.getElementById(`${examKey}-avg-time-q`);
+      const durationEl = document.getElementById(`${examKey}-avg-duration`);
+      const correctEl = document.getElementById(`${examKey}-total-correct`);
+      const accuracyEl = document.getElementById(`${examKey}-accuracy`);
+
+      if (completedEl) completedEl.textContent = `${testsCompleted} Tests`;
+      if (attemptedEl) attemptedEl.textContent = `${avgAttempted} Qs / test`;
+      if (timeQEl) timeQEl.textContent = avgTimePerQ;
+      if (durationEl) durationEl.textContent = avgDuration;
+      if (correctEl) correctEl.textContent = `${correct} Qs`;
+      if (accuracyEl) accuracyEl.textContent = `${accuracyVal}%`;
+
+      const scoreTextEl = document.getElementById(`${examKey}GaugeScoreText`);
+      const needleEl = document.getElementById(`${examKey}GaugeNeedle`);
+      const prepStatus = document.getElementById(`${examKey}PrepStatus`);
+
+      if (scoreTextEl) scoreTextEl.textContent = `${accuracyVal}%`;
+      if (needleEl) {
+        const targetAngle = -90 + (accuracyVal / 100) * 180;
+        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion) {
+          needleEl.setAttribute("transform", `rotate(${targetAngle}, 100, 90)`);
+        } else {
+          const prevAngle = Number(needleEl.dataset.angle ?? -90);
+          needleEl.dataset.angle = String(targetAngle);
+          const startTs = performance.now();
+          const duration = 650;
+          const animateNeedle = (now) => {
+            const t = Math.min(1, (now - startTs) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            const cur = prevAngle + (targetAngle - prevAngle) * eased;
+            needleEl.setAttribute("transform", `rotate(${cur.toFixed(2)}, 100, 90)`);
+            if (t < 1) requestAnimationFrame(animateNeedle);
+          };
+          requestAnimationFrame(animateNeedle);
+        }
+      }
+      if (prepStatus) {
+        if (testsCompleted === 0) prepStatus.textContent = "No Test Data";
+        else if (accuracyVal >= 75) prepStatus.textContent = "Excellent";
+        else if (accuracyVal >= 50) prepStatus.textContent = "Good Readiness";
+        else if (accuracyVal >= 25) prepStatus.textContent = "Fair Readiness";
+        else prepStatus.textContent = "Needs Practice";
+      }
+    }
+
+    function updateDailyGoalUI(doneCount, targetCount = 20, streakDays = 0) {
+      const target = Math.max(1, Number(targetCount) || 20);
+      const done = Math.max(0, Number(doneCount) || 0);
+      const pct = Math.min(1, done / target);
+      const circumference = 251.2;
+      const offset = circumference * (1 - pct);
+
+      const circleEl = document.getElementById("dailyGoalRingCircle");
+      const countEl = document.getElementById("dailyGoalCount");
+      const headEl = document.getElementById("dailyGoalHeadline");
+      const subEl = document.getElementById("dailyGoalSubtext");
+
+      if (circleEl) circleEl.setAttribute("stroke-dashoffset", offset.toFixed(1));
+      if (countEl) countEl.textContent = `${done}/${target}`;
+      if (headEl) {
+        if (done >= target) headEl.textContent = "Daily target complete!";
+        else if (streakDays > 0) headEl.textContent = `Steady practice. ${streakDays}-weekend streak active.`;
+        else if (done > 0) headEl.textContent = "Good start today.";
+        else headEl.textContent = "Start today's practice sheet.";
+      }
+      if (subEl) {
+        const left = Math.max(0, target - done);
+        subEl.textContent = left === 0 ? "Daily question target met." : `${left} questions left for today (optional daily pace).`;
+      }
+    }
+
+    let dashLeagueFetchNonce = 0;
+    let dashMostMissedExamLoaded = null;
+
+    async function updateDashboardLeagueCard(uid, g = {}, prefs = null) {
+      const card = document.getElementById("dashLeagueCard");
+      if (!card || !uid) return;
+
+      const tierChip = document.getElementById("dashLeagueTierChip");
+      const groupChip = document.getElementById("dashLeagueGroupChip");
+      const posEl = document.getElementById("dashLeaguePosBig");
+      const cohortSizeEl = document.getElementById("dashLeagueCohortSize");
+      const top1XpEl = document.getElementById("dashLeagueTop1XpBig");
+      const top1MetaEl = document.getElementById("dashLeagueTop1Meta");
+      const barLabelEl = document.getElementById("dashLeagueBarLabel");
+      const weeklyXpEl = document.getElementById("dashLeagueWeeklyXpLabel");
+      const barEl = document.getElementById("dashLeagueTop1Bar");
+      const footnoteEl = document.getElementById("dashLeagueStatusFootnote");
+
+      if (!FEATURES.league) {
+        if (tierChip) tierChip.textContent = "FREE PRACTICE";
+        if (posEl) posEl.textContent = "OFF";
+        if (top1XpEl) top1XpEl.textContent = "â€”";
+        if (footnoteEl) footnoteEl.textContent = "Leagues are currently disabled for free practice.";
+        return;
+      }
+
+      const quietMode = !!g.quietMode;
+      const tierId = g.leagueTier || "gold";
+      const tierInfo = getLeagueTierInfo(tierId);
+      const tz = g.streak?.tz || DEFAULT_TIMEZONE;
+      const weekId = getLocalWeekKey(Date.now(), tz);
+      const xpWeek = resolveWeeklyXp(g);
+      const leagueGroup = g.leagueGroup || resolveLeagueGroupForGoals(prefs?.goals || [], prefs?.leagueGroup);
+      const cohortId = g.leagueCohortId || "default";
+      const cohortDocId = `${leagueGroup}_${tierId}_${cohortId}`;
+
+      if (tierChip) tierChip.textContent = `${tierInfo.name.toUpperCase()} LEAGUE`;
+      if (groupChip) groupChip.textContent = `${(LEAGUE_GROUP_LABELS[leagueGroup] || "GENERAL").toUpperCase()} GROUP`;
+      if (weeklyXpEl) weeklyXpEl.textContent = `${xpWeek.toLocaleString()} XP this week`;
+
+      if (quietMode) {
+        if (posEl) posEl.textContent = "Paused";
+        if (cohortSizeEl) cohortSizeEl.textContent = "Quiet Mode";
+        if (top1XpEl) top1XpEl.textContent = "Paused";
+        if (top1MetaEl) top1MetaEl.textContent = "Re-enable in Profile anytime";
+        if (barLabelEl) barLabelEl.textContent = "Quiet Mode active";
+        if (barEl) barEl.style.width = "0%";
+        if (footnoteEl) {
+          footnoteEl.textContent = "Quiet Mode hides weekly leaderboard ranks. Turn it off in Profile to compete for the Top 1%.";
+        }
+        return;
+      }
+
+      const nonce = ++dashLeagueFetchNonce;
+      try {
+        const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", cohortDocId));
+        if (nonce !== dashLeagueFetchNonce) return;
+
+        const membersMap = cohortSnap.exists() ? cohortSnap.data()?.members || {} : {};
+        const stats = computeLeagueTopOnePercentStats({
+          members: membersMap,
+          uid,
+          myXpWeek: xpWeek,
+        });
+
+        if (!stats.joinedCohort) {
+          if (posEl) posEl.textContent = "Unranked";
+          if (cohortSizeEl) {
+            cohortSizeEl.textContent = stats.totalMembers > 0 ? `${stats.totalMembers} active` : "New cohort";
+          }
+          if (top1XpEl) {
+            top1XpEl.textContent = stats.top1ThresholdXp > 0 ? `+${Math.max(1, stats.top1ThresholdXp - xpWeek).toLocaleString()} XP` : "1+ XP";
+          }
+          if (top1MetaEl) {
+            top1MetaEl.textContent = stats.top1ThresholdXp > 0
+              ? `Current Top 1% bar: ${stats.top1ThresholdXp.toLocaleString()} XP`
+              : "Finish any test this week to join";
+          }
+          if (barLabelEl) barLabelEl.textContent = "Weekly leaderboard entry";
+          if (barEl) barEl.style.width = stats.top1ThresholdXp > 0 ? `${Math.min(99, Math.round((xpWeek / stats.top1ThresholdXp) * 100))}%` : "0%";
+          if (footnoteEl) {
+            footnoteEl.textContent = `Finish a mock test, daily challenge, or Most Missed sprint to enter your ${LEAGUE_GROUP_LABELS[leagueGroup] || "weekly"} cohort.`;
+          }
+          return;
+        }
+
+        if (posEl) posEl.textContent = `#${stats.rank}`;
+        if (cohortSizeEl) cohortSizeEl.textContent = `of ${stats.totalMembers} learners`;
+
+        if (stats.inTop1) {
+          if (top1XpEl) {
+            top1XpEl.textContent = "In Top 1%!";
+            top1XpEl.className = "font-headline text-headline-lg text-emerald tabular-nums";
+          }
+          if (top1MetaEl) top1MetaEl.textContent = `Leading with ${stats.myXp.toLocaleString()} XP this week`;
+          if (barLabelEl) barLabelEl.textContent = `Top 1% reached (${tierInfo.name})`;
+          if (barEl) {
+            barEl.className = "h-full bg-emerald border-r border-ink transition-all duration-500";
+            barEl.style.width = "100%";
+          }
+          if (footnoteEl) {
+            footnoteEl.textContent = stats.cohortReady
+              ? `You currently hold Rank #1 (Top 1%) in your ${tierInfo.name} cohort. Keep practising to defend your spot!`
+              : `Rank #${stats.rank} right now Â· Cohort unlocks full promotion rules at ${stats.minGroupSize} active learners.`;
+          }
+        } else {
+          if (top1XpEl) {
+            top1XpEl.textContent = `+${stats.xpToTop1.toLocaleString()} XP`;
+            top1XpEl.className = "font-headline text-headline-lg text-jeeblue tabular-nums";
+          }
+          if (top1MetaEl) {
+            top1MetaEl.textContent = stats.top1ThresholdXp > 0
+              ? `Top 1% bar: ${stats.top1ThresholdXp.toLocaleString()} XP Â· You: ${stats.myXp.toLocaleString()} XP`
+              : "Earn +1 XP to claim Rank #1";
+          }
+          if (barLabelEl) barLabelEl.textContent = `Progress to Top 1% (#${stats.top1Count})`;
+          if (barEl) {
+            barEl.className = "h-full bg-jeeblue border-r border-ink transition-all duration-500";
+            barEl.style.width = `${stats.progressPct}%`;
+          }
+          if (footnoteEl) {
+            if (!stats.cohortReady) {
+              footnoteEl.textContent = `${stats.totalMembers}/${stats.minGroupSize} active learners in cohort this week â€” earn +${stats.xpToTop1.toLocaleString()} XP to lead early.`;
+            } else if (tierInfo.promoteTop > 0 && stats.rank <= tierInfo.promoteTop) {
+              footnoteEl.textContent = `You're in the Top ${tierInfo.promoteTop} promotion zone (${tierInfo.name} â†’ ${tierInfo.nextName || "Top tier"}). +${stats.xpToTop1.toLocaleString()} XP takes Top 1%!`;
+            } else {
+              footnoteEl.textContent = `Earn +${stats.xpToTop1.toLocaleString()} more XP this week to reach Rank #1 (Top 1%) in ${tierInfo.name}.`;
+            }
+          }
+        }
+      } catch {
+        if (posEl) posEl.textContent = xpWeek > 0 ? "Active" : "Unranked";
+        if (top1XpEl) top1XpEl.textContent = "Open League";
+        if (footnoteEl) footnoteEl.textContent = "Open the Weekly League leaderboard to view live cohort standings.";
+      }
+    }
+
+    async function loadDashboardMostMissedPreview(examKey = "jee") {
+      const listEl = document.getElementById("dashMostMissedList");
+      const descEl = document.getElementById("dashMostMissedDesc");
+      const ctaEl = document.getElementById("dashMostMissedCta");
+      if (!listEl) return;
+
+      const normalizedExam = ["jee", "neet", "mhtcet"].includes(String(examKey || "").toLowerCase())
+        ? String(examKey).toLowerCase()
+        : "jee";
+      const examLabel = normalizedExam === "mhtcet" ? "MHT-CET" : normalizedExam.toUpperCase();
+      if (ctaEl) ctaEl.href = `top-questions.html?exam=${encodeURIComponent(normalizedExam)}`;
+      if (descEl) {
+        descEl.textContent = `Practise the trickiest ${examLabel} questions missed or skipped most often by peers â€” weighted by chapter importance.`;
+      }
+
+      if (isStaticPreviewHost() || !currentAuthUser) return;
+      if (dashMostMissedExamLoaded === `${currentAuthUser.uid}:${normalizedExam}`) return;
+      dashMostMissedExamLoaded = `${currentAuthUser.uid}:${normalizedExam}`;
+
+      try {
+        const res = await apiPost("/api/top-questions", {
+          exam: normalizedExam,
+          limit: 2,
+          tz: detectBrowserTimeZone(),
+        });
+        const items = Array.isArray(res?.questions) ? res.questions.slice(0, 2) : [];
+        if (items.length === 0) return;
+
+        const xpUsed = Number(res?.dailyXpUsed || 0);
+        const xpCap = Number(res?.dailyXpCap || 100);
+        if (descEl) {
+          descEl.textContent = `Top peer-missed ${examLabel} questions ranked by real wrong & skip data Â· ${xpUsed}/${xpCap} bonus XP earned today.`;
+        }
+
+        listEl.innerHTML = items
+          .map((q, idx) => {
+            const cs = q.communityStats || {};
+            const wrongPct = Number(cs.wrongPct);
+            const skipPct = Number(cs.skipPct);
+            const missLabel = Number.isFinite(wrongPct)
+              ? `${Math.round(wrongPct)}% wrong${Number.isFinite(skipPct) && skipPct > 0 ? ` Â· ${Math.round(skipPct)}% skip` : ""}`
+              : "High miss rate";
+            const label = q.topic || q.subject || `${examLabel} Question`;
+            const subj = q.subject ? `${q.subject} Â· ` : "";
+            return `
+              <div class="p-sm border border-gridline bg-paper flex items-center justify-between gap-sm">
+                <span class="font-label text-xs text-ink truncate">#${idx + 1} Â· ${escapeHtml(subj)}${escapeHtml(label)}</span>
+                <span class="font-label text-[10px] text-examred uppercase font-semibold shrink-0 tabular-nums">${escapeHtml(missLabel)}</span>
+              </div>`;
+          })
+          .join("");
+      } catch {
+        // Keep clean static informative rows if backend endpoint is unavailable
+      }
+    }
+
+    function listenToPreferences(uid) {
+      if (unsubscribePreferences) unsubscribePreferences();
+      const prefsRef = doc(db, "users", uid, "profile", "preferences");
+      unsubscribePreferences = onSnapshot(
+        prefsRef,
+        (snap) => {
+          latestPrefsDoc = snap.exists() ? snap.data() || {} : null;
+          applyPersonalisationToHome();
+          checkAndTriggerOnboarding();
+        },
+        () => {
+          latestPrefsDoc = null;
+        }
+      );
+    }
+
+    function listenToGamification(uid) {
+      if (unsubscribeGamification) unsubscribeGamification();
+      const gamRef = doc(db, "users", uid, "profile", "gamification");
+      let latestState = { streak: 0, xp: 0, dueCount: 0, quietMode: false, visible: true };
+
+      // Check due mistakes count cleanly with limit(25)
+      getDocs(query(collection(db, "users", uid, "mistakes"), where("resolved", "==", false), limit(25)))
+        .then((snap) => {
+          const nowMs = Date.now();
+          let dueCount = 0;
+          snap.forEach((d) => {
+            const nr = d.data()?.nextReviewAt;
+            const ms = nr?.toMillis ? nr.toMillis() : Number(nr) || 0;
+            if (!ms || ms <= nowMs) dueCount += 1;
+          });
+          latestState.dueCount = dueCount;
+          updateHeaderGamification(latestState);
+          const dot = document.getElementById("dashDueDot");
+          const head = document.getElementById("dashDueHeadline");
+          if (dot) dot.classList.toggle("hidden", dueCount === 0);
+          if (head && dueCount > 0) head.textContent = `${dueCount} Questions Due`;
+        })
+        .catch(() => {});
+
+      unsubscribeGamification = onSnapshot(
+        gamRef,
+        (snap) => {
+          const g = snap.exists() ? snap.data() : {};
+          latestGamDoc = g;
+          const streak = Number(g.streak?.current || 0);
+          const freezes = Number(g.streak?.freezes || 0);
+          const xpTotal = Number(g.xpTotal || 0);
+          const xpWeek = resolveWeeklyXp(g);
+          const quietMode = !!g.quietMode;
+
+          latestState = { ...latestState, streak, xp: xpWeek, quietMode, visible: true };
+          updateHeaderGamification(latestState);
+          updateDashboardLeagueCard(uid, g, latestPrefsDoc);
+
+          const freezeEl = document.getElementById("dashFreezeText");
+          if (freezeEl) freezeEl.textContent = `${freezes} ${freezes === 1 ? "FREEZE READY" : "FREEZES"}`;
+
+          const levelTitleEl = document.getElementById("dashLevelTitle");
+          const levelXpEl = document.getElementById("dashLevelXpText");
+          const levelBarEl = document.getElementById("dashLevelBar");
+          const levelNextEl = document.getElementById("dashLevelNextText");
+          const levelCard = document.getElementById("levelProgressCard");
+          if (levelCard) levelCard.classList.toggle("hidden", quietMode);
+
+          if (levelTitleEl && levelXpEl && levelBarEl && levelNextEl) {
+            const lvlInfo = getLevelInfo(xpTotal);
+            const lvl = g.level || lvlInfo.level;
+            const lvlName = g.levelTitle || lvlInfo.levelTitle;
+            const nextMin = g.nextLevelXp || lvlInfo.nextLevelXp;
+            const curBase = g.currentLevelXp ?? lvlInfo.currentLevelXp;
+            const span = Math.max(1, nextMin - curBase);
+            const prog = Math.max(0, Math.min(100, Math.round(((xpTotal - curBase) / span) * 100)));
+            levelTitleEl.textContent = `Level ${lvl}: ${lvlName}`;
+            levelXpEl.textContent = `${xpTotal.toLocaleString()} XP`;
+            levelBarEl.style.width = `${prog}%`;
+            levelNextEl.textContent = `${Math.max(0, nextMin - xpTotal)} XP to next level`;
+          }
+
+          const leagueRankEl = document.getElementById("dashLeagueRank");
+          if (leagueRankEl) {
+            if (!FEATURES.league) {
+              leagueRankEl.textContent = "FREE PRACTICE";
+            } else if (quietMode) {
+              leagueRankEl.textContent = "QUIET MODE";
+            } else {
+              const tierInfo = getLeagueTierInfo(g.leagueTier || "gold");
+              leagueRankEl.innerHTML = `<a href="league.html" class="underline font-bold text-jeeblue hover:text-examred">${escapeHtml(tierInfo.name.toUpperCase())} &rarr;</a>`;
+            }
+          }
+
+          renderWeeklyStreakDots(g.streak || {}, g.preferredWeekendDays || "both");
+          updateWeekendReminderBanner(g, activeFocusExam || "jee");
+
+          const istTodayKey = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+          const dailyTarget = Number(g.dailyGoal?.target || 20);
+          const dailyDone = g.dailyGoal?.date === istTodayKey ? Number(g.dailyGoal?.done || 0) : 0;
+          updateDailyGoalUI(dailyDone, dailyTarget, streak);
+
+          const dailyDoneToday = g.dailyChallengeDate === istTodayKey;
+          const dcBadge = document.getElementById("dailyChallengeBadge");
+          const dcResetLabel = document.getElementById("dailyResetLabel");
+          const dcStartLink = document.getElementById("dailyChallengeStartLink");
+          if (dcBadge) {
+            dcBadge.innerHTML = dailyDoneToday
+              ? `<span class="material-symbols-outlined text-emerald text-label-md" aria-hidden="true">check_circle</span><span>DONE TODAY</span>`
+              : `<span class="material-symbols-outlined text-amber text-label-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span><span>+50 XP</span>`;
+            dcBadge.classList.toggle("border-emerald", dailyDoneToday);
+            dcBadge.classList.toggle("border-amber", !dailyDoneToday);
+          }
+          if (dcResetLabel) {
+            dcResetLabel.textContent = dailyDoneToday
+              ? "Completed today âœ“ (+50 XP claimed)"
+              : "5 weak-topic Qs Â· Bank & mistakes first";
+          }
+          if (dcStartLink && dailyDoneToday) {
+            dcStartLink.textContent = "Practice bonus mix";
+          }
+        },
+        () => {
+          updateHeaderGamification({ visible: true });
+        }
+      );
+    }
+
+    function renderRecentTests(testHistory = []) {
+      const container = document.getElementById("recentTestsList");
+      if (!container) return;
+      if (!Array.isArray(testHistory) || testHistory.length === 0) {
+        container.innerHTML = `
+          <div class="md:col-span-3 bg-white border-2 border-ink p-lg paper-card-shadow text-center">
+            <p class="font-label text-xs text-pencil uppercase">No completed tests yet â€” start a mock test below.</p>
+          </div>`;
+        return;
+      }
+
+      const recent = testHistory
+        .slice()
+        .sort((a, b) => (Number(b?.timestamp) || 0) - (Number(a?.timestamp) || 0))
+        .slice(0, 3);
+      container.innerHTML = recent
+        .map((item) => {
+          const examKey = String(item.exam || "jee").toLowerCase();
+          const badgeStyle =
+            examKey === "neet"
+              ? "text-examred border-examred bg-white"
+              : examKey === "mhtcet"
+              ? "text-ink border-emerald bg-emerald-tint"
+              : "text-jeeblue border-jeeblue bg-white";
+          const label = item.paperType || examKey.toUpperCase();
+          const dateStr = item.timestamp
+            ? new Date(item.timestamp).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }).toUpperCase()
+            : "RECENT";
+          const scoreStr =
+            item.score != null && item.maxMarks != null
+              ? `${item.score}/${item.maxMarks}`
+              : `${item.correct || 0}/${item.totalQuestions || 0} Q`;
+
+          return `
+            <a href="progress.html?tab=history" class="bg-white border-2 border-ink p-md paper-card-shadow flex items-center justify-between gap-md hover:-translate-y-0.5 transition-transform">
+              <div class="flex flex-col gap-xs min-w-0">
+                <div class="flex items-center gap-xs">
+                  <span class="font-label text-[10px] border px-2 py-0.5 uppercase ${badgeStyle}">${escapeHtml(label)}</span>
+                  <span class="font-label text-[10px] text-pencil">${dateStr}</span>
+                </div>
+                <span class="font-title text-title-md text-ink truncate">${escapeHtml(item.classStd || "Mock Practice")}</span>
+              </div>
+              <div class="flex items-center gap-xs shrink-0">
+                <span class="font-headline text-headline-md text-ink tabular-nums">${escapeHtml(scoreStr)}</span>
+                <span class="material-symbols-outlined text-emerald text-title-md" aria-hidden="true">trending_up</span>
+              </div>
+            </a>`;
+        })
+        .join("");
+    }
+
+    function listenToUserData(uid) {
+      if (unsubscribeQuotaListener) unsubscribeQuotaListener();
+      const userRef = doc(db, "users", uid);
+      let cachedAttemptDocs = [];
+      let fetchedAttemptsFallback = false;
+      let latestCoverageDoc = {};
+      let activeCoverageExam = null;
+
+      getDoc(doc(db, "users", uid, "profile", "coverage"))
+        .then((cSnap) => {
+          latestCoverageDoc = cSnap.exists() ? cSnap.data() || {} : {};
+          const mountEl = document.getElementById("coverageHeatmapMount");
+          if (mountEl && latestUserDoc) {
+            const drawCov = (ex) => {
+              activeCoverageExam = ex;
+              renderCoverageHeatmap(mountEl, {
+                examKey: ex,
+                coverageDoc: latestCoverageDoc,
+                topicAnalytics: latestUserDoc.topicAnalytics || {},
+                onExamChange: drawCov,
+              });
+            };
+            drawCov(activeCoverageExam || "jee");
+          }
+        })
+        .catch(() => {});
+
+      const renderFromSnapshot = (snap, attemptDocs = []) => {
+          const now = Date.now();
+
+          let rawTestCount = 0;
+          let firstTestTime = now;
+          const rawData = snap.exists() ? snap.data() || {} : {};
+          const reconciled = reconcileUserAnalytics(rawData, attemptDocs);
+          const stats = reconciled.stats || {};
+          const topicAnalytics = reconciled.topicAnalytics || {};
+          const testHistory = reconciled.testHistory || [];
+
+          if (snap.exists()) {
+            const data = rawData;
+            firstTestTime = Number(data.firstTestTimestamp) || now;
+
+            const pref = String(data.preferredExam || "").toUpperCase();
+            const dcLink = document.getElementById("dailyChallengeStartLink");
+            if (dcLink) {
+              const targetPage = pref.includes("NEET")
+                ? "neet-generator.html"
+                : pref.includes("MHT") || pref.includes("CET")
+                ? "mht-cet-generator.html"
+                : "jee-generator.html";
+              dcLink.href = `${targetPage}?daily=1`;
+            }
+
+            if (now - firstTestTime > QUOTA_WINDOW_MS) {
+              rawTestCount = 0;
+            } else {
+              rawTestCount = Math.max(0, Number(data.testCount) || 0);
+            }
+          }
+
+          const displayUsed = Math.min(QUOTA_LIMIT, rawTestCount);
+          const quotaRemaining = Math.max(0, QUOTA_LIMIT - rawTestCount);
+          const percent = Math.min(100, (displayUsed / QUOTA_LIMIT) * 100);
+          quotaCountDisplay.textContent = `${displayUsed} / ${QUOTA_LIMIT}`;
+          quotaProgressBar.style.width = `${percent}%`;
+          const quotaStatusEl = document.getElementById("quotaStatusText");
+          if (quotaStatusEl) {
+            quotaStatusEl.textContent = quotaRemaining === 0 ? "Limit Reached" : `${quotaRemaining} of ${QUOTA_LIMIT} Left`;
+          }
+          const exhaustedActionsEl = document.getElementById("quotaExhaustedActions");
+          if (exhaustedActionsEl) {
+            exhaustedActionsEl.classList.toggle("hidden", quotaRemaining > 0);
+          }
+          if (rawTestCount >= QUOTA_LIMIT) {
+            quotaProgressBar.classList.replace("bg-jeeblue", "bg-examred");
+          } else {
+            quotaProgressBar.classList.replace("bg-examred", "bg-jeeblue");
+          }
+
+          let filteredHistory = testHistory;
+          let filteredTopicsMap = topicAnalytics;
+          if (latestPrefsDoc?.onboardingCompleted && Array.isArray(latestPrefsDoc.goals) && latestPrefsDoc.goals.length > 0) {
+            const resolved = resolvePersonalisedExams(latestPrefsDoc, stats);
+            const allowedSet = new Set(resolved.primaryExamKeys);
+            const hSub = testHistory.filter((t) => allowedSet.has(String(t.exam || "jee").toLowerCase()));
+            if (hSub.length > 0) filteredHistory = hSub;
+            const tSub = {};
+            Object.entries(topicAnalytics).forEach(([k, v]) => {
+              if (!v?.exam || allowedSet.has(String(v.exam).toLowerCase())) tSub[k] = v;
+            });
+            if (Object.keys(tSub).length > 0) filteredTopicsMap = tSub;
+          }
+
+          latestUserDoc = snap.exists() ? snap.data() : null;
+          renderExamStats("jee", stats.jee);
+          renderExamStats("neet", stats.neet);
+          renderExamStats("mhtcet", stats.mhtcet);
+          renderRecentTests(filteredHistory);
+          applyPersonalisationToHome();
+          checkAndTriggerOnboarding();
+          refreshFirstTimeChecklist(testHistory.length);
+          renderStaleDataBar("dashStaleBar", {
+            fetchedAt: Date.now(),
+            onRefresh: () => {
+              if (currentAuthUser) {
+                dashMostMissedExamLoaded = "";
+                listenToUserData(currentAuthUser.uid);
+                listenToGamification(currentAuthUser.uid);
+              }
+            },
+          });
+
+          const covMount = document.getElementById("coverageHeatmapMount");
+          if (covMount) {
+            if (!activeCoverageExam) {
+              const resExams = latestPrefsDoc?.onboardingCompleted
+                ? resolvePersonalisedExams(latestPrefsDoc, stats)?.primaryExamKeys?.[0]
+                : null;
+              activeCoverageExam = resExams || "jee";
+            }
+            const drawCov = (ex) => {
+              activeCoverageExam = ex;
+              renderCoverageHeatmap(covMount, {
+                examKey: ex,
+                coverageDoc: latestCoverageDoc,
+                topicAnalytics,
+                onExamChange: drawCov,
+              });
+            };
+            drawCov(activeCoverageExam);
+          }
+
+          // Fallback today question count from testHistory if gamification subdoc hasn't tracked today yet
+          const todayStart = new Date();
+          todayStart.setHours(0, 0, 0, 0);
+          const todayMs = todayStart.getTime();
+          const todayQuestionsFromHistory = testHistory
+            .filter((t) => Number(t.timestamp) >= todayMs)
+            .reduce((sum, t) => sum + (Number(t.attempted) || Number(t.totalQuestions) || 0), 0);
+          const currentRingText = document.getElementById("dailyGoalCount")?.textContent || "0/20";
+          if (currentRingText.startsWith("0/") && todayQuestionsFromHistory > 0) {
+            updateDailyGoalUI(todayQuestionsFromHistory, 20, 0);
+          }
+
+          // Subject mastery & calibrated weak topics
+          const subjectTotals = {};
+          Object.values(filteredTopicsMap).forEach((item) => {
+            const attempted = Number(item.attempted) || 0;
+            const correct = Number(item.correct) || 0;
+            const subject = item.subject || "General";
+            if (!subjectTotals[subject]) subjectTotals[subject] = { attempted: 0, correct: 0 };
+            subjectTotals[subject].attempted += attempted;
+            subjectTotals[subject].correct += correct;
+          });
+
+          const weakTopics = scoreWeakTopics(filteredTopicsMap, { minAttempted: 1, maxAccuracy: 64 });
+
+          const subjectListContainer = document.getElementById("subjectProgressList");
+          subjectListContainer.innerHTML = "";
+          if (Object.keys(subjectTotals).length === 0) {
+            subjectListContainer.innerHTML = `<p class="font-label text-xs text-pencil">No subject analytics available yet. Generate and complete practice tests!</p>`;
+          } else {
+            Object.entries(subjectTotals).forEach(([subj, sStats]) => {
+              const acc = sStats.attempted > 0 ? Math.round((sStats.correct / sStats.attempted) * 100) : 0;
+              subjectListContainer.innerHTML += `
+                <div class="space-y-1 font-label text-xs">
+                  <div class="flex justify-between">
+                    <span class="font-semibold text-ink">${escapeHtml(subj)}</span>
+                    <span class="text-pencil">${acc}% (${sStats.correct}/${sStats.attempted} Qs)</span>
+                  </div>
+                  <div class="w-full bg-paper h-2.5 border border-ink overflow-hidden">
+                    <div class="bg-jeeblue h-full transition-all duration-500" style="width: ${acc}%"></div>
+                  </div>
+                </div>`;
+            });
+          }
+
+          const dashWeakChips = document.getElementById("dashWeakChips");
+          if (dashWeakChips) {
+            if (weakTopics.length === 0) {
+              dashWeakChips.innerHTML = `<span class="font-label text-[11px] px-sm py-xs border border-gridline bg-paper text-pencil">No weak topics flagged yet</span>`;
+            } else {
+              dashWeakChips.innerHTML = weakTopics
+                .slice(0, 3)
+                .map((w) => `<span class="font-label text-[11px] px-sm py-xs border border-examred bg-white text-examred">${escapeHtml(w.topic)}</span>`)
+                .join("");
+            }
+          }
+
+          const weakTopicsContainer = document.getElementById("weakTopicsList");
+          weakTopicsContainer.innerHTML = "";
+          if (Object.keys(filteredTopicsMap).length === 0) {
+            weakTopicsContainer.innerHTML = `<p class="font-label text-xs text-pencil">No topic analytics yet. Complete a practice test to spot weak topics!</p>`;
+          } else if (weakTopics.length === 0) {
+            weakTopicsContainer.innerHTML = `<p class="font-label text-xs text-pencil">Great job! No topics currently fall below 65% accuracy.</p>`;
+          } else {
+            weakTopics.slice(0, 6).forEach((item) => {
+              const practiceHref = `practice.html?mode=weak&exam=${encodeURIComponent(item.exam || "jee")}&topic=${encodeURIComponent(item.topic)}`;
+              weakTopicsContainer.innerHTML += `
+                <div class="p-sm border border-examred bg-examred/5 flex items-center justify-between gap-sm font-label text-xs">
+                  <div class="min-w-0">
+                    <span class="font-bold text-ink block truncate">${escapeHtml(item.topic)}</span>
+                    <span class="text-[10px] text-pencil">${escapeHtml(item.subject)} &middot; ${item.attempted} Qs (${item.accuracy}% Acc)</span>
+                  </div>
+                  <a href="${practiceHref}" class="px-2 py-1 border border-ink bg-white text-ink hover:bg-ink hover:text-paper text-[10px] uppercase shrink-0">Practise &rarr;</a>
+                </div>`;
+            });
+          }
+
+          // Quota Timer Countdown
+          const resetTime = firstTestTime + QUOTA_WINDOW_MS;
+          if (resetCountdownInterval) clearInterval(resetCountdownInterval);
+          resetCountdownInterval = setInterval(() => {
+            const currentNow = Date.now();
+            const diff = resetTime - currentNow;
+            if (diff <= 0) {
+              clearInterval(resetCountdownInterval);
+              resetTimerText.textContent = "Available Now";
+              quotaCountDisplay.textContent = `0 / ${QUOTA_LIMIT}`;
+              quotaProgressBar.style.width = "0%";
+              quotaProgressBar.classList.replace("bg-examred", "bg-jeeblue");
+              const statusEl = document.getElementById("quotaStatusText");
+              if (statusEl) statusEl.textContent = `${QUOTA_LIMIT} of ${QUOTA_LIMIT} Left`;
+              document.getElementById("quotaExhaustedActions")?.classList.add("hidden");
+            } else {
+              const h = Math.floor(diff / (1000 * 60 * 60));
+              const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+              const s = Math.floor((diff % (1000 * 60)) / 1000);
+              resetTimerText.textContent = `${quotaRemaining} of ${QUOTA_LIMIT} left Â· ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+            }
+          }, 1000);
+      };
+
+      unsubscribeQuotaListener = onSnapshot(
+        userRef,
+        (snap) => {
+          renderFromSnapshot(snap, cachedAttemptDocs);
+          const rawData = snap.exists() ? snap.data() || {} : {};
+          const needsFallback =
+            !fetchedAttemptsFallback &&
+            (!Array.isArray(rawData.testHistory) ||
+              rawData.testHistory.length === 0 ||
+              !rawData.topicAnalytics ||
+              Object.keys(rawData.topicAnalytics).length === 0);
+          if (needsFallback) {
+            fetchedAttemptsFallback = true;
+            getDocs(query(collection(db, "users", uid, "attempts"), orderBy("timestamp", "desc"), limit(20)))
+              .then((aSnap) => {
+                cachedAttemptDocs = aSnap.docs.map((d) => ({ id: d.id, attemptId: d.id, ...d.data() }));
+                if (cachedAttemptDocs.length > 0) renderFromSnapshot(snap, cachedAttemptDocs);
+              })
+              .catch(() => {});
+          }
+        },
+        (err) => {
+          console.error("Firestore Listener Error:", err);
+        }
+      );
+    }
+  </script>
+</body>
+</html>

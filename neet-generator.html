@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paper AI - AI Test Generator for NEET</title>
+
+<meta name="description" content="AI-powered NEET test generator with fresh, syllabus-aligned questions for Physics, Chemistry and Biology, realistic exam mode, timed tests and instant solutions for effective NEET preparation.">
+
+<!-- PWA Manifest & iOS Support -->
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#0B1D33" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Paper AI" />
+
+
+<link rel="icon" type="image/png" href="favicon.png">
+
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="./css/paper.css" />
+<link rel="stylesheet" href="./css/tailwind.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous"></script>
+
+<!-- MathJax Engine & Configuration -->
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true,
+      processEnvironments: true,
+      packages: {'[+]': ['mhchem']}
+    },
+    loader: { load: ['[tex]/mhchem'] },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+      ignoreHtmlClass: 'tex2jax_ignore',
+      processHtmlClass: 'tex2jax_process'
+    },
+    svg: {
+      fontCache: 'global',
+      scale: 1.0
+    }
+  };
+</script>
+<script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+
+<!-- SmilesDrawer Engine for Organic Structures -->
+<script src="https://unpkg.com/smiles-drawer@2.4.1/dist/smiles-drawer.min.js" integrity="sha384-TQRv1XqGLh2YAsADJ9/Lf0WIoJf8XVQxJr7cI7O/ZQxJNZUVyZ6dw+GrPi6YanTd" crossorigin="anonymous"></script>
+
+<style>
+  * { box-sizing: border-box; }
+  body.dark select {
+    background-color: #0B131E !important;
+    color: #F1F5F9 !important;
+    border-color: #334B68 !important;
+  }
+
+  .class-btn {
+    cursor: pointer;
+    display: inline-block;
+    text-align: center;
+  }
+  .class-btn.bg-ink {
+    background-color: #0B1D33 !important;
+    color: #F7F4EC !important;
+  }
+
+  .hidden { display: none !important; }
+  .topic-scroll::-webkit-scrollbar { width: 6px; }
+  .topic-scroll::-webkit-scrollbar-thumb { background: #DCE6F0; }
+
+  .omr-bubble::after {
+    transform: scale(0);
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .omr-bubble.filled::after { transform: scale(1); }
+
+  .opt-mark {
+    width: 1.5rem; height: 1.5rem; flex: none;
+    border: 1.5px solid #5B6472;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: #5B6472;
+    border-radius: 9999px;
+  }
+  .opt-row.selected .opt-mark { background-color: #0B1D33; border-color: #0B1D33; color: #F7F4EC; }
+  .opt-row.correct .opt-mark { background-color: #059669; border-color: #059669; color: #fff; }
+  .opt-row.incorrect .opt-mark { background-color: #B23327; border-color: #B23327; color: #fff; }
+
+  mjx-container[jax="SVG"] {
+    display: inline-block !important;
+    margin: 0 2px !important;
+    vertical-align: middle !important;
+  }
+  mjx-container[jax="SVG"][display="true"] {
+    display: block !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100% !important;
+    padding: 0.25rem 0;
+    margin: 0.5rem 0 !important;
+  }
+
+  .opt-row { display: flex; align-items: flex-start; gap: 0.625rem; }
+  .opt-text { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; line-height: 1.6; }
+  .step-card {
+    background: #FFFFFF;
+    border: 2px solid #0B1D33;
+    box-shadow: 4px 4px 0 #0B1D33;
+  }
+
+  .spinner {
+    width: 1.1rem; height: 1.1rem; border-radius: 9999px;
+    border: 2px solid #f0e3df; border-top-color: #B23327;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .timer-warning { animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { color: #B23327; } to { color: #0B1D33; } }
+
+  @media print {
+    .print-break { break-inside: avoid; }
+    #outputSection { display: block !important; }
+  }
+</style>
+</head>
+
+<body class="paper-grid text-graphite font-serif min-h-screen antialiased">
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => console.log('Service Worker registered:', reg.scope))
+        .catch((err) => console.error('Service Worker registration failed:', err));
+    });
+  }
+</script>
+
+
+<!-- ============ FULLSCREEN LAUNCH MODAL ============ -->
+<div id="startModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-paper border-4 border-ink max-w-md w-full p-6 sm:p-8 shadow-2xl text-center my-auto">
+    <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">âš ï¸</div>
+    <h3 class="font-display font-bold text-2xl text-ink mb-2">Ready to Start NEET Mock Test</h3>
+    <p class="font-serif text-pencil text-sm mb-6">
+      Your test paper is generated. Clicking below will enter <strong class="text-ink">Fullscreen Mode</strong> and start the timer.
+    </p>
+    <div class="p-3 bg-examred/10 border border-examred text-xs font-mono text-examred mb-6 text-left">
+      <strong>Anti-Cheat Active:</strong> Leaving full screen, switching apps, or changing tabs will pause the timer and prompt options to continue or submit.
+    </div>
+    <button id="startTestBtn" class="w-full bg-jeeblue text-white font-display font-bold text-sm tracking-wider py-3.5 border-2 border-jeeblue hover:bg-white hover:text-jeeblue transition-colors">
+      ENTER FULLSCREEN & START TEST
+    </button>
+  </div>
+</div>
+
+<!-- ============ MOBILE / DESKTOP CAUTION MODAL ============ -->
+<div id="cautionModal" role="alertdialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-paper border-4 border-examred max-w-md w-full p-5 sm:p-8 shadow-2xl text-center my-auto">
+    <div class="w-10 h-10 sm:w-12 sm:h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mx-auto mb-3">âš ï¸</div>
+    <h3 class="font-display font-bold text-xl sm:text-2xl text-ink mb-2">Test Interrupted</h3>
+    <p class="font-serif text-pencil text-xs sm:text-sm mb-2" id="cautionReasonText">
+      You exited full screen or switched app focus. Timer keeps running under Strict Mode.
+    </p>
+    <p class="font-serif text-pencil text-[11px] sm:text-xs mb-5">
+      Please select an option below to continue or complete your test:
+    </p>
+    
+    <div class="space-y-2.5">
+      <button id="resumeFullscreenBtn" class="w-full bg-jeeblue text-white font-display font-bold text-xs sm:text-sm tracking-wide py-3 border-2 border-jeeblue hover:bg-white hover:text-jeeblue active:bg-ink transition-colors">
+        RETURN TO TEST (CONTINUE)
+      </button>
+      <button id="exitSubmitBtn" class="w-full bg-transparent text-examred font-display font-bold text-xs sm:text-sm tracking-wide py-2.5 border-2 border-examred hover:bg-examred hover:text-white active:bg-examred active:text-white transition-colors">
+        END & SUBMIT TEST NOW
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HEADER ============ -->
+<header class="no-print sticky top-0 z-30 bg-paper/95 backdrop-blur border-b-2 border-ink">
+  <div class="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <a href="index.html" class="w-8 h-8 bg-white border-2 border-ink flex items-center justify-center font-display font-bold text-ink text-sm logo-tilt paper-stamp-shadow">P</a>
+      <a href="index.html" class="font-display font-bold tracking-tight text-ink text-lg">Paper</a>
+      <span class="hidden sm:inline text-[11px] font-mono text-examred border border-examred bg-white px-2 py-0.5 uppercase">NEET GENERATOR</span>
+      <a href="practice.html" class="hidden md:inline-flex items-center gap-1 font-mono text-xs text-pencil hover:text-ink ml-2 underline">&larr; Practice Hub</a>
+    </div>
+    <div class="flex items-center gap-2.5 text-xs font-mono text-pencil">
+      <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
+        ðŸŒ™ DARK
+      </button>
+      <div id="authNavContainer" class="flex items-center gap-2">
+        <button id="loginHeaderBtn" class="inline-flex items-center gap-2 border-2 border-ink bg-ink text-paper px-3 py-1.5 font-display font-bold uppercase text-xs paper-stamp-shadow hover:bg-examred transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" style="width:14px; height:14px;"><path fill="currentColor" d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C6.721,2,2,6.721,2,12.545S6.721,23.09,12.545,23.09c6.536,0,10.682-4.591,10.682-10.851c0-0.727-0.063-1.427-0.18-2.001H12.545z"/></svg>
+          <span>Sign In</span>
+        </button>
+        <div id="userProfileNav" class="hidden items-center gap-2 border-2 border-ink px-2 py-1 bg-white">
+          <img id="userAvatar" src="" alt="User" class="w-6 h-6 rounded-full border border-ink object-cover" referrerpolicy="no-referrer" />
+          <span id="userNameNav" class="font-display font-medium text-ink hidden md:inline">--</span>
+          <button id="logoutBtn" class="text-examred font-mono hover:underline text-[11px] uppercase">LOGOUT</button>
+        </div>
+      </div>
+      <span id="clock" class="tabular-nums border-l border-gridline pl-3">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-5 pb-24">
+
+  <!-- ============ HERO BLOCK ============ -->
+<!-- ============ NEET GENERATOR HERO ============ -->
+<section class="no-print mt-8 mb-10">
+  <div class="relative overflow-hidden border-2 border-ink bg-paper">
+
+    <!-- Top accent -->
+    <div class="h-1.5 bg-emerald-600"></div>
+
+    <div class="px-6 py-7 sm:px-10 sm:py-10">
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+
+        <!-- LEFT: Main Hero Content -->
+        <div class="max-w-3xl">
+
+          <!-- Eyebrow -->
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+
+            <span class="inline-flex items-center gap-2 font-mono text-[10px] sm:text-[11px] font-bold tracking-widest uppercase text-emerald-700 border border-emerald-600/30 bg-emerald-600/5 px-2.5 py-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              NEET UG
+            </span>
+
+            <span class="font-mono text-[10px] sm:text-[11px] text-pencil border border-gridline px-2.5 py-1 bg-white">
+              AI TEST GENERATOR
+            </span>
+
+          </div>
+
+
+          <!-- Heading -->
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-ink leading-[1.05] tracking-tight">
+            Create a
+            <span class="text-emerald-700">NEET practice test</span>
+            in seconds.
+          </h1>
+
+
+          <!-- Description -->
+          <p class="font-serif text-pencil text-base sm:text-lg mt-4 max-w-2xl leading-relaxed">
+            Generate fresh, syllabus-aligned NEET UG question papers for
+            <strong class="text-ink font-medium">Physics, Chemistry, Botany and Zoology</strong>
+            â€” tailored to your class, difficulty and selected topics.
+          </p>
+
+
+          <!-- Feature Pills -->
+          <div class="flex flex-wrap gap-2 mt-5">
+
+            <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
+              âœ“ NEET UG Pattern
+            </span>
+
+            <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
+              âœ“ +4 / âˆ’1 Marking
+            </span>
+
+            <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
+              âœ“ NCERT-Focused
+            </span>
+
+            <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
+              âœ“ Instant Solutions
+            </span>
+
+          </div>
+
+
+          <!-- Set Code -->
+          <div class="mt-6 flex items-center gap-3">
+
+            <span class="font-mono text-[10px] text-pencil tracking-widest uppercase">
+              SET CODE
+            </span>
+
+            <span class="font-mono text-xs sm:text-sm font-semibold text-ink border border-gridline bg-white px-3 py-1.5 tracking-[0.2em]">
+              <span id="setCode">â€” â€” â€” â€”</span>
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- RIGHT: Progress Card -->
+        <div class="lg:w-[290px] shrink-0">
+
+          <div class="border-2 border-ink bg-white p-5">
+
+            <!-- Card Header -->
+            <div class="flex items-center justify-between mb-5">
+
+              <div>
+                <p class="font-mono text-[10px] text-pencil tracking-widest uppercase">
+                  Paper Setup
+                </p>
+
+                <p class="font-display font-bold text-ink text-sm mt-1">
+                  Build your NEET test
+                </p>
+              </div>
+
+              <div class="w-9 h-9 border border-emerald-600/30 bg-emerald-600/5 flex items-center justify-center">
+                <span class="font-mono text-xs font-bold text-emerald-700">
+                  01
+                </span>
+              </div>
+
+            </div>
+
+
+            <!-- Progress Steps -->
+            <div class="space-y-4">
+
+              <!-- Step 1 -->
+              <div class="flex items-center gap-3">
+
+                <div class="shrink-0">
+                  <div id="bubble0" class="omr-bubble"></div>
+                </div>
+
+                <div class="flex-1">
+                  <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">
+                    Step 01
+                  </p>
+
+                  <p class="font-display text-sm font-semibold text-ink">
+                    Select Class
+                  </p>
+                </div>
+
+              </div>
+
+
+              <!-- Connector -->
+              <div class="ml-[9px] h-3 border-l border-gridline"></div>
+
+
+              <!-- Step 2 -->
+              <div class="flex items-center gap-3">
+
+                <div class="shrink-0">
+                  <div id="bubble1" class="omr-bubble filled"></div>
+                </div>
+
+                <div class="flex-1">
+                  <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">
+                    Step 02
+                  </p>
+
+                  <p class="font-display text-sm font-semibold text-ink">
+                    Select Syllabus Chapters
+                  </p>
+                </div>
+
+              </div>
+
+
+              <!-- Connector -->
+              <div class="ml-[9px] h-3 border-l border-gridline"></div>
+
+
+              <!-- Step 3 -->
+              <div class="flex items-center gap-3">
+
+                <div class="shrink-0">
+                  <div id="bubble2" class="omr-bubble"></div>
+                </div>
+
+                <div class="flex-1">
+                  <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">
+                    Step 03
+                  </p>
+
+                  <p class="font-display text-sm font-semibold text-ink">
+                    Configure &amp; Generate
+                  </p>
+                </div>
+
+              </div>
+
+            </div>
+
+
+            <!-- Bottom Note -->
+            <div class="mt-5 pt-4 border-t border-gridline">
+
+              <p class="font-mono text-[10px] text-pencil leading-relaxed">
+                Your NEET paper will be generated from the selections below.
+              </p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- Bottom Metadata Strip -->
+    <div class="border-t border-gridline bg-white px-6 sm:px-10 py-3">
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] text-pencil uppercase tracking-wide">
+
+        <span>
+          <strong class="text-ink">PHYSICS</strong>
+        </span>
+
+        <span>
+          <strong class="text-ink">CHEMISTRY</strong>
+        </span>
+
+        <span>
+          <strong class="text-ink">BOTANY</strong>
+        </span>
+
+        <span>
+          <strong class="text-ink">ZOOLOGY</strong>
+        </span>
+
+        <span class="hidden sm:inline text-gridline">|</span>
+
+        <span>Class 11 & 12</span>
+
+        <span>+4 / âˆ’1 Marking</span>
+
+        <span>Timed Practice</span>
+
+        <span>Instant Scorecard</span>
+
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+  <!-- ============ FORM ============ -->
+  <section id="formSection" class="no-print space-y-6">
+    <div id="nonGoalNotice" class="hidden border-2 border-examred bg-white p-4 paper-card-shadow flex flex-wrap items-center justify-between gap-3">
+      <p class="font-body text-sm text-ink">This exam is not in your goals. <button type="button" id="addExamGoalBtn" class="font-display font-bold text-examred underline uppercase cursor-pointer">Add it?</button></p>
+      <a href="profile.html#study-goals" class="font-mono text-xs text-pencil hover:text-ink underline uppercase">Edit Study Goals &rarr;</a>
+    </div>
+
+    <!-- Step 01: Class Selection -->
+    <div class="step-card p-5 sm:p-6">
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 01 â€” CLASS SELECTION</p>
+      <div class="flex flex-wrap gap-3" id="classButtons">
+        <button type="button" data-value="Class 11th" class="class-btn px-5 py-2.5 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Class 11th NCERT</button>
+        <button type="button" data-value="Class 12th" class="class-btn px-5 py-2.5 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Class 12th NCERT</button>
+        <button type="button" data-value="Both (11th & 12th)" class="class-btn px-5 py-2.5 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Both Class 11th & 12th</button>
+      </div>
+    </div>
+
+    <!-- Step 02: Topics -->
+    <div class="step-card p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p class="font-mono text-xs text-jeeblue tracking-widest">STEP 02 â€” SYLLABUS CHAPTERS</p>
+        <div class="flex items-center gap-3">
+          <button type="button" id="adaptiveModeBtn" class="font-mono text-[11px] border border-examred bg-examred/5 text-examred hover:bg-examred hover:text-paper px-2.5 py-1 uppercase transition-colors cursor-pointer">Auto-Pick Weak Topics</button>
+          <p class="font-mono text-[11px] text-pencil"><span id="topicCount">0</span> chapters selected</p>
+        </div>
+      </div>
+      <div id="adaptiveBannerBox" class="hidden mb-3"></div>
+      <div id="topicsContainer" class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <p class="md:col-span-2 lg:col-span-4 text-sm text-pencil font-mono">Select Class above to load PCB chapters.</p>
+      </div>
+    </div>
+
+    <!-- Step 03: Test Configuration -->
+    <div class="step-card p-5 sm:p-6">
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 03 â€” TEST CONFIGURATION</p>
+      <div class="grid sm:grid-cols-2 gap-5">
+        <label class="block">
+          <span class="font-mono text-xs text-pencil">TOTAL QUESTIONS & DURATION</span>
+          <select id="numQuestions" class="mt-1 w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-sm">
+            <option value="20" selected>20 Questions (25 Mins)</option>
+            <option value="40">40 Questions (45 Mins â€” Balanced PCB Test)</option>
+            <option value="90">90 Questions (100 Mins â€” Half Major)</option>
+            <option value="180">180 Questions (180 Mins â€” Full NEET Mock)</option>
+          </select>
+        </label>
+        <label class="block">
+          <span class="font-mono text-xs text-pencil">DIFFICULTY LEVEL</span>
+          <select id="difficulty" class="mt-1 w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-sm">
+            <option value="Standard NTA NEET Level (NCERT Based)" selected>Standard NTA NEET Level (NCERT Based)</option>
+            <option value="Conceptual & Direct NCERT Line-by-Line">Direct NCERT Lines (Slightly Easier)</option>
+            <option value="Assertion-Reason & Statement Heavy (Challenging)">Statement & Assertion-Reason Heavy (Harder)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Anti-cheat Warning Notice -->
+    <div class="p-4 bg-examred/10 border-2 border-examred text-xs font-mono text-examred">
+      <strong>âš ï¸ STRICT EXAM SYSTEM ACTIVE:</strong> Launching this NEET test enters Fullscreen Mode. Your server-synced timer keeps running, and 3 focus/fullscreen violations auto-submit the test.
+    </div>
+
+    <!-- Generate + Stitch Progress Stepper -->
+    <div class="pt-2 space-y-4">
+      <div id="formError" class="hidden mb-3 text-sm text-examred font-mono border-l-2 border-examred bg-white px-4 py-2" role="alert"></div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="generateBtn" type="button" class="paper-btn-primary w-full sm:w-auto px-8 py-4 text-sm">
+          <span id="generateBtnText">GENERATE NEET TEST</span>
+          <span id="generateSpinner" class="spinner hidden"></span>
+        </button>
+        <a href="practice.html" class="paper-btn-secondary w-full sm:w-auto px-5 py-4 text-xs">All Exams</a>
+      </div>
+      <div id="generationStepperWrap" class="hidden bg-white border-2 border-ink p-5 paper-card-shadow space-y-4">
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div id="generationMascotBox" class="shrink-0"></div>
+          <div id="generationStepperBox" class="flex-1 w-full"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ OUTPUT: GENERATED PAPER ============ -->
+  <section id="outputSection" class="mt-14 hidden">
+    <!-- TIMER BAR (Sticky Control Box) -->
+    <div class="no-print sticky top-[57px] z-20 bg-white border-2 border-ink p-3 mb-5 flex flex-wrap items-center justify-between gap-3 shadow-md">
+      <div class="flex items-center gap-3">
+        <span class="font-mono text-xs text-pencil uppercase font-bold">TIME REMAINING:</span>
+        <span id="timerDisplay" class="font-mono text-xl font-bold text-ink tracking-widest">00:00:00</span>
+        <span class="text-[11px] font-mono border border-examred text-examred px-2 py-0.5 font-bold">FULLSCREEN ACTIVE</span>
+        <div id="reviewSummaryBadge" class="hidden font-mono text-xs border border-amber-500 text-amber-600 px-2 py-0.5 font-bold">
+          FLAGGED: <span id="reviewCountDisplay">0</span> Qs
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="submitTestBtn" class="px-4 py-2 border-2 border-examred bg-examred text-white font-display font-semibold text-xs tracking-wide hover:bg-white hover:text-examred transition-colors">SUBMIT TEST</button>
+        <button id="retryBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">â†º RESET</button>
+        <button id="printBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">PRINT / PDF</button>
+        <button id="newTestBtn" class="px-3 py-2 border border-pencil font-mono text-xs text-pencil hover:border-ink hover:text-ink transition-colors">+ NEW TEST</button>
+      </div>
+    </div>
+
+    <!-- UPGRADED NEET SCORECARD & ANALYTICS DASHBOARD CONTAINER -->
+    <div id="scoreBox" class="hidden mb-8"></div>
+
+    <div class="border-2 border-ink p-6 sm:p-10 bg-paper">
+      <div id="paperMeta" class="mb-6 pb-4 border-b-2 border-ink"></div>
+      <div id="paperBody" class="space-y-8"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="no-print border-t border-ink/10 mt-10">
+  <div class="max-w-6xl mx-auto px-5 py-6 text-xs font-mono text-pencil">
+    AI-generated questions adhering to NTA NEET (UG) pattern and NCERT curriculum guidelines.
+  </div>
+</footer>
+
+<script type="module">
+  import {
+    auth,
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc
+  } from "./js/firebase-init.js";
+  import { generateAndVerifySession } from "./js/api.js";
+  import { renderGenerationError } from "./js/byok.js";
+  import { saveStudentPreferences } from "./js/onboarding.js";
+  import { detectBrowserTimeZone } from "./js/gamification-config.js";
+  import { resolvePersonalisedExams } from "./js/preferences.js";
+  import {
+    EXAM_CONFIG,
+    SYLLABUS as ALL_SYLLABUS,
+    ESTIMATE_DISCLAIMER,
+    computePaperAIPercentile,
+    getExamBenchmarkSecPerQ
+  } from "./js/exam-config.js";
+  import {
+    scoreTest,
+    getCorrectLetters
+  } from "./js/scoring.js";
+  import {
+    setupAvatar,
+    initTheme,
+    startClock,
+    escapeHtml,
+    formatMathText,
+    renderScienceContentInContainer as renderMathInContainer,
+    renderStepper,
+    renderVerifiedBadge,
+    renderTimeAnalysisSection,
+    renderRewardsPanel,
+    createExamRuntimeUI,
+    createWallClockTimer
+  } from "./js/ui.js";
+  import { confirmDangerDialog, showAccessibleActionModal } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
+  import { renderMascot } from "./js/mascot.js";
+  import {
+    createQuestionTimeTracker,
+    analyzeAttemptTiming
+  } from "./js/timetrack.js";
+  import {
+    EXAM_MODES,
+  } from "./js/config.js";
+  import {
+    createGeneratorStrictBridge,
+    applyServerSolutionsToCards,
+    renderVerificationPendingBanner
+  } from "./js/strict-exam.js";
+  import {
+    loadAdaptivePlan,
+    renderAdaptiveBanner,
+    applyAdaptiveCheckboxes
+  } from "./js/adaptive.js";
+
+  let currentUser = null;
+  let adaptivePlan = null;
+  let isApplyingAdaptive = false;
+  const urlParams = new URLSearchParams(window.location.search);
+  const isDailyChallenge = urlParams.get("daily") === "1" || urlParams.get("mode") === "daily";
+  let wantsWeakPreset = isDailyChallenge || urlParams.get("weak") === "1" || urlParams.get("mode") === "weak";
+  const preferredTopicParam = (urlParams.get("topic") || "").trim();
+  const activeExamMode =
+    String(urlParams.get("examMode") || "").toLowerCase() === EXAM_MODES.SIMULATOR
+      ? EXAM_MODES.SIMULATOR
+      : EXAM_MODES.STRICT;
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", () => signInWithGoogle());
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+  onAuth((user) => {
+    currentUser = user;
+    if (user) {
+      const displayName = user.displayName || user.email.split('@')[0];
+
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) userProfileNav.classList.remove("hidden");
+      setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+      applyUserGoalsToGenerator(user.uid);
+      if (wantsWeakPreset) {
+        wantsWeakPreset = false;
+        activateAdaptiveMode();
+      }
+      strictBridge.tryResumeOnLoad();
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) userProfileNav.classList.add("hidden");
+      document.getElementById("nonGoalNotice")?.classList.add("hidden");
+    }
+  });
+
+  async function applyUserGoalsToGenerator(uid) {
+    try {
+      const pSnap = await getDoc(doc(db, "users", uid, "profile", "preferences"));
+      if (!pSnap.exists()) return;
+      const prefs = pSnap.data() || {};
+      const resolved = resolvePersonalisedExams(prefs, null);
+      const hasSelectedTopics = Object.values(state.selectedTopics).some((s) => s && s.size > 0);
+      if (!urlParams.get("class") && !wantsWeakPreset && !adaptivePlan && !isApplyingAdaptive && !isDailyChallenge && !hasSelectedTopics) {
+        const clsMap = { "11": "Class 11th", "12": "Class 12th", both: "Both (11th & 12th)" };
+        const targetVal = clsMap[resolved.primaryClassForGenerator];
+        const clsBtn = [...classButtons].find((b) => b.dataset.value === targetVal);
+        if (clsBtn && state.classStd !== targetVal) clsBtn.click();
+      }
+      const noticeEl = document.getElementById("nonGoalNotice");
+      const hasExplicitGoals = prefs.onboardingCompleted && Array.isArray(prefs.goals) && prefs.goals.length > 0;
+      const inGoals = resolved.primaryExamKeys.includes("neet");
+      if (noticeEl) noticeEl.classList.toggle("hidden", !(hasExplicitGoals && !inGoals));
+
+      const addBtn = document.getElementById("addExamGoalBtn");
+      if (addBtn && !addBtn.dataset.bound) {
+        addBtn.dataset.bound = "1";
+        addBtn.addEventListener("click", async () => {
+          const nextGoals = [...new Set([...(prefs.goals || []), "neet"])].slice(0, 4);
+          await saveStudentPreferences({
+            class: prefs.class || "12",
+            goals: nextGoals,
+            leagueGroup: prefs.leagueGroup || "neet",
+            targetYear: prefs.targetYear || new Date().getFullYear() + 1,
+            tz: detectBrowserTimeZone(),
+          });
+          noticeEl?.classList.add("hidden");
+        });
+      }
+    } catch {
+      // Non-fatal preferences check
+    }
+  }
+
+  let timeTracker = null;
+
+  // Shared config & UI helpers imported from ./js/exam-config.js and ./js/ui.js
+  const NEET_SYLLABUS = ALL_SYLLABUS.neet;
+  const TIME_MAP = EXAM_CONFIG.neet.timeMapSec;
+  const ALL_SUBJECTS = EXAM_CONFIG.neet.subjects;
+
+  const state = {
+    classStd: "Class 12th",
+    selectedTopics: { Physics: new Set(), Chemistry: new Set(), Botany: new Set(), Zoology: new Set() },
+    numQuestions: 20,
+    difficulty: "Standard NEET Level"
+  };
+
+  let currentPaper = null;
+  let studentAnswers = {};
+  let reviewList = new Set();
+  let isTestSubmitted = false;
+  let isTestActive = false;
+  let questionMeta = {};
+
+  let timerInterval = null;
+  let timeRemaining = 0;
+
+  const $ = (id) => document.getElementById(id);
+  const classButtons = document.querySelectorAll(".class-btn");
+  const topicsContainer = $("topicsContainer");
+  const topicCountEl = $("topicCount");
+  const generateBtn = $("generateBtn");
+  const generateBtnText = $("generateBtnText");
+  const generateSpinner = $("generateSpinner");
+  const formError = $("formError");
+  const outputSection = $("outputSection");
+  const paperMeta = $("paperMeta");
+  const paperBody = $("paperBody");
+  const scoreBox = $("scoreBox");
+  const timerDisplay = $("timerDisplay");
+  const startModal = $("startModal");
+  const startTestBtn = $("startTestBtn");
+  const cautionModal = $("cautionModal");
+  const resumeFullscreenBtn = $("resumeFullscreenBtn");
+  const exitSubmitBtn = $("exitSubmitBtn");
+
+  startClock("clock");
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  const examRuntimeUI = createExamRuntimeUI({
+    timerDisplayEl: timerDisplay,
+    submitBtnEl: $("submitTestBtn"),
+    getTotal: () => currentPaper?.questions?.length || 0,
+    isAnswered: (i) => Boolean(studentAnswers[i] && String(studentAnswers[i]).trim() !== ""),
+    isFlagged: (i) => reviewList.has(i),
+    onSubmit: () => $("submitTestBtn")?.click(),
+  });
+
+  const strictBridge = createGeneratorStrictBridge({
+    examKey: "neet",
+    examMode: activeExamMode,
+    paperSurfaceEl: paperBody.parentElement,
+    paperBodyEl: paperBody,
+    outputSectionEl: outputSection,
+    scoreBoxEl: scoreBox,
+    startModalEl: startModal,
+    cautionModalEl: cautionModal,
+    timerDisplayEl: timerDisplay,
+    submitBtnEl: $("submitTestBtn"),
+    retryBtnEl: $("retryBtn"),
+    printBtnEl: $("printBtn"),
+    formErrorEl: formError,
+    examRuntimeUI,
+    getTimeTracker: () => timeTracker,
+    setTimeTracker: (t) => { timeTracker = t; },
+    getAnswers: () => studentAnswers,
+    setAnswers: (a) => { studentAnswers = a || {}; },
+    getReviewSet: () => reviewList,
+    onSetTestFlags: ({ active, submitted, paperData }) => {
+      isTestActive = Boolean(active);
+      isTestSubmitted = Boolean(submitted);
+      if (paperData) currentPaper = paperData;
+    },
+    onRenderPaper: async (paperData) => renderPaper(paperData),
+    onRenderSubmittedResult: async (serverRes) => renderStrictScorecard(serverRes),
+  });
+
+  (function setCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    $("setCode").textContent = code;
+  })();
+
+  classButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.classStd = btn.dataset.value;
+      classButtons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("bg-ink", active);
+        b.classList.toggle("text-paper", active);
+      });
+      state.selectedTopics = { Physics: new Set(), Chemistry: new Set(), Botany: new Set(), Zoology: new Set() };
+      if (!isApplyingAdaptive) {
+        adaptivePlan = null;
+        renderAdaptiveBanner(document.getElementById("adaptiveBannerBox"), null);
+      }
+      renderTopics();
+      updateProgress();
+    });
+  });
+
+  classButtons.forEach((b) => {
+    if (b.dataset.value === state.classStd) {
+      b.classList.add("bg-ink", "text-paper");
+    }
+  });
+
+  function renderTopics() {
+    if (!state.classStd) {
+      topicsContainer.innerHTML = `<p class="md:col-span-2 lg:col-span-4 text-sm text-pencil font-mono">Select Class above to load PCB chapters.</p>`;
+      updateTopicCount();
+      return;
+    }
+
+    topicsContainer.innerHTML = "";
+
+    ALL_SUBJECTS.forEach((subject) => {
+      let topics = [];
+      if (state.classStd === "Both (11th & 12th)") {
+        topics = [
+          ...(NEET_SYLLABUS["Class 11th"][subject] || []),
+          ...(NEET_SYLLABUS["Class 12th"][subject] || [])
+        ];
+      } else {
+        topics = NEET_SYLLABUS[state.classStd][subject] || [];
+      }
+
+      const col = document.createElement("div");
+      col.className = "border border-gridline p-4 bg-white";
+      col.innerHTML = `
+        <div class="flex items-center justify-between mb-2 pb-1 border-b border-gridline">
+          <span class="font-display font-medium text-ink text-sm">${subject}</span>
+          <button type="button" data-subject="${subject}" class="select-all-btn text-[11px] font-mono text-jeeblue underline">select all</button>
+        </div>
+        <div class="topic-scroll max-h-48 overflow-y-auto space-y-1.5 pr-1">
+          ${topics.map((t) => `
+            <label class="flex items-start gap-2 text-xs cursor-pointer hover:text-ink">
+              <input type="checkbox" class="topic-check mt-0.5 accent-jeeblue" data-subject="${subject}" data-topic="${t.replace(/"/g, "&quot;")}" />
+              <span>${t}</span>
+            </label>
+          `).join("")}
+        </div>`;
+      topicsContainer.appendChild(col);
+    });
+
+    topicsContainer.querySelectorAll(".topic-check").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const subj = cb.dataset.subject;
+        const topic = cb.dataset.topic;
+        if (cb.checked) state.selectedTopics[subj].add(topic);
+        else state.selectedTopics[subj].delete(topic);
+        updateTopicCount();
+        updateProgress();
+      });
+    });
+
+    topicsContainer.querySelectorAll(".select-all-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const subj = btn.dataset.subject;
+        const boxes = topicsContainer.querySelectorAll(`.topic-check[data-subject="${subj}"]`);
+        const allChecked = [...boxes].every((b) => b.checked);
+        boxes.forEach((b) => {
+          b.checked = !allChecked;
+          b.dispatchEvent(new Event("change"));
+        });
+        btn.textContent = allChecked ? "select all" : "clear";
+      });
+    });
+
+    updateTopicCount();
+  }
+
+  function updateTopicCount() {
+    const total = Object.keys(state.selectedTopics).reduce((sum, s) => sum + state.selectedTopics[s].size, 0);
+    topicCountEl.textContent = total;
+  }
+
+  $("numQuestions").addEventListener("change", (e) => (state.numQuestions = Number(e.target.value)));
+  $("difficulty").addEventListener("change", (e) => (state.difficulty = e.target.value));
+
+  function updateProgress() {
+    const totalSelected = Object.keys(state.selectedTopics).reduce((sum, s) => sum + state.selectedTopics[s].size, 0);
+    $("bubble0").classList.toggle("filled", !!state.classStd);
+    $("bubble1").classList.add("filled");
+    $("bubble2").classList.toggle("filled", totalSelected > 0);
+  }
+  setInterval(updateProgress, 800);
+
+  function validate() {
+    if (!state.classStd) return "Select Class in Step 01.";
+    const totalSelected = Object.keys(state.selectedTopics).reduce((sum, s) => sum + state.selectedTopics[s].size, 0);
+    if (totalSelected === 0) return "Select at least one chapter in Step 02.";
+    return null;
+  }
+
+  function updateReviewBadgeSummary() {
+    const badge = $("reviewSummaryBadge");
+    const countDisplay = $("reviewCountDisplay");
+    if (badge && countDisplay) {
+      if (reviewList.size > 0) {
+        badge.classList.remove("hidden");
+        countDisplay.textContent = reviewList.size;
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+    examRuntimeUI.refreshPalette();
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (isTestActive && !isTestSubmitted) {
+      e.preventDefault();
+      e.returnValue = "Your test session is active. Leaving this page will trigger an interruption.";
+      return e.returnValue;
+    }
+  });
+
+  const generationStepperWrap = document.getElementById("generationStepperWrap");
+  const generationStepperBox = document.getElementById("generationStepperBox");
+  const generationMascotBox = document.getElementById("generationMascotBox");
+  if (generationMascotBox) renderMascot(generationMascotBox, "writing", { width: 120, height: 88 });
+  let activeGenAbort = null;
+
+  function updateGenStep(stepIdx, statusText, errorText = "", extra = {}) {
+    if (!generationStepperWrap || !generationStepperBox) return;
+    generationStepperWrap.classList.remove("hidden");
+    renderStepper(generationStepperBox, stepIdx, {
+      statusText,
+      errorText,
+      noteText: errorText ? "" : UX_STRINGS.p1.background.keepOpen,
+      progressPct: extra.progressPct ?? null,
+      progressText: extra.progressText || "",
+      onCancel: extra.onCancel || null,
+      cancelLabel: "Stop generation",
+      onRetry: errorText ? () => generateBtn.click() : null,
+    });
+  }
+
+  function renderCancelledOrPartialOutcome(e) {
+    if (!generationStepperWrap || !generationStepperBox) return;
+    generationStepperWrap.classList.remove("hidden");
+    const partial = Array.isArray(e?.partialQuestions) ? e.partialQuestions : [];
+    const target = Number(e?.targetCount) || state.numQuestions;
+    const canStartPartial = Boolean(partial.length > 0 && e?.session?.sessionId);
+
+    if (e?.isCancelled || e?.name === "AbortError") {
+      const bodyMsg = e?.sessionStarted
+        ? UX_STRINGS.p1.cancelled.bodyQuotaUsed
+        : UX_STRINGS.p1.cancelled.bodyNoQuota;
+      generationStepperBox.innerHTML = `
+        <div role="status" class="bg-white border-2 border-ink p-md paper-card-shadow space-y-sm">
+          <div class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-xl text-ink shrink-0" aria-hidden="true">cancel</span>
+            <div class="space-y-1 min-w-0">
+              <p class="font-display text-sm font-bold text-ink">${escapeHtml(UX_STRINGS.p1.cancelled.title)}</p>
+              <p class="font-body text-xs text-graphite">${escapeHtml(bodyMsg)}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-sm">
+            ${canStartPartial ? `<button type="button" id="usePartialReadyBtn" class="paper-btn-primary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.partialSuccess.useReadyLabel(partial.length))}</button>` : ""}
+            <button type="button" id="resetCancelledGenBtn" class="paper-btn-secondary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.cancelled.restartLabel)}</button>
+          </div>
+        </div>`;
+    } else if (canStartPartial) {
+      const failedCount = Math.max(1, target - partial.length);
+      generationStepperBox.innerHTML = `
+        <div role="alert" class="bg-white border-2 border-examred p-md paper-card-shadow space-y-sm">
+          <p class="font-display text-sm font-bold text-ink">${escapeHtml(UX_STRINGS.p1.partialSuccess.genTitle(partial.length, target))}</p>
+          <p class="font-body text-xs text-graphite">${escapeHtml(UX_STRINGS.p1.partialSuccess.genBody(failedCount))}</p>
+          <div class="flex flex-wrap gap-sm">
+            <button type="button" id="usePartialReadyBtn" class="paper-btn-primary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.partialSuccess.useReadyLabel(partial.length))}</button>
+            <button type="button" id="retryGenAfterPartialBtn" class="paper-btn-secondary py-1.5 px-3 text-xs">${escapeHtml(UX_STRINGS.p1.partialSuccess.retryRemainingLabel)}</button>
+          </div>
+        </div>`;
+    } else {
+      updateGenStep(1, "", e.message || "Generation paused. Please try again.");
+      return;
+    }
+
+    generationStepperBox.querySelector("#resetCancelledGenBtn")?.addEventListener("click", () => {
+      generationStepperWrap.classList.add("hidden");
+      formError.classList.add("hidden");
+    });
+    generationStepperBox.querySelector("#retryGenAfterPartialBtn")?.addEventListener("click", () => generateBtn.click());
+    generationStepperBox.querySelector("#usePartialReadyBtn")?.addEventListener("click", () => {
+      generationStepperWrap.classList.add("hidden");
+      const allocatedTime = TIME_MAP[state.numQuestions] || 1500;
+      strictBridge.openConsentModal({
+        sessionId: e.session.sessionId,
+        questionCount: partial.length,
+        durationSec: allocatedTime,
+        meta: { classStd: state.classStd, difficulty: state.difficulty },
+      });
+    });
+  }
+
+  async function generatePaperViaApi(signal) {
+    const subjectsPayload = {};
+    ALL_SUBJECTS.forEach((s) => {
+      if (state.selectedTopics[s].size > 0) {
+        subjectsPayload[s] = [...state.selectedTopics[s]];
+      }
+    });
+
+    const { session, questions } = await generateAndVerifySession(
+      {
+        exam: "neet",
+        classStd: state.classStd,
+        subjects: subjectsPayload,
+        numQuestions: state.numQuestions,
+        difficulty: state.difficulty,
+        mode: isDailyChallenge ? "daily" : adaptivePlan ? "weak" : "normal",
+        examMode: activeExamMode,
+        blindMode: true,
+        ...(adaptivePlan ? { adaptiveTargets: adaptivePlan.targets } : {}),
+      },
+      {
+        signal,
+        onProgress: ({ stepIndex, btnLabel, statusText, readyCount, targetCount, progressPct }) => {
+          generateBtnText.textContent = btnLabel;
+          updateGenStep(stepIndex, statusText, "", {
+            progressPct,
+            progressText: `${readyCount} of ${targetCount} ready`,
+            onCancel: () => activeGenAbort?.abort(),
+          });
+        },
+      }
+    );
+    return { session, questions };
+  }
+
+  generateBtn.addEventListener("click", async () => {
+    const err = validate();
+    if (err) {
+      formError.textContent = err;
+      formError.classList.remove("hidden");
+      return;
+    }
+
+    if (!currentUser) {
+      formError.textContent = "Please sign in with Google to generate strict tests.";
+      formError.classList.remove("hidden");
+      try { await signInWithGoogle(); } catch(e){}
+      return;
+    }
+
+    formError.classList.add("hidden");
+    activeGenAbort?.abort();
+    activeGenAbort = new AbortController();
+
+    setLoading(true);
+    try {
+      const { session, questions } = await generatePaperViaApi(activeGenAbort.signal);
+      if (generationStepperWrap) generationStepperWrap.classList.add("hidden");
+
+      const allocatedTime = TIME_MAP[state.numQuestions] || 1500;
+      strictBridge.openConsentModal({
+        sessionId: session.sessionId,
+        questionCount: questions.length,
+        durationSec: allocatedTime,
+        meta: { classStd: state.classStd, difficulty: state.difficulty },
+      });
+    } catch (e) {
+      if (!e?.isCancelled && e?.name !== "AbortError") {
+        renderGenerationError(formError, e);
+      } else {
+        formError.classList.add("hidden");
+      }
+      renderCancelledOrPartialOutcome(e);
+    } finally {
+      activeGenAbort = null;
+      setLoading(false);
+    }
+  });
+
+  function setLoading(isLoading) {
+    generateBtn.disabled = isLoading;
+    generateBtnText.textContent = isLoading ? "GENERATE NEET PAPERâ€¦" : "GENERATE NEET TEST";
+    generateSpinner.classList.toggle("hidden", !isLoading);
+  }
+
+  const OPTION_LETTERS = ["A", "B", "C", "D"];
+
+  async function renderPaper(data) {
+    questionMeta = {};
+    const { questions } = data;
+    const totalMaxScore = questions.length * 4;
+
+    paperMeta.innerHTML = `
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="font-display text-2xl font-bold text-ink">NEET (UG) Practice Test â€” PCB Compulsory (${escapeHtml(data.classStd)})</h2>
+        <span class="font-mono text-xs text-pencil">${new Date().toLocaleDateString()}</span>
+      </div>
+      <p class="font-mono text-xs text-pencil mt-1">${questions.length} Questions &middot; Total Marks: ${totalMaxScore} &middot; ${escapeHtml(data.difficulty)}</p>
+      <p class="font-mono text-[11px] text-pencil mt-3 border border-gridline inline-block px-3 py-1.5 bg-white">
+        OFFICIAL NEET MARKING SCHEME &mdash; Correct: +4 Marks | Incorrect: -1 Mark | Unattempted: 0 Marks
+      </p>`;
+
+    paperBody.innerHTML = "";
+    let qNum = 0;
+    let globalIndex = 0;
+
+    ALL_SUBJECTS.forEach((subject) => {
+      const subjQuestions = questions.filter((q) => q.subject.toLowerCase() === subject.toLowerCase());
+      if (subjQuestions.length === 0) return;
+
+      const sectionHeader = document.createElement("h3");
+      sectionHeader.className = "font-display font-semibold text-ink text-sm tracking-widest border-b border-ink pb-1.5 mt-6";
+      sectionHeader.textContent = `SECTION â€” ${subject.toUpperCase()} (+4 / -1 Marks)`;
+      paperBody.appendChild(sectionHeader);
+
+      const wrap = document.createElement("div");
+      wrap.className = "space-y-6 mt-4 mb-8";
+      subjQuestions.forEach((q) => {
+        qNum += 1;
+        wrap.appendChild(renderQuestion(q, qNum, globalIndex));
+        globalIndex++;
+      });
+      paperBody.appendChild(wrap);
+    });
+
+    await renderMathInContainer(paperBody);
+
+    scoreBox.classList.add("hidden");
+    scoreBox.innerHTML = "";
+    $("submitTestBtn").classList.remove("hidden");
+    examRuntimeUI.refreshPalette();
+  }
+
+  function renderQuestion(q, displayNum, globalIndex) {
+    const card = document.createElement("div");
+    card.id = `qCard_${globalIndex}`;
+    card.className = "print-break bg-white p-4 border border-gridline transition-colors duration-200";
+    card.dataset.index = globalIndex;
+
+    const isReviewed = reviewList.has(globalIndex);
+    if (isReviewed) {
+      card.classList.add("border-amber-500", "bg-amber-500/5");
+    }
+
+    const diffColor = q.difficulty?.includes("Hard") || q.difficulty?.includes("Challenging") ? "text-examred" : "text-pencil";
+
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-3 flex-wrap">
+        <div class="font-serif text-[15px] leading-relaxed flex-1 min-w-[200px]"><span class="font-mono font-semibold text-ink mr-2">Q${String(displayNum).padStart(2, "0")}</span>${formatMathText(q.question)}</div>
+        
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          ${renderVerifiedBadge(q)}
+          <span class="font-mono text-xs font-bold border border-ink px-2 py-0.5 text-ink">[+4, -1]</span>
+          <label class="inline-flex items-center gap-1.5 font-mono text-xs cursor-pointer select-none border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 rounded">
+            <input type="checkbox" class="review-toggle accent-amber-500" data-index="${globalIndex}" ${isReviewed ? 'checked' : ''} />
+            <span class="text-amber-600 dark:text-amber-400 font-semibold">Mark for Review</span>
+          </label>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-2">
+        <span class="text-[10px] font-mono border border-gridline px-1.5 py-0.5 text-pencil">${q.topic}</span>
+        <span class="text-[10px] font-mono border border-gridline px-1.5 py-0.5 ${diffColor}">${q.difficulty || 'NEET Standard'}</span>
+      </div>
+      <div class="mt-3 grid sm:grid-cols-2 gap-2">
+        ${(q.options || [])
+          .map((opt, i) => {
+            const letter = OPTION_LETTERS[i];
+            return `
+            <button type="button" class="opt-row flex items-start gap-2.5 text-left text-sm border border-gridline px-3 py-2 hover:border-ink transition-colors"
+              data-index="${globalIndex}" data-letter="${letter}">
+              <span class="opt-mark">${letter}</span>
+              <span class="opt-text">${formatMathText(opt)}</span>
+            </button>`;
+          })
+          .join("")}
+      </div>
+      <div class="explanation hidden mt-3 text-sm bg-jeeblue/5 border-l-2 border-jeeblue px-3 py-2 text-pencil"></div>
+    `;
+
+    questionMeta[globalIndex] = q;
+
+    const reviewToggle = card.querySelector(".review-toggle");
+    if (reviewToggle) {
+      reviewToggle.addEventListener("change", (e) => {
+        const idx = Number(e.target.dataset.index);
+        if (e.target.checked) {
+          reviewList.add(idx);
+          card.classList.add("border-amber-500", "bg-amber-500/5");
+        } else {
+          reviewList.delete(idx);
+          card.classList.remove("border-amber-500", "bg-amber-500/5");
+        }
+        if (timeTracker) timeTracker.recordVisit(idx);
+        updateReviewBadgeSummary();
+        strictBridge.notifyChange();
+      });
+    }
+
+    card.querySelectorAll(".opt-row").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (isTestSubmitted) return;
+        const idx = btn.dataset.index;
+        const letter = btn.dataset.letter;
+        studentAnswers[idx] = letter;
+        if (timeTracker) timeTracker.recordAnswerChange(Number(idx), letter);
+        card.querySelectorAll(".opt-row").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        examRuntimeUI.refreshPalette();
+        strictBridge.notifyChange();
+      });
+    });
+
+    return card;
+  }
+
+  // ============ SERVER-GRADED NEET SCORECARD & ANALYTICS ============
+  async function evaluateTest(submissionNote = "") {
+    if (isTestSubmitted) return;
+    try {
+      await strictBridge.submitNow({
+        autoSubmitted: submissionNote !== "Manual Submission",
+        autoReason: submissionNote,
+      });
+    } catch (err) {
+      const isTimeout = Boolean(err?.data?.isTimeout || err?.status === 408 || err?.status === 504);
+      const choice = await showAccessibleActionModal({
+        id: "neetSubmitErrorModal",
+        role: "alertdialog",
+        icon: isTimeout ? "schedule" : "error",
+        tone: "examred",
+        title: isTimeout ? UX_STRINGS.timeout.title : "Could not submit your NEET exam",
+        body: isTimeout ? UX_STRINGS.timeout.examBody : (err?.message || "Check your connection and try again."),
+        actions: [
+          { id: "retry", label: isTimeout ? UX_STRINGS.timeout.actionCheck : UX_STRINGS.common.retry, variant: "primary" },
+          { id: "cancel", label: UX_STRINGS.common.close, variant: "secondary" },
+        ],
+        closeOnEscape: false,
+      });
+      if (choice === "retry") {
+        await evaluateTest(submissionNote);
+      }
+    }
+  }
+
+  async function renderStrictScorecard(serverRes) {
+    if (!currentPaper) return;
+    const result = serverRes?.scoreResult || {};
+    const solutions = Array.isArray(serverRes?.solutions) ? serverRes.solutions : [];
+    const timeRecords = serverRes?.clientTimeRecords || [];
+    const submissionNote = serverRes?.autoSubmitted
+      ? `Auto-submitted (${serverRes.autoReason || "policy"})`
+      : "";
+
+    applyServerSolutionsToCards(paperBody, currentPaper.questions, solutions, {
+      explanationLabel: "EXPLANATION / NCERT REF â€”",
+      formatMath: formatMathText,
+      getCorrectLettersFn: getCorrectLetters,
+    });
+
+    await renderMathInContainer(paperBody);
+
+    const {
+      score = 0,
+      maxMarks: maxScore = 0,
+      negativeMarksLost = 0,
+      correct: correctCt = 0,
+      wrong: incorrectCt = 0,
+      skipped: skippedCt = 0,
+      attempted: attemptedCount = 0,
+      totalQuestions: totalQs = currentPaper.questions.length,
+      accuracy = 0,
+      scorePct = 0,
+      percentileEst: estimatedPercentile = null,
+      rankEst = null,
+      subjectBreakdown: subjectStats = {},
+      topicStats = {},
+      perQuestion = [],
+      estimateDisclaimer,
+    } = result;
+
+    const allocatedTime = Number(serverRes?.allocatedSec) || TIME_MAP[state.numQuestions] || 1500;
+    const timeSpentSeconds = Math.max(1, Number(serverRes?.timeSpentSeconds) || 1);
+    const accuracyPercent = Number(accuracy || 0).toFixed(1);
+    const overallPercentage = Number(scorePct || 0).toFixed(1);
+
+    let paperAIPercentile = null;
+    if (!serverRes?.integrity?.holdLeagueXp) {
+      try {
+        const statsSnap = await getDoc(doc(db, "stats", "neet"));
+        if (statsSnap.exists()) {
+          paperAIPercentile = computePaperAIPercentile(statsSnap.data(), scorePct);
+        }
+      } catch (_) {}
+    }
+
+    const timeSpentMin = Math.floor(timeSpentSeconds / 60);
+    const timeSpentSec = timeSpentSeconds % 60;
+    const benchmarkSecPerQ = getExamBenchmarkSecPerQ("neet", totalQs, allocatedTime);
+    const timingRecords = (currentPaper.questions || []).map((q, idx) => ({
+      index: idx,
+      subject: q.subject || "Biology",
+      topic: q.topic || "General",
+      result: perQuestion[idx]?.result || "skipped",
+      timeSec: solutions[idx]?.timeSec || timeRecords[idx]?.timeSec || 0,
+      visits: timeRecords[idx]?.visits || 1,
+      answerChanges: timeRecords[idx]?.answerChanges || 0,
+    }));
+    const timeAnalysis = analyzeAttemptTiming(timingRecords, {
+      benchmarkSecPerQ,
+      totalDurationSec: timeSpentSeconds,
+    });
+
+    // Subject Breakdown Rows
+    const subjectRowsHtml = Object.keys(subjectStats).map(subj => {
+      const s = subjectStats[subj];
+      const subjAcc = s.attempted > 0 ? ((s.correct / s.attempted) * 100).toFixed(0) : "0";
+      return `
+        <tr class="border-b border-gridline hover:bg-paper/50">
+          <td class="py-2.5 px-3 font-medium text-ink">${subj}</td>
+          <td class="py-2.5 px-3 text-center">${s.total}</td>
+          <td class="py-2.5 px-3 text-center">${s.attempted}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-jeeblue">${s.correct} (+${s.correct * 4})</td>
+          <td class="py-2.5 px-3 text-center font-bold text-examred">${s.wrong} (-${s.negMarks})</td>
+          <td class="py-2.5 px-3 text-center font-mono">${subjAcc}%</td>
+          <td class="py-2.5 px-3 text-right font-bold text-ink">${s.marks} / ${s.maxMarks}</td>
+        </tr>
+      `;
+    }).join("");
+
+    // Identify Weak Topics
+    const weakTopics = Object.entries(topicStats)
+      .map(([topic, data]) => {
+        const totalAttempted = (data.correct + data.wrong) || 0;
+        const acc = totalAttempted > 0 ? (data.correct / totalAttempted) * 100 : 0;
+        return { topic, ...data, accuracy: acc };
+      })
+      .filter(t => t.wrong > 0 || (t.total > 1 && t.correct === 0))
+      .sort((a, b) => a.accuracy - b.accuracy);
+
+    const weakTopicsHtml = weakTopics.length > 0
+      ? weakTopics.slice(0, 6).map(t => `
+        <div class="p-2.5 border border-examred/30 bg-examred/5 flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-mono text-pencil uppercase">${t.subject}</span>
+            <p class="font-display font-medium text-ink text-sm leading-tight">${t.topic}</p>
+          </div>
+          <span class="text-xs font-mono font-bold text-examred px-2 py-0.5 border border-examred bg-white">
+            ${t.correct}/${t.total} Correct
+          </span>
+        </div>
+      `).join("")
+      : `<p class="text-xs font-mono text-jeeblue">Exemplary score! No critical high-error chapters found in this test session.</p>`;
+
+    // Question Palette HTML
+    const questionPaletteHtml = perQuestion.map((q, i) => {
+      let bg = "bg-gray-100 text-gray-700 border-gray-300";
+      if (q.result === 'correct') bg = "bg-emerald-600 text-white border-emerald-700";
+      else if (q.result === 'wrong') bg = "bg-examred text-white border-examred";
+      
+      const flagIndicator = reviewList.has(q.index) ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-500 rounded-full border border-white"></span>' : '';
+
+      return `
+        <a href="#qCard_${q.index}" class="relative w-8 h-8 rounded border flex items-center justify-center font-mono text-xs font-bold hover:opacity-80 transition-opacity ${bg}">
+          ${i + 1}
+          ${flagIndicator}
+        </a>
+      `;
+    }).join("");
+
+    // Render High-Impact Analytics Dashboard
+    scoreBox.classList.remove("hidden");
+    scoreBox.innerHTML = `
+      <div id="verificationPendingBox" class="hidden"></div>
+      <div class="bg-white border-2 border-ink p-6 sm:p-8 shadow-xl">
+        <!-- Header -->
+        <div class="border-b border-ink/20 pb-4 mb-3 flex justify-between items-center flex-wrap gap-3">
+          <div>
+            <span class="text-xs font-mono text-jeeblue tracking-widest uppercase font-semibold">NTA NEET DIAGNOSTIC SCORECARD (SERVER GRADED)</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-ink">NEET (UG) Test Performance & Analytics</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm bg-ink text-paper px-3 py-1.5 font-bold">SCORE: ${score} / ${maxScore}</span>
+            <span class="font-mono text-sm border border-ink text-ink px-3 py-1.5 font-bold">${overallPercentage}%</span>
+            ${estimatedPercentile != null ? `<span class="font-mono text-sm border border-jeeblue text-jeeblue px-3 py-1.5 font-bold">${estimatedPercentile}%ile${paperAIPercentile != null ? ` Â· Paper AI: ${paperAIPercentile}%ile` : ""}</span>` : ""}
+            ${rankEst ? `<span class="font-mono text-sm border border-ink text-ink px-3 py-1.5 font-bold">Est. AIR ~${rankEst.toLocaleString()}</span>` : ""}
+          </div>
+        </div>
+        <p class="font-mono text-[10px] text-pencil mb-5">${escapeHtml(estimateDisclaimer || ESTIMATE_DISCLAIMER)}</p>
+
+        ${submissionNote ? `<p class="font-mono text-xs text-examred mb-4 font-semibold">âš ï¸ Notice: ${escapeHtml(submissionNote)}</p>` : ''}
+
+        <!-- Top Metric Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
+          <div class="p-3.5 bg-paper border border-gridline text-center">
+            <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Final Score</p>
+            <p class="font-display text-2xl font-bold text-ink mt-0.5">${score} <span class="text-xs font-normal text-pencil">/ ${maxScore}</span></p>
+          </div>
+          <div class="p-3.5 bg-paper border border-gridline text-center">
+            <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Accuracy Rate</p>
+            <p class="font-display text-2xl font-bold text-jeeblue mt-0.5">${accuracyPercent}%</p>
+            <p class="font-mono text-[10px] text-pencil">${skippedCt} skipped</p>
+          </div>
+          <div class="p-3.5 bg-paper border border-gridline text-center">
+            <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Correct (+4)</p>
+            <p class="font-display text-2xl font-bold text-emerald-700 mt-0.5">${correctCt} <span class="text-xs text-pencil">/ ${totalQs}</span></p>
+          </div>
+          <div class="p-3.5 bg-paper border border-gridline text-center">
+            <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Negative Penalty (-1)</p>
+            <p class="font-display text-2xl font-bold text-examred mt-0.5">âˆ’${negativeMarksLost}</p>
+          </div>
+          <div class="p-3.5 bg-paper border border-gridline text-center col-span-2 sm:col-span-1">
+            <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Time Spent</p>
+            <p class="font-display text-2xl font-bold text-ink mt-0.5">${timeSpentMin}m ${timeSpentSec}s</p>
+          </div>
+        </div>
+
+        <!-- Sectional Subject-Wise Table -->
+        <div class="mb-8">
+          <h4 class="font-display font-semibold text-ink text-sm tracking-wide mb-3 uppercase flex items-center gap-2">
+            <span>Subject-Wise NTA NEET Breakdown</span>
+            <span class="text-[11px] font-mono font-normal text-pencil">(NCERT Curriculum)</span>
+          </h4>
+          <div class="overflow-x-auto border border-gridline">
+            <table class="w-full text-left text-xs font-serif border-collapse">
+              <thead class="bg-paper border-b border-gridline font-mono text-[11px] text-pencil">
+                <tr>
+                  <th class="py-2 px-3">SUBJECT</th>
+                  <th class="py-2 px-3 text-center">TOTAL Qs</th>
+                  <th class="py-2 px-3 text-center">ATTEMPTED</th>
+                  <th class="py-2 px-3 text-center text-jeeblue">CORRECT (+4)</th>
+                  <th class="py-2 px-3 text-center text-examred">INCORRECT (-1)</th>
+                  <th class="py-2 px-3 text-center">ACCURACY</th>
+                  <th class="py-2 px-3 text-right">NET SCORE</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gridline">
+                ${subjectRowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Diagnostic Insights & Question Navigation Grid -->
+        <div class="grid md:grid-cols-2 gap-6 pt-2">
+          <!-- Weak Topics -->
+          <div class="border border-gridline p-4 bg-paper/40">
+            <h4 class="font-display font-semibold text-ink text-sm tracking-wide mb-2 uppercase flex items-center justify-between">
+              <span>Weak Areas & Target Revision</span>
+              <span class="text-[10px] font-mono text-examred">NCERT FOCUS</span>
+            </h4>
+            <p class="text-xs text-pencil font-serif mb-3">Priority NCERT chapters to re-read line-by-line before your next attempt:</p>
+            <div class="space-y-2">
+              ${weakTopicsHtml}
+            </div>
+          </div>
+
+          <!-- Question Jump Matrix -->
+          <div class="border border-gridline p-4 bg-paper/40">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-display font-semibold text-ink text-sm tracking-wide uppercase">Question Review Matrix</h4>
+              <div class="flex items-center gap-2 text-[10px] font-mono">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-600"></span> Correct</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded bg-examred"></span> Incorrect</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded bg-gray-300"></span> Skipped</span>
+              </div>
+            </div>
+            <p class="text-xs text-pencil font-serif mb-3">Click any question number to scroll directly to the step-by-step solution:</p>
+            <div class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-1 bg-white border border-gridline">
+              ${questionPaletteHtml}
+            </div>
+          </div>
+        </div>
+        <div id="saveProgressNotice" class="mb-4 px-3 py-2 border border-emerald-600/40 bg-emerald-600/10 font-mono text-xs text-emerald-700">
+          Graded and recorded cleanly on server (Progress, Weak Topics &amp; Syllabus Coverage updated).
+        </div>
+        <div id="rewardsBox" class="hidden"></div>
+        <div id="timeAnalysisBox"></div>
+        <div class="pt-5 mt-5 border-t border-gridline flex flex-wrap items-center gap-3">
+          <a href="notebook.html" class="paper-btn-primary text-xs py-2.5 px-4">Review Mistakes &rarr;</a>
+          <a href="progress.html" class="paper-btn-secondary text-xs py-2.5 px-4">View All Progress</a>
+        </div>
+      </div>
+    `;
+
+    renderVerificationPendingBanner(document.getElementById("verificationPendingBox"), serverRes?.integrity);
+    if (serverRes?.rewards && !serverRes?.rewards?.held) {
+      renderRewardsPanel(document.getElementById("rewardsBox"), serverRes.rewards);
+    }
+    renderTimeAnalysisSection(document.getElementById("timeAnalysisBox"), timeAnalysis, { chartIdPrefix: "neetTimeChart" });
+
+    scoreBox.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("submitTestBtn").addEventListener("click", async () => {
+    const total = currentPaper?.questions?.length || 0;
+    const answered = Object.values(studentAnswers || {}).filter((v) => v !== undefined && String(v).trim() !== "").length;
+    const unanswered = Math.max(0, total - answered);
+    const marked = reviewList ? reviewList.size : 0;
+    const ok = await confirmDangerDialog({
+      title: UX_STRINGS.confirmations.examSubmitTitle,
+      body: UX_STRINGS.confirmations.examSubmitBody({ answered, unanswered, marked }),
+      confirmLabel: UX_STRINGS.confirmations.examSubmitAction,
+      cancelLabel: "Keep writing",
+      returnFocusTo: $("submitTestBtn"),
+    });
+    if (ok) evaluateTest("Manual Submission");
+  });
+
+  $("retryBtn").classList.add("hidden");
+
+  $("printBtn").addEventListener("click", () => window.print());
+
+  $("newTestBtn").addEventListener("click", async () => {
+    if (isTestActive && !isTestSubmitted) {
+      const leaveOk = await confirmDangerDialog({
+        title: UX_STRINGS.confirmations.examLeaveTitle,
+        body: UX_STRINGS.confirmations.examLeaveBody,
+        confirmLabel: UX_STRINGS.confirmations.examLeaveAction,
+        cancelLabel: "Keep writing",
+        returnFocusTo: $("newTestBtn"),
+      });
+      if (!leaveOk) return;
+    }
+    strictBridge.destroy();
+    isTestActive = false;
+    outputSection.classList.add("hidden");
+    document.getElementById("formSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  function applyQueryPreset() {
+    const params = new URLSearchParams(window.location.search);
+    const cls = params.get("class");
+    const clsMap = { "11": "Class 11th", "12": "Class 12th", both: "Both (11th & 12th)" };
+    if (cls && clsMap[cls]) {
+      const btn = [...classButtons].find((b) => b.dataset.value === clsMap[cls]);
+      if (btn) btn.click();
+    }
+    const num = Number(params.get("num"));
+    if ([20, 40, 90, 180].includes(num)) {
+      $("numQuestions").value = String(num);
+      state.numQuestions = num;
+    }
+    const diff = params.get("difficulty");
+    if (diff) {
+      const diffMap = {
+        easy: "Conceptual & Direct NCERT Line-by-Line",
+        medium: "Standard NTA NEET Level (NCERT Based)",
+        hard: "Assertion-Reason & Statement Heavy (Challenging)"
+      };
+      const mapped = diffMap[diff.toLowerCase()] || diff;
+      if ([...$("difficulty").options].some((o) => o.value === mapped)) {
+        $("difficulty").value = mapped;
+        state.difficulty = mapped;
+      }
+    }
+    if (isDailyChallenge) {
+      const nq = $("numQuestions");
+      if (nq && ![...nq.options].some((o) => Number(o.value) === 5)) {
+        const opt = document.createElement("option");
+        opt.value = "5";
+        opt.textContent = "5 Questions (Daily Challenge)";
+        nq.prepend(opt);
+      }
+      if (nq) nq.value = "5";
+      state.numQuestions = 5;
+      if (generateBtnText) generateBtnText.textContent = "Generate 5-Q Daily Challenge (+50 XP)";
+    }
+    if (params.get("mode") === "full") {
+      topicsContainer.querySelectorAll(".select-all-btn").forEach((btn) => {
+        if (btn.textContent.trim().toLowerCase() === "select all") btn.click();
+      });
+    }
+  }
+
+  async function activateAdaptiveMode() {
+    if (!currentUser) {
+      formError.textContent = "Please sign in with Google to auto-pick your weak topics.";
+      formError.classList.remove("hidden");
+      try { await signInWithGoogle(); } catch (_) {}
+      return;
+    }
+    formError.classList.add("hidden");
+    const plan = await loadAdaptivePlan({
+      uid: currentUser.uid,
+      exam: "neet",
+      syllabus: NEET_SYLLABUS,
+      numQuestions: state.numQuestions,
+      classKey: state.classStd || "both",
+      preferredTopic: preferredTopicParam,
+    });
+
+    isApplyingAdaptive = true;
+    const neededCls = plan.classesNeeded.length === 1 ? plan.classesNeeded[0] : "Both (11th & 12th)";
+    const targetBtn = [...classButtons].find((b) => b.dataset.value === neededCls) || [...classButtons].find((b) => b.dataset.value === "Both (11th & 12th)");
+    if (targetBtn && state.classStd !== targetBtn.dataset.value) {
+      targetBtn.click();
+    }
+    isApplyingAdaptive = false;
+
+    adaptivePlan = plan;
+    applyAdaptiveCheckboxes(topicsContainer, plan.targets);
+    renderAdaptiveBanner(document.getElementById("adaptiveBannerBox"), plan, {
+      onClear: () => {
+        adaptivePlan = null;
+        renderAdaptiveBanner(document.getElementById("adaptiveBannerBox"), null);
+      },
+    });
+  }
+
+  const adaptiveModeBtn = document.getElementById("adaptiveModeBtn");
+  if (adaptiveModeBtn) {
+    adaptiveModeBtn.addEventListener("click", () => activateAdaptiveMode());
+  }
+
+  renderTopics();
+  applyQueryPreset();
+  updateProgress();
+</script>
+</body>
+</html>

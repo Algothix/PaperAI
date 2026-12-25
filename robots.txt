@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /history.html
+Disallow: /notebook.html
+Disallow: /progress.html
+Disallow: /league.html
+
+Sitemap: https://paperaitestgenerator.vercel.app/sitemap.xml

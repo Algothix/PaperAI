@@ -1,0 +1,142 @@
+/* Paper AI Teacher Platform — Teacher-Only Styles (complements /css/paper.css) */
+
+.teacher-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1.5px solid var(--paper-border);
+  padding: 0.2rem 0.55rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.teacher-status-approved {
+  border-color: #059669;
+  background-color: #ECFDF5;
+  color: #0B1D33;
+}
+
+.teacher-status-pending {
+  border-color: #D97706;
+  background-color: #FFFBEB;
+  color: #0B1D33;
+}
+
+.teacher-status-rejected,
+.teacher-status-suspended {
+  border-color: #B23327;
+  background-color: #FFFFFF;
+  color: #B23327;
+}
+
+body.dark .teacher-status-approved {
+  border-color: #34D399;
+  background-color: rgba(5, 150, 105, 0.2);
+  color: #6EE7B7;
+}
+
+body.dark .teacher-status-pending {
+  border-color: #FBBF24;
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #FDE68A;
+}
+
+body.dark .teacher-status-rejected,
+body.dark .teacher-status-suspended {
+  border-color: #F87171;
+  background-color: rgba(178, 51, 39, 0.2);
+  color: #FCA5A5;
+}
+
+/* Align Teacher desktop header & sidebar cleanly (matches css/paper.css 13.5rem = 216px) */
+@media (min-width: 1024px) {
+  body.has-desktop-sidebar #teacherHeader {
+    margin-left: -13.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  #teacherDesktopSidebar {
+    width: 13.5rem;
+    padding-top: 5rem;
+  }
+}
+
+/* Prevent fixed bottom tab bar (<1024px) from overlapping footer links on teacher pages */
+@media (max-width: 1023px) {
+  body.has-desktop-sidebar {
+    padding-bottom: 5.5rem !important;
+  }
+}
+
+/* Selectable Wizard Option Cards (high-contrast Light + Dark mode) */
+.teacher-card-option {
+  border: 2px solid var(--paper-border);
+  background-color: var(--paper-surface);
+  color: var(--paper-text);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.teacher-card-option:hover:not(:disabled):not(.is-selected) {
+  background-color: var(--paper-surface-muted);
+}
+.teacher-card-option .teacher-card-desc {
+  color: var(--paper-muted);
+}
+.teacher-card-option.is-selected {
+  background-color: #0B1D33 !important;
+  color: #F7F4EC !important;
+  border-color: #0B1D33 !important;
+  box-shadow: 4px 4px 0 var(--paper-shadow);
+}
+.teacher-card-option.is-selected .teacher-card-desc,
+.teacher-card-option.is-selected .teacher-card-badge {
+  color: #E2E8F0 !important;
+  border-color: rgba(247, 244, 236, 0.45) !important;
+}
+body.dark .teacher-card-option.is-selected {
+  background-color: #E2E8F0 !important;
+  color: #0B131E !important;
+  border-color: #94A3B8 !important;
+}
+body.dark .teacher-card-option.is-selected .teacher-card-desc,
+body.dark .teacher-card-option.is-selected .teacher-card-badge {
+  color: #1E293B !important;
+  border-color: rgba(15, 23, 42, 0.35) !important;
+}
+
+/* Fix dark-mode contrast inside bg-ink selected cards (Tailwind text-paper/80 modifiers) */
+body.dark .bg-ink,
+body.dark .bg-ink p,
+body.dark .bg-ink div,
+body.dark .bg-ink span,
+body.dark .bg-ink .text-paper,
+body.dark .bg-ink .text-paper\/80,
+body.dark .bg-ink .text-paper\/85 {
+  color: #0B131E !important;
+}
+
+body.dark .bg-ink:hover,
+body.dark .bg-ink:hover p,
+body.dark .bg-ink:hover div,
+body.dark .bg-ink:hover span,
+body.dark .bg-ink:hover .text-paper,
+body.dark .bg-ink:hover .text-paper\/80,
+body.dark .bg-ink:hover .text-paper\/85 {
+  color: #F7F4EC !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-btn-primary,
+  .paper-btn-secondary,
+  .paper-btn-shadow,
+  .motion-enter {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

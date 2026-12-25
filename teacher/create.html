@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://lh3.googleusercontent.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://cdn.jsdelivr.net https://unpkg.com https://pubchem.ncbi.nlm.nih.gov https://cactus.nci.nih.gov; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self';" />
+  <title>Create Test Wizard — Paper AI Teacher</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  
+  <script src="/js/tailwind-config.js"></script>
+  <script src="/teacher/js/teacher-mathjax.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L" crossorigin="anonymous"></script>
+  <script defer src="https://unpkg.com/smiles-drawer@2.4.1/dist/smiles-drawer.min.js" integrity="sha384-TQRv1XqGLh2YAsADJ9/Lf0WIoJf8XVQxJr7cI7O/ZQxJNZUVyZ6dw+GrPi6YanTd" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=add,auto_awesome,check_circle,content_copy,delete,download,edit_document,edit_note,grid_view,lock,menu_book,monitoring,person,qr_code_2,refresh,rocket_launch,save,share,upload_file&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/paper.css" />
+  <link rel="stylesheet" href="/teacher/css/teacher.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="teacherHeader"></div>
+  <div id="teacherNav"></div>
+
+  <main class="max-w-6xl w-full mx-auto px-lg py-xl space-y-lg flex-grow">
+
+    <section id="createSignedOut" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="createSignedOutMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">TEACHER PORTAL</span>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to build your test</h1>
+      <button id="createSignInBtn" type="button" class="paper-btn-primary text-xs">Continue with Google</button>
+    </section>
+
+    <section id="createLoading" class="hidden bg-white border-2 border-ink p-xl paper-card-shadow space-y-sm" aria-busy="true">
+      <div class="h-4 w-44 bg-ink/10"></div>
+      <div class="h-24 w-full bg-ink/10"></div>
+      <div class="h-24 w-full bg-ink/10"></div>
+    </section>
+
+    <section id="createError" class="hidden bg-white border-2 border-examred p-lg paper-card-shadow flex flex-wrap items-center justify-between gap-md" role="alert">
+      <p id="createErrorMsg" class="font-body text-sm text-examred"></p>
+      <button id="createRetryBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">Retry</button>
+    </section>
+
+    <section id="createApprovalGate" class="hidden"></section>
+
+    <div id="createWorkspace" class="hidden space-y-lg">
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b-2 border-ink pb-md">
+        <div>
+          <span class="font-label text-label-md text-pencil uppercase tracking-widest">TEST AUTHORING STUDIO</span>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink mt-1">Create Strict Test</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-sm">
+          <span id="createSaveStatusChip" role="status" aria-live="polite" class="font-mono text-xs border border-gridline bg-paper px-3 py-1.5 text-pencil">New draft</span>
+          <button id="createSaveNowBtn" type="button" class="paper-btn-secondary py-2 px-md text-xs">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">save</span>
+            <span>Save Draft</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="createLockedBanner" class="hidden bg-white border-2 border-examred p-md paper-card-shadow flex flex-wrap items-center justify-between gap-sm">
+        <div class="flex items-center gap-2 text-xs text-examred font-semibold">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">lock</span>
+          <span>Editing is locked because students have already started this test. Duplicate it to build a new editable version.</span>
+        </div>
+        <button id="createDuplicateLockedBtn" type="button" class="paper-btn-primary py-1.5 px-3 text-xs">
+          <span class="material-symbols-outlined text-sm" aria-hidden="true">content_copy</span>
+          <span>Duplicate as Copy</span>
+        </button>
+      </section>
+
+      <section id="createWeeklyQuotaBanner" class="hidden bg-white border-2 border-ink px-md py-sm paper-card-shadow flex flex-wrap items-center justify-between gap-sm">
+        <span id="createWeeklyQuotaText" class="font-mono text-xs text-ink"></span>
+        <span class="font-label text-[10px] text-pencil uppercase tracking-wider">Strict 5 / week limit</span>
+      </section>
+
+      <div id="createStepperContainer"></div>
+      <nav id="createStepQuickNav" aria-label="Wizard steps" class="flex flex-wrap gap-1.5"></nav>
+
+      <section id="createStepContent" class="min-h-[320px]"></section>
+
+      <div class="flex items-center justify-between gap-md border-t-2 border-ink pt-md">
+        <button id="createPrevStepBtn" type="button" class="paper-btn-secondary py-2 px-lg text-xs">Back</button>
+        <button id="createNextStepBtn" type="button" class="paper-btn-primary py-2 px-lg text-xs">Continue</button>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="teacherFooter"></div>
+
+  <script type="module" src="/teacher/js/teacher-create.js"></script>
+</body>
+</html>

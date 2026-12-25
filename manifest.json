@@ -1,0 +1,25 @@
+{
+  "name": "Paper — AI Test Generator",
+  "short_name": "Paper AI",
+  "description": "AI-powered JEE Main, JEE Advanced, NEET and MHT-CET practice test generator.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F4EC",
+  "theme_color": "#0B1D33",
+  "icons": [
+    {
+      "src": "/paper-ai-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/paper-ai-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" fill="#F7F4EC"/>
+  <rect x="2" y="2" width="28" height="28" fill="none" stroke="#0B1D33" stroke-width="2.5" transform="rotate(-3 16 16)"/>
+  <text x="50%" y="55%" dominant-baseline="central" text-anchor="middle" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="20" fill="#0B1D33" transform="rotate(-3 16 16)">P</text>
+</svg>

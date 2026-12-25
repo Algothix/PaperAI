@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile &amp; Achievements | Paper AI</title>
+  <meta name="description" content="View your Paper AI level, badges, streaks, daily goals, and study preferences." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,content_paste,dark_mode,delete,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,key,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,visibility,visibility_off,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+  <link rel="stylesheet" href="./css/tailwind.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-3xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Signed-out State -->
+    <section id="signedOutState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="signedOutMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">PROFILE &amp; SETTINGS</span>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to view your achievements &amp; goals</h1>
+      <p class="font-body text-body-md text-graphite">
+        Track your XP level, stamp badges, study streak freezes, daily question goals, and quiet mode preferences.
+      </p>
+      <button id="signInMainBtn" type="button" class="paper-btn-primary">Sign in with Google</button>
+    </section>
+
+    <!-- Authenticated Profile Workspace -->
+    <div id="profileWorkspace" class="hidden space-y-xl">
+      <div id="profileErrorBanner" class="hidden"></div>
+
+      <!-- Profile Identity Card -->
+      <article class="bg-white border-2 border-ink p-lg sm:p-xl paper-card-shadow flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img id="profileAvatarImg" src="" alt="Profile avatar" class="w-16 h-16 rounded-full border-2 border-ink object-cover shrink-0 bg-ink" referrerpolicy="no-referrer" />
+            <div class="flex flex-col gap-xs min-w-0">
+              <h1 id="profileDisplayName" class="font-display text-headline-md sm:text-headline-lg text-ink truncate">Student</h1>
+              <span id="profileExamTargetLabel" class="font-label text-label-md text-jeeblue uppercase font-semibold">TARGET Â· JEE MAIN</span>
+              <span id="profileLevelTitle" class="font-label text-label-md text-pencil">Level 1: First Page</span>
+            </div>
+          </div>
+          <a id="profileLeagueBtn" href="league.html" class="hidden paper-btn-secondary py-2 px-3 text-xs shrink-0">
+            <span class="material-symbols-outlined text-[16px] text-amber" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">emoji_events</span>
+            <span>Weekly League</span>
+          </a>
+        </div>
+
+        <div id="xpProgressSection" class="flex flex-col gap-xs pt-xs">
+          <div class="flex justify-between font-label text-label-md text-ink">
+            <span>XP Progress</span>
+            <span id="profileXpText" class="tabular-nums">0 / 100 XP</span>
+          </div>
+          <div class="w-full h-3 bg-paper border border-ink overflow-hidden">
+            <div id="profileXpBar" class="h-full bg-amber border-r border-ink transition-all duration-700" style="width: 0%;"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stats Row -->
+      <section class="grid grid-cols-4 gap-xs sm:gap-sm">
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statStreakCur" class="font-display text-headline-md text-examred font-bold tabular-nums">0 wk</span>
+          <span class="font-label text-label-md text-pencil uppercase">Weekends</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statStreakBest" class="font-display text-headline-md text-ink font-bold tabular-nums">0 wk</span>
+          <span class="font-label text-label-md text-pencil uppercase">Best Wks</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statTestsCount" class="font-display text-headline-md text-ink font-bold tabular-nums">0</span>
+          <span class="font-label text-label-md text-pencil uppercase">Tests</span>
+        </div>
+        <div class="bg-white border-2 border-ink p-md flex flex-col items-center text-center gap-xs">
+          <span id="statAccPct" class="font-display text-headline-md text-emerald font-bold tabular-nums">0%</span>
+          <span class="font-label text-label-md text-pencil uppercase">Acc.</span>
+        </div>
+      </section>
+
+      <!-- Study Goals Card -->
+      <section id="study-goals" class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm border-b border-gridline pb-sm">
+          <div>
+            <span class="font-label text-[10px] text-jeeblue uppercase tracking-widest block">PERSONALISATION</span>
+            <h2 class="font-display text-headline-md text-ink">Study Goals</h2>
+          </div>
+          <button type="button" id="editStudyGoalsBtn" class="paper-btn-primary py-2 px-md text-xs">Edit Study Goals</button>
+        </div>
+
+        <div id="studyGoalsSummaryBody" class="space-y-sm">
+          <p class="font-body text-sm text-graphite">Not personalised yet â€” pick your class and target exams so Paper focuses on your goals.</p>
+        </div>
+
+        <div id="pendingLeagueNotice" class="hidden border-2 border-jeeblue bg-paper p-sm font-label text-xs text-ink"></div>
+      </section>
+
+      <!-- AI Settings (Bring Your Own Gemini Key) -->
+      <section id="ai-settings" class="bg-white border-2 border-ink p-lg paper-card-shadow space-y-md">
+        <div class="flex flex-wrap items-start justify-between gap-sm border-b border-gridline pb-sm">
+          <div class="flex items-center gap-sm">
+            <div id="byokMascot" class="shrink-0"></div>
+            <div>
+              <span class="font-label text-[10px] text-jeeblue uppercase tracking-widest block">AI SETTINGS</span>
+              <h2 class="font-display text-headline-md text-ink">Your Gemini API Key (BYOK)</h2>
+            </div>
+          </div>
+          <span id="byokStatusChip" role="status" aria-live="polite" class="px-sm py-xs border-2 border-ink bg-paper font-label text-xs font-semibold uppercase text-ink">
+            Using Paper AI key
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-sm border border-gridline bg-paper p-md">
+          <div>
+            <span class="font-body text-body-md text-ink font-semibold block">Use my own Gemini key</span>
+            <span class="font-body text-xs text-graphite">Bypass the 5-test shared quota using your personal Google AI Studio key.</span>
+          </div>
+          <button type="button" id="byokUseOwnToggle" role="switch" aria-checked="false" aria-label="Use my own Gemini key" class="min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer shrink-0">
+            OFF
+          </button>
+        </div>
+
+        <div class="space-y-sm">
+          <label for="byokKeyInput" class="font-label text-label-md text-ink uppercase font-semibold block">
+            Gemini API Key
+          </label>
+          <div class="flex flex-wrap items-center gap-xs">
+            <div class="relative flex-1 min-w-[200px]">
+              <input id="byokKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key" class="w-full border-2 border-ink bg-paper pl-3 pr-20 py-2 font-mono text-sm text-ink" />
+              <div class="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                <button type="button" id="byokToggleVisBtn" aria-label="Show API key" title="Show or hide key" class="hit-target-24 p-1 text-pencil hover:text-ink cursor-pointer">
+                  <span id="byokVisIcon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+                <button type="button" id="byokPasteBtn" aria-label="Paste API key from clipboard" title="Paste from clipboard" class="hit-target-24 p-1 text-pencil hover:text-ink cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_paste</span>
+                </button>
+              </div>
+            </div>
+            <button type="button" id="byokTestSaveBtn" class="paper-btn-primary py-2 px-md text-xs shrink-0">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">key</span>
+              <span>Test &amp; Save</span>
+            </button>
+            <button type="button" id="byokRemoveBtn" class="paper-btn-secondary py-2 px-sm text-xs border-examred text-examred hover:bg-examred hover:text-white shrink-0">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">delete</span>
+              <span>Remove my key</span>
+            </button>
+          </div>
+          <p id="byokFeedbackMsg" role="status" aria-live="polite" class="hidden font-mono text-xs border-l-2 border-jeeblue bg-paper px-sm py-xs"></p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-md items-start">
+          <label class="block space-y-xs">
+            <span class="font-label text-label-md text-ink uppercase font-semibold block">Gemini Model</span>
+            <select id="byokModelSelect" disabled class="w-full border-2 border-ink bg-paper px-3 py-2 font-mono text-xs text-ink disabled:opacity-50">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Recommended)</option>
+            </select>
+            <span class="font-body text-[11px] text-pencil block">Lite models are fastest &amp; free-friendly, though less accurate on very hard multi-step problems.</span>
+          </label>
+
+          <label class="flex items-start gap-sm border border-gridline bg-paper p-sm cursor-pointer mt-sm sm:mt-5">
+            <input type="checkbox" id="byokRememberCheck" class="mt-0.5 w-4 h-4 accent-jeeblue" />
+            <span class="font-body text-xs text-ink">
+              <strong>Remember on this device</strong><br/>
+              <span class="text-pencil">Off by default (stores in tab session only; closes when tab closes). Cleared automatically on sign-out or deletion.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="border border-gridline bg-paper p-md space-y-1 text-xs font-body text-graphite">
+          <p><strong>How to get a free key:</strong> Visit <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-jeeblue underline">Google AI Studio</a>, create a key dedicated solely to Paper AI, never share it with anyone, and delete it there if it ever leaks.</p>
+          <p><strong>Honest limits &amp; privacy:</strong> Paper AI sets no test-generation limit while you use your own key (a 20 sessions/hour anti-abuse guard protects free hosting). Google's own limits and billing for your key apply. Your key stays in your browser and is passed over HTTPS headers only during active server-side generation/verification calls â€” it is never logged or saved in Firestore (<a href="docs/BYOK.md" target="_blank" class="text-jeeblue underline">details</a>).</p>
+        </div>
+      </section>
+
+      <!-- Stamp Badges Shelf -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span id="badgesCountHeading" class="font-label text-label-md text-pencil uppercase tracking-widest">STAMP BADGES (0 OF 8)</span>
+        </div>
+        <div id="badgesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-sm"></div>
+      </section>
+
+      <!-- Settings List -->
+      <section class="bg-white border-2 border-ink paper-card-shadow flex flex-col divide-y divide-gridline">
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Dark mode</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Switch paper &amp; ink contrast</span>
+          </div>
+          <button type="button" id="settingDarkToggle" class="min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer hover:bg-ink hover:text-paper">
+            OFF
+          </button>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Daily goal</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Questions target per day</span>
+          </div>
+          <select id="settingDailyGoal" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
+            <option value="10">10 Qs / DAY</option>
+            <option value="20" selected>20 Qs / DAY</option>
+            <option value="40">40 Qs / DAY</option>
+          </select>
+        </div>
+
+        <div class="px-lg py-md flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Study reminders</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Preferred daily reminder window</span>
+          </div>
+          <div class="flex items-center gap-sm">
+            <input type="time" id="settingReminderTime" value="20:00" aria-label="Daily reminder time" class="border border-ink bg-paper px-2 py-1 font-label text-xs text-ink tabular-nums" />
+            <button type="button" id="settingReminderToggle" role="switch" aria-checked="false" class="min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer">
+              OFF
+            </button>
+          </div>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Quiet mode</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Hide XP, streaks &amp; weekly league rankings</span>
+          </div>
+          <button type="button" id="settingQuietToggle" role="switch" aria-checked="false" class="min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer">
+            OFF
+          </button>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Hide name in league</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Show as Anonymous Student on public cohort boards</span>
+          </div>
+          <button type="button" id="settingHideIdentityToggle" role="switch" aria-checked="false" class="min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer">
+            OFF
+          </button>
+        </div>
+
+        <div class="px-lg py-md flex items-center justify-between gap-sm">
+          <div>
+            <span class="font-body text-body-md text-ink block">Weekend streak days</span>
+            <span class="font-label text-[10px] text-pencil uppercase">Choose which weekend day(s) count</span>
+          </div>
+          <select id="settingWeekendDays" class="border-2 border-ink bg-paper px-3 py-1.5 font-label text-xs text-ink">
+            <option value="both" selected>SAT &amp; SUN (BOTH)</option>
+            <option value="sat">SATURDAY ONLY</option>
+            <option value="sun">SUNDAY ONLY</option>
+          </select>
+        </div>
+
+        <div class="px-lg py-md flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-wrap items-center gap-md">
+            <a href="about.html" class="font-label text-label-md text-jeeblue hover:underline uppercase">About Paper AI &amp; Support</a>
+            <a href="feedback.html" class="font-label text-label-md text-jeeblue hover:underline uppercase">Send Feedback</a>
+          </div>
+          <button type="button" id="profileSignOutBtn" class="font-label text-label-md text-examred hover:underline uppercase cursor-pointer">
+            Sign out
+          </button>
+        </div>
+      </section>
+
+      <!-- Danger Zone Card -->
+      <section id="dangerZoneCard" class="bg-white border-2 border-examred p-lg paper-card-shadow space-y-sm">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="space-y-0.5">
+            <span class="font-label text-[10px] text-examred uppercase font-bold tracking-widest block">DANGER ZONE</span>
+            <h2 class="font-display text-headline-md text-ink">Delete my account and data</h2>
+            <p class="font-body text-body-md text-graphite">Permanently erase your Paper AI profile, attempts, mistakes, XP, feedback, and sign-in account.</p>
+          </div>
+          <button type="button" id="openDeleteAccountBtn" class="border-2 border-examred bg-white text-examred hover:bg-examred hover:text-white px-md py-sm font-display font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer shrink-0">
+            Delete my account and data
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Calm Post-Deletion Confirmation Screen -->
+    <section id="accountDeletedState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow max-w-xl mx-auto space-y-md">
+      <div id="deletedMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">ACCOUNT REMOVED</span>
+      <h1 class="font-display text-headline-lg text-ink">Your account has been deleted</h1>
+      <p class="font-body text-body-md text-graphite">
+        All of your Paper AI personal records, history, mistakes, streaks, league entries, and sign-in account have been permanently removed. Wishing you the very best in your exams.
+      </p>
+      <a href="index.html" class="paper-btn-primary inline-flex">Back to Home</a>
+    </section>
+
+  </main>
+
+  <!-- Delete Account Modal -->
+  <div id="deleteAccountModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalHeading" class="hidden fixed inset-0 z-50 bg-ink/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-paper border-4 border-examred max-w-lg w-full p-lg sm:p-xl paper-card-shadow space-y-md my-auto">
+      <div class="flex items-start justify-between gap-sm border-b-2 border-ink pb-sm">
+        <div>
+          <span class="font-label text-[10px] text-examred uppercase font-bold tracking-widest block">PERMANENT DELETION</span>
+          <h3 id="deleteModalHeading" class="font-display text-headline-md text-ink">Delete your Paper AI account?</h3>
+        </div>
+        <button type="button" id="closeDeleteModalBtn" class="border-2 border-ink bg-white px-2.5 py-1 font-mono text-xs font-bold text-ink hover:bg-ink hover:text-paper cursor-pointer">CLOSE</button>
+      </div>
+
+      <div class="space-y-sm text-sm text-graphite font-body">
+        <p class="font-semibold text-ink">This permanently deletes everything below and cannot be undone:</p>
+        <ul class="list-disc pl-5 space-y-1 text-xs font-mono text-ink">
+          <li>Profile, study goals, and settings</li>
+          <li>All test history, analytics, and weak-topic data</li>
+          <li>Mistake notebook cards and spaced-repetition schedule</li>
+          <li>XP, weekend streak, freezes, badges, and weekly league entries</li>
+          <li>Feedback submissions (and any testimonials made from them)</li>
+          <li>Your Paper AI Firebase sign-in account</li>
+        </ul>
+        <p class="text-xs border-l-2 border-jeeblue bg-white p-sm text-graphite">
+          <strong>Note on Gemini Notebook exports:</strong> Notebooks you previously exported live inside your personal Google account and must be deleted directly in Gemini Notebook.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
+        <button type="button" id="downloadMyDataBtn" class="paper-btn-secondary py-2 px-md text-xs">
+          Download my data first (JSON)
+        </button>
+        <span id="downloadDataStatus" class="font-mono text-[11px] text-pencil"></span>
+      </div>
+
+      <div class="space-y-xs pt-sm border-t border-gridline">
+        <label for="deleteConfirmInput" class="font-label text-label-md text-ink uppercase font-semibold block">
+          Type <span class="font-mono text-examred">DELETE</span> to confirm
+        </label>
+        <input id="deleteConfirmInput" type="text" autocomplete="off" placeholder="DELETE" class="w-full border-2 border-ink bg-white px-3 py-2 font-mono text-sm text-ink" />
+      </div>
+
+      <div id="deleteProgressBox" class="hidden border-2 border-jeeblue bg-white p-sm font-mono text-xs text-jeeblue">
+        Deleting your data securely...
+      </div>
+
+      <div id="deleteErrorBox" role="alert" class="hidden border-2 border-examred bg-examred/5 p-sm font-mono text-xs text-examred"></div>
+
+      <div class="flex flex-wrap items-center justify-end gap-sm pt-sm border-t-2 border-ink">
+        <button type="button" id="cancelDeleteBtn" class="paper-btn-secondary py-2 px-md text-xs">Cancel</button>
+        <button type="button" id="confirmGoogleDeleteBtn" disabled class="paper-btn-danger px-md py-2 font-display font-bold text-xs uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed">
+          Re-authenticate with Google &amp; Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+<script type="module">
+  import {
+    auth,
+    db,
+    provider,
+    signInWithGoogle,
+    reauthenticateWithPopup,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc,
+    setDoc,
+    collection,
+    query,
+    where,
+    limit,
+    getDocs,
+  } from "./js/firebase-init.js";
+  import {
+    FEATURES,
+    BADGE_CATALOG,
+    detectBrowserTimeZone,
+    getLevelInfo,
+    getBadgeProgress,
+    resolveWeeklyXp,
+  } from "./js/gamification-config.js";
+  import {
+    EXAM_GOAL_META,
+    LEAGUE_GROUP_LABELS,
+    resolvePersonalisedExams,
+  } from "./js/preferences.js";
+  import { openStudyGoalsModal } from "./js/onboarding.js";
+  import { apiPost, isStaticPreviewHost } from "./js/api.js";
+  import { openAccessibleModal, bindFieldValidation, createIdempotencyKey, setButtonBusy, renderErrorState } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
+  import { DEFAULT_GEMINI_MODEL, QUOTA_LIMIT, QUOTA_WINDOW_MS } from "./js/config.js";
+  import {
+    getByokKey,
+    getByokStatus,
+    saveByokLocal,
+    setByokEnabledFlag,
+    clearByokKey,
+    formatKeySourceChipText,
+  } from "./js/byok.js";
+  import { computeOverviewStats } from "./js/analytics.js";
+  import {
+    setupAvatar,
+    initTheme,
+    escapeHtml,
+    renderAppHeader,
+    renderBottomNav,
+    renderAppFooter,
+    updateHeaderGamification,
+    showToast,
+  } from "./js/ui.js";
+  import { renderMascot } from "./js/mascot.js";
+
+  renderAppHeader(document.getElementById("appHeader"), { activeTab: "profile", maxWidthClass: "max-w-3xl" });
+  renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "profile" });
+  renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-3xl" });
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  document.getElementById("signedOutMascot").innerHTML = renderMascot("idle", { size: 76 });
+  const byokMascotEl = document.getElementById("byokMascot");
+  if (byokMascotEl) byokMascotEl.innerHTML = renderMascot("idle", { size: 52 });
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const signInMainBtn = document.getElementById("signInMainBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const profileSignOutBtn = document.getElementById("profileSignOutBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  const signedOutState = document.getElementById("signedOutState");
+  const profileWorkspace = document.getElementById("profileWorkspace");
+  const settingDarkToggle = document.getElementById("settingDarkToggle");
+  const settingDailyGoal = document.getElementById("settingDailyGoal");
+  const settingReminderTime = document.getElementById("settingReminderTime");
+  const settingReminderToggle = document.getElementById("settingReminderToggle");
+  const settingQuietToggle = document.getElementById("settingQuietToggle");
+  const settingHideIdentityToggle = document.getElementById("settingHideIdentityToggle");
+  const settingWeekendDays = document.getElementById("settingWeekendDays");
+  const accountDeletedState = document.getElementById("accountDeletedState");
+
+  let currentUser = null;
+  let gamDoc = {};
+  let userDoc = {};
+  let prefsDoc = null;
+  let aiSettingsDoc = null;
+
+  async function doSignIn() {
+    try { await signInWithGoogle(); } catch (e) { console.error(e); }
+  }
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", doSignIn);
+  if (signInMainBtn) signInMainBtn.addEventListener("click", doSignIn);
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+  if (profileSignOutBtn) profileSignOutBtn.addEventListener("click", () => signOutUser());
+
+  function syncSwitchButton(btn, isOn) {
+    if (!btn) return;
+    btn.setAttribute("aria-checked", String(isOn));
+    btn.textContent = isOn ? "ON" : "OFF";
+    btn.className = isOn
+      ? "min-h-9 px-sm py-xs border-2 border-ink bg-ink text-paper font-label text-label-md uppercase cursor-pointer"
+      : "min-h-9 px-sm py-xs border-2 border-ink bg-paper text-pencil font-label text-label-md uppercase cursor-pointer";
+  }
+
+  function syncDarkButtonText() {
+    const isDark = document.body.classList.contains("dark");
+    settingDarkToggle.setAttribute("aria-checked", String(isDark));
+    settingDarkToggle.textContent = isDark ? "ON" : "OFF";
+    settingDarkToggle.className = isDark
+      ? "min-h-10 px-md py-xs border-2 border-ink bg-ink text-paper font-label text-label-md uppercase cursor-pointer"
+      : "min-h-10 px-md py-xs border-2 border-ink bg-white text-ink font-label text-label-md uppercase cursor-pointer";
+  }
+  syncDarkButtonText();
+
+  async function saveGamSetting(patch) {
+    if (!currentUser) return;
+    try {
+      await setDoc(doc(db, "users", currentUser.uid, "profile", "gamification"), patch, { merge: true });
+      Object.assign(gamDoc, patch);
+    } catch (err) {
+      console.error("Failed saving setting:", err);
+      showToast("Could not save preference.", "error");
+    }
+  }
+
+  settingDarkToggle.addEventListener("click", async () => {
+    const headerThemeBtn = document.getElementById("themeToggleBtn");
+    if (headerThemeBtn) headerThemeBtn.click();
+    syncDarkButtonText();
+    const theme = document.body.classList.contains("dark") ? "dark" : "light";
+    await saveGamSetting({ theme });
+  });
+
+  settingDailyGoal.addEventListener("change", async () => {
+    const target = Number(settingDailyGoal.value) || 20;
+    await saveGamSetting({ dailyGoal: { target } });
+    showToast(`Daily goal updated to ${target} Qs/day.`, "success", 2200);
+  });
+
+  settingReminderToggle.addEventListener("click", async () => {
+    const next = settingReminderToggle.getAttribute("aria-checked") !== "true";
+    syncSwitchButton(settingReminderToggle, next);
+    await saveGamSetting({ reminders: { enabled: next, time: settingReminderTime.value || "20:00" } });
+    showToast(next ? "Daily reminder saved." : "Reminders turned off.", "info", 2200);
+  });
+
+  settingReminderTime.addEventListener("change", async () => {
+    const enabled = settingReminderToggle.getAttribute("aria-checked") === "true";
+    await saveGamSetting({ reminders: { enabled, time: settingReminderTime.value || "20:00" } });
+  });
+
+  settingQuietToggle.addEventListener("click", async () => {
+    const next = settingQuietToggle.getAttribute("aria-checked") !== "true";
+    syncSwitchButton(settingQuietToggle, next);
+    await saveGamSetting({ quietMode: next });
+    renderProfileUI();
+    updateHeaderGamification({
+      streak: gamDoc.streak?.current || 0,
+      xp: resolveWeeklyXp(gamDoc),
+      quietMode: next,
+      visible: true,
+    });
+    showToast(next ? "Quiet mode enabled." : "Quiet mode turned off.", "info", 2200);
+  });
+
+  settingHideIdentityToggle.addEventListener("click", async () => {
+    const next = settingHideIdentityToggle.getAttribute("aria-checked") !== "true";
+    syncSwitchButton(settingHideIdentityToggle, next);
+    await saveGamSetting({ hideIdentity: next });
+    showToast(next ? "League name hidden." : "First name + last initial shown in league.", "info", 2200);
+  });
+
+  settingWeekendDays.addEventListener("change", async () => {
+    const preferredWeekendDays = settingWeekendDays.value || "both";
+    await saveGamSetting({ preferredWeekendDays, tz: detectBrowserTimeZone() });
+    showToast("Weekend streak preference saved.", "success", 2200);
+  });
+
+  function renderStudyGoalsCard() {
+    const bodyEl = document.getElementById("studyGoalsSummaryBody");
+    const noticeEl = document.getElementById("pendingLeagueNotice");
+    if (!bodyEl) return;
+
+    bodyEl.replaceChildren();
+    if (!prefsDoc || !prefsDoc.onboardingCompleted) {
+      const p = document.createElement("p");
+      p.className = "font-body text-sm text-graphite";
+      p.textContent = "Not personalised yet â€” pick your class and target exams so Paper focuses on your goals.";
+      bodyEl.appendChild(p);
+      if (noticeEl) noticeEl.classList.add("hidden");
+      return;
+    }
+
+    const row = document.createElement("div");
+    row.className = "flex flex-wrap items-center gap-xs";
+
+    const clsChip = document.createElement("span");
+    clsChip.className = "px-sm py-xs border-2 border-ink bg-paper font-label text-xs font-bold uppercase text-ink";
+    clsChip.textContent = prefsDoc.class === "repeater" ? "Repeater (11 & 12)" : `Class ${prefsDoc.class}`;
+    row.appendChild(clsChip);
+
+    const goals = Array.isArray(prefsDoc.goals) ? prefsDoc.goals : [];
+    if (goals.length === 0) {
+      const ns = document.createElement("span");
+      ns.className = "px-sm py-xs border border-ink bg-white font-label text-xs uppercase text-pencil";
+      ns.textContent = "Not sure yet (All 3 exams)";
+      row.appendChild(ns);
+    } else {
+      goals.forEach((g) => {
+        const meta = EXAM_GOAL_META[g];
+        const chip = document.createElement("span");
+        chip.className = `px-sm py-xs border-2 ${meta?.borderClass || "border-ink"} ${meta?.bgTintClass || "bg-paper"} ${meta?.colorClass || "text-ink"} font-label text-xs font-bold uppercase`;
+        chip.textContent = meta?.label || g;
+        row.appendChild(chip);
+      });
+    }
+
+    if (prefsDoc.targetYear) {
+      const yrChip = document.createElement("span");
+      yrChip.className = "px-sm py-xs border border-gridline bg-white font-mono text-xs text-ink";
+      yrChip.textContent = `Target ${prefsDoc.targetYear}`;
+      row.appendChild(yrChip);
+    }
+
+    const activeGrp = gamDoc?.leagueGroup || prefsDoc.leagueGroup || "general";
+    const lgChip = document.createElement("span");
+    lgChip.className = "px-sm py-xs border border-jeeblue bg-white font-label text-xs font-semibold uppercase text-jeeblue";
+    lgChip.textContent = `League: ${LEAGUE_GROUP_LABELS[activeGrp] || activeGrp}`;
+    row.appendChild(lgChip);
+
+    bodyEl.appendChild(row);
+
+    if (noticeEl) {
+      if (gamDoc?.pendingLeagueGroup && gamDoc.pendingLeagueGroup !== activeGrp) {
+        noticeEl.textContent = `Pending change: Your league switches to ${LEAGUE_GROUP_LABELS[gamDoc.pendingLeagueGroup] || gamDoc.pendingLeagueGroup} next Monday. This week you stay in ${LEAGUE_GROUP_LABELS[activeGrp] || activeGrp}.`;
+        noticeEl.classList.remove("hidden");
+      } else {
+        noticeEl.classList.add("hidden");
+      }
+    }
+  }
+
+  document.getElementById("editStudyGoalsBtn")?.addEventListener("click", () => {
+    openStudyGoalsModal({
+      mode: "edit",
+      initialPrefs: prefsDoc,
+      initialDailyGoal: gamDoc?.dailyGoal?.target || 20,
+      currentWeekLeagueGroup: gamDoc?.leagueGroup || prefsDoc?.leagueGroup || null,
+      onSaved: async (res) => {
+        if (res?.preferences) prefsDoc = res.preferences;
+        if (res?.leagueGroup) gamDoc.leagueGroup = res.leagueGroup;
+        if (res?.pendingLeagueGroup !== undefined) gamDoc.pendingLeagueGroup = res.pendingLeagueGroup;
+        if (res?.dailyGoalTarget) gamDoc.dailyGoal = { ...(gamDoc.dailyGoal || {}), target: res.dailyGoalTarget };
+        renderProfileUI();
+        if (res?.notice) showToast(res.notice, "info", 5500);
+        else showToast("Study goals updated!", "success", 2500);
+      },
+    });
+  });
+
+  function renderProfileUI(resolvedMistakesCount = 0) {
+    if (!currentUser) return;
+    const displayName = currentUser.displayName || (currentUser.email || "Student").split("@")[0];
+    setupAvatar(document.getElementById("profileAvatarImg"), currentUser.photoURL, displayName);
+    document.getElementById("profileDisplayName").textContent = displayName;
+
+    const resolvedPref = resolvePersonalisedExams(prefsDoc, userDoc.stats || null);
+    const targetExamText =
+      prefsDoc?.onboardingCompleted && prefsDoc.goals?.length
+        ? prefsDoc.goals.map((g) => EXAM_GOAL_META[g]?.shortLabel || g).join(" Â· ")
+        : userDoc.preferredExam || "ALL EXAMS";
+    document.getElementById("profileExamTargetLabel").textContent = `TARGET Â· ${targetExamText}${prefsDoc?.targetYear ? ` ${prefsDoc.targetYear}` : ""}`;
+
+    const levelInfo = getLevelInfo(gamDoc.xpTotal || 0);
+    const quiet = Boolean(gamDoc.quietMode);
+    document.getElementById("profileLevelTitle").textContent = quiet
+      ? "Quiet Mode Active"
+      : `Level ${levelInfo.level}: ${levelInfo.levelTitle}`;
+    document.getElementById("xpProgressSection").classList.toggle("hidden", quiet);
+    document.getElementById("profileXpText").textContent =
+      `${levelInfo.xpTotal.toLocaleString()} / ${levelInfo.nextLevelXp.toLocaleString()} XP`;
+    document.getElementById("profileXpBar").style.width = `${levelInfo.progressPct}%`;
+
+    const leagueBtn = document.getElementById("profileLeagueBtn");
+    if (leagueBtn) {
+      leagueBtn.classList.toggle("hidden", !FEATURES.league || quiet);
+      leagueBtn.classList.toggle("inline-flex", FEATURES.league && !quiet);
+    }
+
+    const overview = computeOverviewStats(userDoc);
+    const streakCur = Number(gamDoc.streak?.current) || 0;
+    const streakBest = Number(gamDoc.streak?.best) || streakCur;
+    document.getElementById("statStreakCur").textContent = `${streakCur} wk`;
+    document.getElementById("statStreakBest").textContent = `${streakBest} wk`;
+    document.getElementById("statTestsCount").textContent = String(overview.testsCompleted);
+    document.getElementById("statAccPct").textContent = `${overview.overallAccuracy}%`;
+
+    const goalTarget = Number(gamDoc.dailyGoal?.target) || 20;
+    if ([...settingDailyGoal.options].some((o) => Number(o.value) === goalTarget)) {
+      settingDailyGoal.value = String(goalTarget);
+    }
+    if (gamDoc.preferredWeekendDays && [...settingWeekendDays.options].some((o) => o.value === gamDoc.preferredWeekendDays)) {
+      settingWeekendDays.value = gamDoc.preferredWeekendDays;
+    }
+    syncSwitchButton(settingReminderToggle, Boolean(gamDoc.reminders?.enabled));
+    if (gamDoc.reminders?.time) settingReminderTime.value = gamDoc.reminders.time;
+    syncSwitchButton(settingQuietToggle, quiet);
+    syncSwitchButton(settingHideIdentityToggle, Boolean(gamDoc.hideIdentity));
+    renderStudyGoalsCard();
+
+    // Badges Shelf
+    const earnedSet = new Set(Array.isArray(gamDoc.badges) ? gamDoc.badges : []);
+    const badgeStats = {
+      testsCompleted: gamDoc.testsCompleted || overview.testsCompleted,
+      bestStreak: streakBest,
+      weakTestsCompleted: gamDoc.weakTestsCompleted || 0,
+      maxAccuracy10Q: gamDoc.maxAccuracy10Q || overview.overallAccuracy,
+      resolvedMistakes: resolvedMistakesCount,
+      hasSpeedster: earnedSet.has("speedster"),
+      hasRevision: earnedSet.has("first_revision"),
+      hasNightOwl: earnedSet.has("night_owl"),
+    };
+
+    const earnedCount = BADGE_CATALOG.filter((b) => earnedSet.has(b.id)).length;
+    document.getElementById("badgesCountHeading").textContent = `STAMP BADGES (${earnedCount} OF ${BADGE_CATALOG.length})`;
+
+    document.getElementById("badgesGrid").innerHTML = BADGE_CATALOG.map((b) => {
+      const earned = earnedSet.has(b.id);
+      if (earned) {
+        return `
+          <div class="bg-white border-2 border-ink p-md paper-card-shadow flex flex-col justify-between gap-xs" title="${escapeHtml(b.description)}">
+            <div class="flex items-center justify-between gap-xs">
+              <span class="material-symbols-outlined text-amber text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">${b.icon}</span>
+              <span class="stamp-badge px-1.5 py-0.5 bg-amber text-ink border border-ink font-label text-[10px] uppercase font-bold">EARNED</span>
+            </div>
+            <div>
+              <span class="font-title text-sm text-ink font-bold block">${escapeHtml(b.name)}</span>
+              <span class="font-body text-[11px] text-pencil">${escapeHtml(b.description)}</span>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="bg-paper border-2 border-gridline p-md flex flex-col justify-between gap-xs" title="${escapeHtml(b.description)}">
+          <div class="flex items-center justify-between gap-xs text-pencil">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">lock</span>
+            <span class="font-label text-[10px] tabular-nums uppercase">${escapeHtml(getBadgeProgress(b.id, badgeStats))}</span>
+          </div>
+          <div>
+            <span class="font-title text-sm text-pencil font-semibold block">${escapeHtml(b.name)}</span>
+            <span class="font-body text-[11px] text-pencil">${escapeHtml(b.description)}</span>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  // -------- DELETE ACCOUNT & EXPORT DATA --------
+  const deleteAccountModal = document.getElementById("deleteAccountModal");
+  const deleteConfirmInput = document.getElementById("deleteConfirmInput");
+  const confirmGoogleDeleteBtn = document.getElementById("confirmGoogleDeleteBtn");
+  const deleteProgressBox = document.getElementById("deleteProgressBox");
+  const deleteErrorBox = document.getElementById("deleteErrorBox");
+
+  function syncDeleteButtonState() {
+    const valid = deleteConfirmInput.value.trim() === "DELETE";
+    confirmGoogleDeleteBtn.disabled = !valid;
+    confirmGoogleDeleteBtn.classList.toggle("opacity-50", !valid);
+    confirmGoogleDeleteBtn.classList.toggle("cursor-not-allowed", !valid);
+    confirmGoogleDeleteBtn.classList.toggle("cursor-pointer", valid);
+  }
+
+  let closeDeleteModalFn = () => deleteAccountModal.classList.add("hidden");
+  document.getElementById("openDeleteAccountBtn")?.addEventListener("click", (e) => {
+    deleteConfirmInput.value = "";
+    deleteProgressBox.classList.add("hidden");
+    deleteErrorBox.classList.add("hidden");
+    syncDeleteButtonState();
+    closeDeleteModalFn = openAccessibleModal(deleteAccountModal, {
+      role: "alertdialog",
+      ariaLabelledBy: "deleteModalHeading",
+      initialFocusSelector: "#cancelDeleteBtn",
+      returnFocusTo: e.currentTarget,
+    });
+  });
+
+  const closeDeleteModal = () => closeDeleteModalFn();
+  document.getElementById("closeDeleteModalBtn")?.addEventListener("click", closeDeleteModal);
+  document.getElementById("cancelDeleteBtn")?.addEventListener("click", closeDeleteModal);
+  deleteConfirmInput?.addEventListener("input", () => {
+    deleteErrorBox.classList.add("hidden");
+    syncDeleteButtonState();
+  });
+
+  document.getElementById("downloadMyDataBtn")?.addEventListener("click", async () => {
+    if (!currentUser) return;
+    const statusEl = document.getElementById("downloadDataStatus");
+    if (statusEl) statusEl.textContent = "Preparing JSON...";
+    try {
+      const uid = currentUser.uid;
+      const [uSnap, gSnap, pSnap, covSnap, aiSnap, attSnap, misSnap, vSnap, topqSnap, expSnap] = await Promise.all([
+        getDoc(doc(db, "users", uid)).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "gamification")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "preferences")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "coverage")).catch(() => null),
+        getDoc(doc(db, "users", uid, "profile", "aiSettings")).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "attempts"), limit(200))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "mistakes"), limit(300))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "vault"), limit(300))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "topq"), limit(200))).catch(() => null),
+        getDocs(query(collection(db, "users", uid, "exports"), limit(100))).catch(() => null),
+      ]);
+
+      const exportBundle = {
+        exportedAt: new Date().toISOString(),
+        uid,
+        profile: {
+          user: uSnap?.exists() ? uSnap.data() : null,
+          gamification: gSnap?.exists() ? gSnap.data() : null,
+          preferences: pSnap?.exists() ? pSnap.data() : null,
+          coverage: covSnap?.exists() ? covSnap.data() : null,
+          aiSettings: aiSnap?.exists() ? aiSnap.data() : null,
+        },
+        attempts: attSnap ? attSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        mistakes: misSnap ? misSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        vault: vSnap ? vSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        mostMissedAttempts: topqSnap ? topqSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+        notebookExports: expSnap ? expSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [],
+      };
+
+      const blob = new Blob([JSON.stringify(exportBundle, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `paper-ai-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      if (statusEl) statusEl.textContent = "Downloaded!";
+    } catch {
+      if (statusEl) statusEl.textContent = "Download failed.";
+    }
+  });
+
+  confirmGoogleDeleteBtn?.addEventListener("click", async () => {
+    if (!currentUser || deleteConfirmInput.value.trim() !== "DELETE") return;
+    deleteErrorBox.classList.add("hidden");
+    deleteProgressBox.classList.remove("hidden");
+    deleteProgressBox.textContent = "Verifying Google sign-in...";
+    confirmGoogleDeleteBtn.disabled = true;
+
+    try {
+      const expectedUid = currentUser.uid;
+      const reauthRes = await reauthenticateWithPopup(currentUser, provider);
+      if (reauthRes?.user?.uid && reauthRes.user.uid !== expectedUid) {
+        throw new Error("Signed in with a different Google account. Please choose the matching account.");
+      }
+      await currentUser.getIdToken(true);
+
+      let done = false;
+      let loops = 0;
+      while (!done && loops < 10) {
+        loops += 1;
+        deleteProgressBox.textContent = `Removing your data cleanly (step ${loops})...`;
+        const res = await apiPost("/api/delete-account", { confirmText: "DELETE" });
+        done = Boolean(res?.done);
+      }
+
+      // Preserve only device theme preference; clear user-specific browser storage & BYOK key
+      clearByokKey();
+      const savedTheme = localStorage.getItem("paper_theme");
+      localStorage.clear();
+      if (savedTheme) localStorage.setItem("paper_theme", savedTheme);
+      sessionStorage.clear();
+
+      deleteAccountModal.classList.add("hidden");
+      profileWorkspace.classList.add("hidden");
+      accountDeletedState.classList.remove("hidden");
+      renderMascot(document.getElementById("deletedMascot"), "idle", { size: 76 });
+      await signOutUser().catch(() => {});
+    } catch (err) {
+      deleteProgressBox.classList.add("hidden");
+      let msg = err?.message || "Could not delete account right now. Please try again.";
+      if (err?.code === "auth/popup-blocked") {
+        msg = "Sign-in popup was blocked by your browser. Please allow popups and try again.";
+      } else if (err?.code === "auth/popup-closed-by-user") {
+        msg = "Google verification was cancelled. No data was deleted.";
+      } else if (err?.code === "auth/user-mismatch") {
+        msg = "You signed in with a different Google account. Please select the account shown on this profile.";
+      }
+      deleteErrorBox.textContent = msg;
+      deleteErrorBox.classList.remove("hidden");
+      syncDeleteButtonState();
+    }
+  });
+
+  async function loadProfile(user) {
+    const errEl = document.getElementById("profileErrorBanner");
+    profileWorkspace?.setAttribute("aria-busy", "true");
+    if (errEl) {
+      errEl.classList.add("hidden");
+      errEl.replaceChildren();
+    }
+    try {
+      if (!isStaticPreviewHost()) {
+        await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
+      }
+      const [uSnap, gSnap, pSnap, aiSnap, resSnap] = await Promise.all([
+        getDoc(doc(db, "users", user.uid)),
+        getDoc(doc(db, "users", user.uid, "profile", "gamification")).catch(() => null),
+        getDoc(doc(db, "users", user.uid, "profile", "preferences")).catch(() => null),
+        getDoc(doc(db, "users", user.uid, "profile", "aiSettings")).catch(() => null),
+        getDocs(query(collection(db, "users", user.uid, "mistakes"), where("resolved", "==", true), limit(15))).catch(() => null),
+      ]);
+
+      userDoc = uSnap.exists() ? uSnap.data() || {} : {};
+      gamDoc = gSnap && gSnap.exists() ? gSnap.data() || {} : {};
+      prefsDoc = pSnap && pSnap.exists() ? pSnap.data() || {} : null;
+      aiSettingsDoc = aiSnap && aiSnap.exists() ? aiSnap.data() || {} : null;
+      const resolvedMistakes = resSnap ? resSnap.size : 0;
+
+      updateHeaderGamification({
+        streak: gamDoc.streak?.current || 0,
+        xp: resolveWeeklyXp(gamDoc),
+        quietMode: Boolean(gamDoc.quietMode),
+        visible: true,
+      });
+
+      renderProfileUI(resolvedMistakes);
+      renderByokSettingsUI();
+    } catch (err) {
+      console.error("Failed loading profile:", err);
+      if (errEl) {
+        errEl.classList.remove("hidden");
+        renderErrorState(errEl, {
+          title: "Could not load your profile",
+          body: err?.message || UX_STRINGS.p1.error.defaultBody,
+          onRetry: () => loadProfile(user),
+        });
+      }
+    } finally {
+      profileWorkspace?.removeAttribute("aria-busy");
+    }
+  }
+
+  // -------- AI SETTINGS (BYOK) CONTROLLER --------
+  const byokUseOwnToggle = document.getElementById("byokUseOwnToggle");
+  const byokKeyInput = document.getElementById("byokKeyInput");
+  const byokToggleVisBtn = document.getElementById("byokToggleVisBtn");
+  const byokVisIcon = document.getElementById("byokVisIcon");
+  const byokPasteBtn = document.getElementById("byokPasteBtn");
+  const byokTestSaveBtn = document.getElementById("byokTestSaveBtn");
+  const byokRemoveBtn = document.getElementById("byokRemoveBtn");
+  const byokModelSelect = document.getElementById("byokModelSelect");
+  const byokRememberCheck = document.getElementById("byokRememberCheck");
+  const byokStatusChip = document.getElementById("byokStatusChip");
+  const byokFeedbackMsg = document.getElementById("byokFeedbackMsg");
+
+  function setByokFeedback(msg = "", tone = "info") {
+    if (!byokFeedbackMsg) return;
+    if (!msg) {
+      byokFeedbackMsg.classList.add("hidden");
+      byokFeedbackMsg.textContent = "";
+      return;
+    }
+    byokFeedbackMsg.classList.remove("hidden", "border-jeeblue", "border-examred", "border-emerald", "text-examred", "text-emerald", "text-ink");
+    if (tone === "error") byokFeedbackMsg.classList.add("border-examred", "text-examred");
+    else if (tone === "success") byokFeedbackMsg.classList.add("border-emerald", "text-emerald");
+    else byokFeedbackMsg.classList.add("border-jeeblue", "text-ink");
+    byokFeedbackMsg.textContent = msg;
+  }
+
+  function populateByokModelOptions(models = [], selectedModel = DEFAULT_GEMINI_MODEL, recommended = DEFAULT_GEMINI_MODEL) {
+    if (!byokModelSelect) return;
+    const list = Array.isArray(models) && models.length > 0
+      ? models
+      : [{ id: selectedModel || DEFAULT_GEMINI_MODEL, displayName: selectedModel || DEFAULT_GEMINI_MODEL }];
+
+    byokModelSelect.innerHTML = "";
+    list.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      const isRec = m.id === recommended;
+      opt.textContent = isRec ? `${m.id} (Recommended)` : m.id;
+      byokModelSelect.appendChild(opt);
+    });
+    if ([...byokModelSelect.options].some((o) => o.value === selectedModel)) {
+      byokModelSelect.value = selectedModel;
+    }
+  }
+
+  async function saveAiSettingsMeta(useOwnKey, model) {
+    if (!currentUser) return;
+    try {
+      const payload = {
+        useOwnKey: Boolean(useOwnKey),
+        model: String(model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
+        updatedAt: Date.now(),
+      };
+      await setDoc(doc(db, "users", currentUser.uid, "profile", "aiSettings"), payload, { merge: true });
+      aiSettingsDoc = payload;
+    } catch (err) {
+      console.warn("Could not save aiSettings metadata:", err?.message || err);
+    }
+  }
+
+  function computeSharedQuotaLeft() {
+    const firstTs = Number(userDoc?.firstTestTimestamp) || 0;
+    const inWin = firstTs > 0 && Date.now() - firstTs <= QUOTA_WINDOW_MS;
+    const used = inWin ? Math.max(0, Number(userDoc?.testCount) || 0) : 0;
+    return Math.max(0, QUOTA_LIMIT - used);
+  }
+
+  function renderByokSettingsUI() {
+    const status = getByokStatus();
+    const activeUseOwn = status.active;
+    const toggleOn = Boolean(status.enabled && status.hasKey);
+    syncSwitchButton(byokUseOwnToggle, toggleOn);
+
+    if (byokRememberCheck) byokRememberCheck.checked = Boolean(status.remember);
+    if (byokKeyInput && status.hasKey && !byokKeyInput.value) {
+      byokKeyInput.value = getByokKey();
+    }
+    const chosenModel = status.model || aiSettingsDoc?.model || DEFAULT_GEMINI_MODEL;
+    populateByokModelOptions(status.models, chosenModel, status.models[0]?.id || DEFAULT_GEMINI_MODEL);
+    if (byokModelSelect) byokModelSelect.disabled = !(status.validated && status.hasKey);
+
+    if (byokStatusChip) {
+      byokStatusChip.textContent = formatKeySourceChipText({
+        remainingSharedTests: computeSharedQuotaLeft(),
+      });
+      byokStatusChip.classList.toggle("border-emerald", activeUseOwn);
+      byokStatusChip.classList.toggle("text-emerald", activeUseOwn);
+    }
+  }
+
+  byokToggleVisBtn?.addEventListener("click", () => {
+    if (!byokKeyInput) return;
+    const hidden = byokKeyInput.type === "password";
+    byokKeyInput.type = hidden ? "text" : "password";
+    if (byokVisIcon) byokVisIcon.textContent = hidden ? "visibility_off" : "visibility";
+    byokToggleVisBtn.setAttribute("aria-label", hidden ? "Hide API key" : "Show API key");
+  });
+
+  byokPasteBtn?.addEventListener("click", async () => {
+    if (!navigator.clipboard?.readText || !byokKeyInput) {
+      setByokFeedback("Paste directly into the input box (Ctrl+V / Cmd+V).", "info");
+      return;
+    }
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt) {
+        byokKeyInput.value = txt.trim();
+        setByokFeedback("Pasted key â€” click Test & Save to verify it.", "info");
+      }
+    } catch {
+      setByokFeedback("Clipboard permission blocked â€” paste manually into the input box.", "info");
+    }
+  });
+
+  byokUseOwnToggle?.addEventListener("click", async () => {
+    const cur = byokUseOwnToggle.getAttribute("aria-checked") === "true";
+    const next = !cur;
+    if (next && !getByokKey()) {
+      setByokFeedback("Paste your Gemini API key below and click Test & Save first.", "error");
+      return;
+    }
+    const status = setByokEnabledFlag(next, { model: byokModelSelect?.value || DEFAULT_GEMINI_MODEL });
+    await saveAiSettingsMeta(status.active, status.model);
+    renderByokSettingsUI();
+    showToast(status.active ? "Switched to your Gemini key." : "Switched back to Paper AI shared key.", "info", 2400);
+  });
+
+  byokModelSelect?.addEventListener("change", async () => {
+    const model = byokModelSelect.value || DEFAULT_GEMINI_MODEL;
+    const status = setByokEnabledFlag(byokUseOwnToggle?.getAttribute("aria-checked") === "true", { model });
+    await saveAiSettingsMeta(status.active, model);
+    renderByokSettingsUI();
+    showToast(`Model set to ${model}.`, "success", 2000);
+  });
+
+  byokRememberCheck?.addEventListener("change", () => {
+    const curKey = getByokKey() || byokKeyInput?.value?.trim() || "";
+    const status = getByokStatus();
+    if (curKey && status.validated) {
+      saveByokLocal({
+        key: curKey,
+        model: status.model,
+        remember: Boolean(byokRememberCheck.checked),
+        enabled: status.enabled,
+        validated: true,
+        models: status.models,
+      });
+      renderByokSettingsUI();
+      setByokFeedback(
+        byokRememberCheck.checked
+          ? "Saved in localStorage on this device (cleared on sign-out)."
+          : "Moved to tab-only sessionStorage (cleared when this tab closes).",
+        "info"
+      );
+    }
+  });
+
+  bindFieldValidation(byokKeyInput, (v) => {
+    const clean = String(v || "").trim();
+    if (!clean) return "";
+    return clean.length >= 20 && !/\s/.test(clean) ? "" : UX_STRINGS.validation.apiKeyFormat;
+  }, "byokFeedbackMsg");
+
+  byokTestSaveBtn?.addEventListener("click", async () => {
+    const rawKey = (byokKeyInput?.value || "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+    if (!rawKey) {
+      setByokFeedback("Enter your Gemini API key first.", "error");
+      return;
+    }
+    if (!currentUser) {
+      setByokFeedback("Sign in with Google first to validate and use your key.", "error");
+      return;
+    }
+
+    const restoreByokBtn = setButtonBusy(byokTestSaveBtn, true, UX_STRINGS.common.saving);
+    setByokFeedback("Testing key with Google AI Studioâ€¦", "info");
+    try {
+      const res = await apiPost("/api/byok-validate", {}, { extraHeaders: { "X-User-Gemini-Key": rawKey } });
+      const models = Array.isArray(res?.models) ? res.models : [];
+      const chosenModel = res?.recommended || models[0]?.id || DEFAULT_GEMINI_MODEL;
+      const remember = Boolean(byokRememberCheck?.checked);
+
+      saveByokLocal({
+        key: rawKey,
+        model: chosenModel,
+        remember,
+        enabled: true,
+        validated: true,
+        models,
+      });
+      await saveAiSettingsMeta(true, chosenModel);
+      renderByokSettingsUI();
+      setByokFeedback(
+        `Verified! ${models.length} Gemini model${models.length === 1 ? "" : "s"} available. Recommended: ${chosenModel}.`,
+        "success"
+      );
+      showToast("Your Gemini key is active â€” unlimited tests enabled!", "success");
+    } catch (err) {
+      setByokFeedback(err?.message || "Could not validate that key.", "error");
+    } finally {
+      restoreByokBtn();
+    }
+  });
+
+  byokRemoveBtn?.addEventListener("click", async () => {
+    clearByokKey({ resetToggle: true });
+    if (byokKeyInput) byokKeyInput.value = "";
+    await saveAiSettingsMeta(false, DEFAULT_GEMINI_MODEL);
+    renderByokSettingsUI();
+    setByokFeedback("Your Gemini key has been removed from this browser.", "info");
+    showToast("Removed your key. Back on Paper AI shared quota.", "info");
+  });
+
+  renderByokSettingsUI();
+
+  onAuth((user) => {
+    currentUser = user || null;
+    if (user) {
+      const displayName = user.displayName || (user.email || "").split("@")[0];
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.remove("hidden");
+        userProfileNav.classList.add("flex");
+      }
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+      signedOutState.classList.add("hidden");
+      profileWorkspace.classList.remove("hidden");
+      loadProfile(user);
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.add("hidden");
+        userProfileNav.classList.remove("flex");
+      }
+      updateHeaderGamification({ visible: false });
+      profileWorkspace.classList.add("hidden");
+      signedOutState.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>

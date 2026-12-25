@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.netlify/
+.vercel/
+._*
+.DS_Store
+Thumbs.db
+
+.vercel
+.env*

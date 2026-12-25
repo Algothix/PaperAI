@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly League | Paper AI</title>
+  <meta name="description" content="Weekly study cohort leaderboard on Paper AI." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=ac_unit,arrow_back,arrow_downward,arrow_forward,auto_awesome,auto_fix_high,backspace,biotech,bolt,calculate,cancel,check,check_box,check_box_outline_blank,check_circle,close,dark_mode,edit_document,emoji_events,event,functions,grid_view,home,hourglass_bottom,info,lightbulb,local_fire_department,lock,menu_book,military_tech,monitoring,person,play_arrow,refresh,remove_circle,schedule,school,skip_next,star,style,timer,trending_up,verified,warning,workspace_premium&display=block" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/paper.css" />
+  <link rel="stylesheet" href="./css/tailwind.css" />
+</head>
+<body class="paper-grid text-ink font-body min-h-screen flex flex-col justify-between antialiased pb-24 md:pb-0">
+
+  <div id="appHeader"></div>
+
+  <main class="max-w-3xl w-full mx-auto px-lg py-xl space-y-xl flex-grow">
+
+    <!-- Feature Disabled Notice -->
+    <section id="featureDisabledState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md">
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">LEAGUES OFF</span>
+      <h1 class="font-display text-headline-lg text-ink">Weekly Leagues are currently turned off</h1>
+      <p class="font-body text-body-md text-graphite">Focus on your personal mock tests, time analysis, and spaced repetition.</p>
+      <a href="index.html" class="paper-btn-primary">Back to Home</a>
+    </section>
+
+    <!-- Signed-out State -->
+    <section id="signedOutState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md max-w-xl mx-auto">
+      <div id="signedOutMascot" class="flex justify-center"></div>
+      <span class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY COHORT</span>
+      <h1 class="font-display text-headline-lg text-ink">Sign in to view your league cohort</h1>
+      <p class="font-body text-body-md text-graphite">Earn XP from practice tests and revision sessions to climb your weekly cohort.</p>
+      <button id="signInMainBtn" type="button" class="paper-btn-primary">Sign in with Google</button>
+    </section>
+
+    <!-- Quiet Mode Active State -->
+    <section id="quietModeState" class="hidden bg-white border-2 border-ink p-2xl text-center paper-card-shadow space-y-md max-w-xl mx-auto">
+      <span class="font-label text-label-md text-jeeblue uppercase tracking-widest">QUIET MODE ACTIVE</span>
+      <h1 class="font-display text-headline-lg text-ink">Solo focus mode is on</h1>
+      <p class="font-body text-body-md text-graphite">
+        You turned on Quiet Mode in your Profile, so leaderboards and competitive XP rankings are hidden while you study peacefully.
+      </p>
+      <div class="flex flex-wrap justify-center gap-sm pt-xs">
+        <a href="profile.html" class="paper-btn-primary">Change in Profile</a>
+        <a href="practice.html" class="paper-btn-secondary">Back to Practice</a>
+      </div>
+    </section>
+
+    <!-- Active League Workspace -->
+    <div id="leagueWorkspace" class="hidden space-y-xl">
+      <!-- Title & League Stamp -->
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-md border-b-2 border-ink pb-lg">
+        <div class="space-y-1">
+          <div id="leagueStaleBar" class="hidden mb-2"></div>
+          <div class="flex flex-wrap items-center gap-sm">
+            <span id="leagueCohortSubtitle" class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY COHORT</span>
+            <span id="leagueCountdown" class="font-label text-label-md text-pencil uppercase tabular-nums border border-gridline bg-white px-2 py-0.5">â€”</span>
+          </div>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">This week&apos;s league</h1>
+        </div>
+        <div id="leagueTierBadge" class="stamp-tilt self-start sm:self-auto bg-amber text-ink border-2 border-ink px-md py-sm font-label text-label-md uppercase font-bold paper-stamp-shadow">
+          GOLD LEAGUE
+        </div>
+      </section>
+
+      <!-- Top 3 Podium -->
+      <section id="podiumSection" class="grid grid-cols-3 gap-sm items-end"></section>
+
+      <!-- Beat Your Rank Card -->
+      <article class="bg-white border-2 border-ink p-lg paper-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+        <div class="space-y-xs">
+          <span class="font-label text-label-md text-pencil uppercase">CLIMB YOUR RANK</span>
+          <p class="font-body text-body-md text-ink">Complete a timed mock or revision session to earn +25 to +140 XP.</p>
+        </div>
+        <a href="practice.html" class="paper-btn-primary shrink-0">Start Practice</a>
+      </article>
+
+      <!-- Ranked List -->
+      <section id="rankedListSection" class="space-y-sm"></section>
+
+      <p class="font-label text-label-md text-pencil text-center pt-xs">
+        Quiet mode is available in <a href="profile.html" class="text-ink underline">Profile</a> if you prefer solo practice.
+      </p>
+    </div>
+
+  </main>
+
+  <div id="appFooter"></div>
+  <div id="appBottomNavContainer"></div>
+
+<script type="module">
+  import {
+    db,
+    signInWithGoogle,
+    signOutUser,
+    onAuth,
+    doc,
+    getDoc,
+  } from "./js/firebase-init.js";
+  import {
+    FEATURES,
+    GAMIFICATION_CONFIG,
+    detectBrowserTimeZone,
+    getLocalWeekKey,
+    getLeagueTierInfo,
+    resolveWeeklyXp,
+  } from "./js/gamification-config.js";
+  import { LEAGUE_GROUP_LABELS, resolveLeagueGroupForGoals } from "./js/preferences.js";
+  import { apiPost, isStaticPreviewHost } from "./js/api.js";
+  import {
+    setupAvatar,
+    initTheme,
+    escapeHtml,
+    renderAppHeader,
+    renderBottomNav,
+    renderAppFooter,
+    updateHeaderGamification,
+  } from "./js/ui.js";
+  import {
+    renderLoadingSkeleton,
+    renderErrorState,
+    renderStaleDataBar,
+  } from "./js/ui-states.js";
+  import { UX_STRINGS } from "./js/ux-strings.js";
+  import { renderMascot } from "./js/mascot.js";
+
+  renderAppHeader(document.getElementById("appHeader"), {
+    activeTab: "league",
+    maxWidthClass: "max-w-3xl",
+    backHref: "index.html",
+    backLabel: "Home",
+  });
+  renderBottomNav(document.getElementById("appBottomNavContainer"), { activeTab: "league" });
+  renderAppFooter(document.getElementById("appFooter"), { maxWidthClass: "max-w-3xl" });
+  initTheme(document.getElementById("themeToggleBtn"));
+
+  document.getElementById("signedOutMascot").innerHTML = renderMascot("idle", { size: 76 });
+
+  const loginHeaderBtn = document.getElementById("loginHeaderBtn");
+  const signInMainBtn = document.getElementById("signInMainBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const userProfileNav = document.getElementById("userProfileNav");
+  const userAvatar = document.getElementById("userAvatar");
+  const userNameNav = document.getElementById("userNameNav");
+
+  const featureDisabledState = document.getElementById("featureDisabledState");
+  const signedOutState = document.getElementById("signedOutState");
+  const quietModeState = document.getElementById("quietModeState");
+  const leagueWorkspace = document.getElementById("leagueWorkspace");
+  const leagueStaleBar = document.getElementById("leagueStaleBar");
+  let lastLeagueFetchedAt = 0;
+
+  async function doSignIn() {
+    try { await signInWithGoogle(); } catch (e) { console.error(e); }
+  }
+  if (loginHeaderBtn) loginHeaderBtn.addEventListener("click", doSignIn);
+  if (signInMainBtn) signInMainBtn.addEventListener("click", doSignIn);
+  if (logoutBtn) logoutBtn.addEventListener("click", () => signOutUser());
+
+  function getIstWeekKeyClient(nowMs = Date.now()) {
+    const d = new Date(nowMs + 5.5 * 60 * 60 * 1000);
+    const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const dayNum = utc.getUTCDay() || 7;
+    utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
+    return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  function formatWeekCountdown(nowMs = Date.now()) {
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const ist = new Date(nowMs + istOffset);
+    const day = ist.getUTCDay(); // 0=Sun..6=Sat
+    const daysToEndOfSunday = day === 0 ? 0 : 7 - day;
+    const endUtc = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + daysToEndOfSunday, 23, 59, 59) - istOffset;
+    const diff = Math.max(0, endUtc - nowMs);
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    return `ENDS IN ${d}D ${h}H`;
+  }
+
+  function makeInitials(name = "") {
+    const parts = String(name || "You").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "YO";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function renderCohort(membersMap, currentUser, gamData, tierInfo, leagueGroup = "general") {
+    const groupLabel = LEAGUE_GROUP_LABELS[leagueGroup] || "General";
+    const members = Object.values(membersMap || {}).map((m) => ({
+      uid: m.uid || "",
+      name: m.name || "Student",
+      initials: m.initials || makeInitials(m.name),
+      xpWeek: Number(m.xpWeek) || 0,
+      level: Number(m.level) || 1,
+    }));
+
+    const curWeekKey = getLocalWeekKey(Date.now(), gamData?.tz || gamData?.streak?.tz);
+    if (!members.some((m) => m.uid === currentUser.uid)) {
+      const rawName = currentUser.displayName || (currentUser.email || "You").split("@")[0];
+      const parts = rawName.trim().split(/\s+/).filter(Boolean);
+      const formatted = gamData.hideIdentity
+        ? "Anonymous Student"
+        : parts.length > 1
+        ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`
+        : parts[0] || "You";
+      members.push({
+        uid: currentUser.uid,
+        name: formatted,
+        initials: makeInitials(formatted),
+        xpWeek: gamData.weekId === curWeekKey ? (Number(gamData.xpWeek) || 0) : 0,
+        level: Number(gamData.level) || 1,
+      });
+    }
+
+    members.sort((a, b) => b.xpWeek - a.xpWeek || (a.uid === currentUser.uid ? -1 : 0));
+
+    const minSize = GAMIFICATION_CONFIG.LEAGUE_MIN_GROUP_SIZE || 5;
+    const isSmallGroup = members.length < minSize;
+
+    let subtitleText = `${groupLabel.toUpperCase()} COHORT Â· ${members.length} ${members.length === 1 ? "STUDENT" : "STUDENTS"}`;
+    if (gamData?.pendingLeagueGroup && gamData.pendingLeagueGroup !== leagueGroup) {
+      const pendingLbl = LEAGUE_GROUP_LABELS[gamData.pendingLeagueGroup] || gamData.pendingLeagueGroup;
+      subtitleText += ` Â· MOVES TO ${pendingLbl.toUpperCase()} NEXT MONDAY`;
+    }
+    document.getElementById("leagueCohortSubtitle").textContent = subtitleText;
+    document.getElementById("leagueCountdown").textContent = formatWeekCountdown();
+    document.getElementById("leagueTierBadge").textContent = `${groupLabel.toUpperCase()} Â· ${tierInfo.name.toUpperCase()}`;
+
+    const podiumSection = document.getElementById("podiumSection");
+    const listWrap = document.getElementById("rankedListSection");
+
+    if (isSmallGroup) {
+      podiumSection.classList.add("hidden");
+      podiumSection.innerHTML = "";
+      listWrap.innerHTML = `
+        <article class="bg-white border-2 border-ink p-xl paper-card-shadow text-center space-y-sm mb-md">
+          <span class="font-label text-label-md text-jeeblue uppercase tracking-widest block">${escapeHtml(groupLabel.toUpperCase())} WEEKLY COHORT</span>
+          <h2 class="font-display text-headline-md text-ink">Your league starts when ${minSize} ${escapeHtml(groupLabel)} students join this week</h2>
+          <p class="font-body text-body-md text-graphite max-w-md mx-auto">
+            ${members.length} of ${minSize} ${escapeHtml(groupLabel)} students active so far. Keep completing tests &amp; revisions â€” every XP earned still builds your total level and weekend streak.
+          </p>
+          <a href="practice.html" class="paper-btn-primary inline-flex">Practise Now &rarr;</a>
+        </article>` +
+        members
+          .map((m, i) => {
+            const isMe = m.uid === currentUser.uid;
+            return `<div class="bg-white ${isMe ? "border-2 border-ink paper-card-shadow py-md" : "border border-gridline py-sm"} px-md flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-label text-label-md text-pencil tabular-nums w-7 shrink-0">#${i + 1}</span>
+                <span class="font-title text-title-md text-ink truncate">${escapeHtml(m.name)}</span>
+                ${isMe ? '<span class="px-sm py-0.5 bg-ink text-paper font-label text-[10px] uppercase font-bold shrink-0">YOU</span>' : ""}
+              </div>
+              <span class="font-label text-label-md text-ink tabular-nums font-semibold shrink-0">${m.xpWeek.toLocaleString()} XP</span>
+            </div>`;
+          })
+          .join("");
+      return;
+    }
+
+    podiumSection.classList.remove("hidden");
+    const first = members[0];
+    const second = members[1];
+    const third = members[2];
+
+    const slot = (m, rank, highlight = false) => {
+      if (!m) return "";
+      const isMe = m.uid === currentUser.uid;
+      return `<article class="bg-white border-2 border-ink p-md ${highlight ? "paper-card-shadow" : ""} flex flex-col items-center text-center gap-xs">
+        ${highlight ? '<span class="material-symbols-outlined text-amber text-title-md" style="font-variation-settings: \'FILL\' 1;" aria-hidden="true">workspace_premium</span>' : `<span class="font-label text-label-md text-pencil">#${rank}</span>`}
+        <div class="${highlight ? "w-12 h-12 bg-amber text-ink" : "w-10 h-10 bg-paper text-ink"} rounded-full border-2 border-ink flex items-center justify-center font-label text-label-md font-bold">
+          ${escapeHtml(m.initials)}
+        </div>
+        <span class="font-title text-sm text-ink truncate max-w-full">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span>
+        <span class="font-label text-xs ${highlight ? "text-ink font-bold" : "text-pencil"} tabular-nums">${m.xpWeek.toLocaleString()} XP</span>
+      </article>`;
+    };
+
+    podiumSection.innerHTML = slot(second, 2, false) + slot(first, 1, true) + slot(third, 3, false);
+
+    // Ranked list
+    const rows = [];
+    members.forEach((m, i) => {
+      const rank = i + 1;
+      const isMe = m.uid === currentUser.uid;
+
+      if (rank === tierInfo.promoteTop + 1 && members.length > tierInfo.promoteTop) {
+        rows.push(`
+          <div class="border-t-2 border-b-2 border-dashed border-emerald bg-emerald-tint px-md py-xs text-center">
+            <span class="font-label text-label-md text-ink uppercase font-semibold">TOP ${tierInfo.promoteTop} MOVE UP TO ${escapeHtml(tierInfo.nextName.toUpperCase())}</span>
+          </div>`);
+      }
+
+      rows.push(`
+        <div class="bg-white ${isMe ? "border-2 border-ink paper-card-shadow py-md" : "border border-gridline py-sm"} px-md flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="font-label text-label-md ${isMe ? "text-ink font-bold" : "text-pencil"} tabular-nums w-7 shrink-0">#${rank}</span>
+            <span class="font-title text-title-md text-ink truncate">${escapeHtml(m.name)}</span>
+            ${isMe ? '<span class="px-sm py-0.5 bg-ink text-paper font-label text-[10px] uppercase font-bold shrink-0">YOU</span>' : ""}
+          </div>
+          <span class="font-label text-label-md text-ink tabular-nums font-semibold shrink-0">${m.xpWeek.toLocaleString()} XP</span>
+        </div>`);
+    });
+
+    if (tierInfo.demoteBottom > 0) {
+      rows.push(`
+        <div class="border border-dashed border-pencil bg-white px-md py-sm flex items-center justify-center gap-xs text-center mt-sm">
+          <span class="material-symbols-outlined text-pencil text-label-lg shrink-0" aria-hidden="true">info</span>
+          <span class="font-body text-sm text-graphite">Bottom ${tierInfo.demoteBottom} in a full cohort move down a league. Even one short test helps.</span>
+        </div>`);
+    }
+
+    listWrap.innerHTML = rows.join("");
+  }
+
+  async function loadLeague(user) {
+    if (!FEATURES.league) {
+      featureDisabledState.classList.remove("hidden");
+      return;
+    }
+
+    leagueWorkspace.classList.remove("hidden");
+    renderLoadingSkeleton("leaderboardList", { label: "Loading weekly league leaderboard...", rows: 4, variant: "list" });
+
+    try {
+      if (!isStaticPreviewHost()) {
+        await apiPost("/api/sync-gamification", { tz: detectBrowserTimeZone() }).catch(() => {});
+      }
+
+      const [gamSnap, prefsSnap] = await Promise.all([
+        getDoc(doc(db, "users", user.uid, "profile", "gamification")),
+        getDoc(doc(db, "users", user.uid, "profile", "preferences")).catch(() => null),
+      ]);
+      const gam = gamSnap.exists() ? gamSnap.data() || {} : {};
+      const prefs = prefsSnap && prefsSnap.exists() ? prefsSnap.data() || {} : {};
+      const quietMode = Boolean(gam.quietMode);
+
+      updateHeaderGamification({
+        streak: gam.streak?.current || 0,
+        xp: resolveWeeklyXp(gam),
+        quietMode,
+        visible: true,
+      });
+
+      if (quietMode) {
+        leagueWorkspace.classList.add("hidden");
+        quietModeState.classList.remove("hidden");
+        return;
+      }
+
+      quietModeState.classList.add("hidden");
+      leagueWorkspace.classList.remove("hidden");
+
+      const weekId = getLocalWeekKey(Date.now(), gam?.tz || gam?.streak?.tz);
+      const leagueGroup = gam.leagueGroup || resolveLeagueGroupForGoals(prefs.goals || [], prefs.leagueGroup);
+      const tierId = gam.leagueTier || "gold";
+      const cohortId = gam.leagueCohortId || "cohort_01";
+      const tierInfo = getLeagueTierInfo(tierId);
+
+      const cohortDocId = `${leagueGroup}_${tierId}_${cohortId}`;
+      const cohortSnap = await getDoc(doc(db, "leagues", weekId, "cohorts", cohortDocId));
+      const membersMap = cohortSnap.exists() ? cohortSnap.data()?.members || {} : {};
+
+      lastLeagueFetchedAt = Date.now();
+      renderCohort(membersMap, user, gam, tierInfo, leagueGroup);
+      renderStaleDataBar(leagueStaleBar, {
+        fetchedAt: lastLeagueFetchedAt,
+        onRefresh: () => loadLeague(user),
+      });
+    } catch (err) {
+      console.error("Failed to load league:", err);
+      leagueWorkspace.classList.remove("hidden");
+      renderErrorState("leaderboardList", {
+        title: "Could not load league cohort",
+        body: err?.message || UX_STRINGS.p1.error.defaultBody,
+        onRetry: () => loadLeague(user),
+      });
+    }
+  }
+
+  onAuth((user) => {
+    if (!FEATURES.league) {
+      signedOutState.classList.add("hidden");
+      leagueWorkspace.classList.add("hidden");
+      quietModeState.classList.add("hidden");
+      featureDisabledState.classList.remove("hidden");
+      return;
+    }
+
+    if (user) {
+      const displayName = user.displayName || (user.email || "").split("@")[0];
+      if (loginHeaderBtn) loginHeaderBtn.classList.add("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.remove("hidden");
+        userProfileNav.classList.add("flex");
+      }
+      if (userAvatar) setupAvatar(userAvatar, user.photoURL, displayName);
+      if (userNameNav) userNameNav.textContent = displayName;
+      signedOutState.classList.add("hidden");
+      loadLeague(user);
+    } else {
+      if (loginHeaderBtn) loginHeaderBtn.classList.remove("hidden");
+      if (userProfileNav) {
+        userProfileNav.classList.add("hidden");
+        userProfileNav.classList.remove("flex");
+      }
+      updateHeaderGamification({ visible: false });
+      leagueWorkspace.classList.add("hidden");
+      quietModeState.classList.add("hidden");
+      signedOutState.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>
