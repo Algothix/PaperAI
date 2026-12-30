@@ -103,7 +103,7 @@ await test("normalizeBankQuestionInput supports MCQ, object options, NUMERICAL, 
     explanation: "Flux = E·A",
   });
   assert.equal(mcq.ok, true);
-  assert.equal(mcq.doc.chapterKey, buildChapterKeyLocal("jee", "12", "Physics", "Electrostatics"));
+  assert.equal(mcq.doc.chapterKey, buildChapterKeyLocal("jee_main", "12", "Physics", "Electrostatics"));
   assert.equal(mcq.doc.options.length, 4);
   assert.equal(mcq.doc.correctAnswer, "A");
 
@@ -162,7 +162,7 @@ await test("CRUD: create, duplicate 409, overwrite preserving stats, get, list, 
 
   const updated = await updateBankQuestionAdmin(db, id, { topic: "Ray Optics" }, { nowMs: 4000 });
   assert.equal(updated.statusCode, 200);
-  assert.equal(updated.body.item.chapterKey, "jee:12:physics:ray_optics");
+  assert.equal(updated.body.item.chapterKey, "jee_main:12:physics:ray_optics");
 
   const toggled = await updateBankQuestionAdmin(db, id, { verifiedOnly: true, verified: false }, { nowMs: 5000 });
   assert.equal(toggled.body.item.verified, false);
@@ -246,7 +246,59 @@ await test("contracts: admin-bank route wired, server-gated, recent auth on dele
   assert.ok(!/backdrop-filter\s*:/.test(cssSrc));
 
   const swSrc = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  assert.ok(/CACHE_NAME\s*=\s*"paper-ai-cache-v21"/.test(swSrc));
+  assert.ok(/CACHE_NAME\s*=\s*"paper-ai-cache-v22"/.test(swSrc));
+});
+
+await test("JEE Main vs JEE Advanced separation in admin-bank-ops (isolation, MCQ_MULTIPLE guard, cross-bank 409)", async () => {
+  const db = createFakeDb();
+  // Reject MCQ_MULTIPLE in jee_main
+  const badMain = await createBankQuestionAdmin(db, {
+    exam: "jee_main",
+    class: "12",
+    subject: "Physics",
+    topic: "Optics",
+    type: "MCQ_MULTIPLE",
+    question: "Which statements are true about diffraction gratings?",
+    options: ["A", "B", "C", "D"],
+    correctAnswer: "A,C",
+  });
+  assert.equal(badMain.statusCode, 400);
+
+  // Create Advanced MCQ_MULTIPLE
+  const adv = await createBankQuestionAdmin(db, {
+    exam: "jee_advanced",
+    class: "12",
+    subject: "Physics",
+    topic: "Optics",
+    type: "MCQ_MULTIPLE",
+    question: "Which statements are true about diffraction gratings?",
+    options: ["A", "B", "C", "D"],
+    correctAnswer: "A,C",
+  });
+  assert.equal(adv.statusCode, 200);
+  assert.equal(adv.body.item.bankKey, "jee_advanced");
+  assert.equal(adv.body.item.paper, "advanced");
+  assert.equal(adv.body.item.chapterKey, "jee_advanced:12:physics:optics");
+
+  // Cross-bank conflict blocked
+  const conflict = await createBankQuestionAdmin(db, {
+    exam: "jee_main",
+    class: "12",
+    subject: "Physics",
+    topic: "Optics",
+    type: "MCQ_SINGLE",
+    question: "Which statements are true about diffraction gratings?",
+    options: ["A", "B", "C", "D"],
+    correctAnswer: "A",
+    overwrite: true,
+  });
+  assert.equal(conflict.statusCode, 409);
+
+  // List filter separates jee_main vs jee_advanced
+  const advList = await listBankQuestionsAdmin(db, { exam: "jee_advanced" });
+  const mainList = await listBankQuestionsAdmin(db, { exam: "jee_main" });
+  assert.equal(advList.items.length, 1);
+  assert.equal(mainList.items.length, 0);
 });
 
 console.log(`\nAdmin Bank tests complete: ${passed} passed.`);

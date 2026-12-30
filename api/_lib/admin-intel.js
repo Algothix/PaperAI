@@ -33,6 +33,21 @@ function normalizeStemForDup(text) {
     .slice(0, 220);
 }
 
+function resolveDocBankKey(q = {}) {
+  const bk = String(q.bankKey || "").trim().toLowerCase();
+  if (bk === "jee_main" || bk === "jee_advanced" || bk === "neet" || bk === "mhtcet") return bk;
+  const ex = String(q.exam || "unknown").trim().toLowerCase();
+  if (ex === "neet") return "neet";
+  if (ex === "mhtcet") return "mhtcet";
+  if (ex === "jee") {
+    const p = String(q.paper || "").trim().toLowerCase();
+    if (p === "advanced") return "jee_advanced";
+    if (p === "main") return "jee_main";
+    return "jee_legacy";
+  }
+  return ex || "unknown";
+}
+
 /**
  * Compute Question Bank Intelligence metrics strictly from real questionBank docs.
  * Read-only: detects duplicates and schema/metadata issues without altering any doc.
@@ -49,6 +64,8 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
     totalVerified,
     totalUnverified,
     jeeVerified,
+    jeeMainVerified,
+    jeeAdvVerified,
     neetVerified,
     cetVerified,
     verifyStatsSnap,
@@ -57,6 +74,8 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
     safeCount(bankCol.where("verified", "==", true)),
     safeCount(bankCol.where("verified", "==", false)),
     safeCount(bankCol.where("exam", "==", "jee").where("verified", "==", true)),
+    safeCount(bankCol.where("bankKey", "==", "jee_main").where("verified", "==", true)),
+    safeCount(bankCol.where("bankKey", "==", "jee_advanced").where("verified", "==", true)),
     safeCount(bankCol.where("exam", "==", "neet").where("verified", "==", true)),
     safeCount(bankCol.where("exam", "==", "mhtcet").where("verified", "==", true)),
     db.collection("stats").doc("verification").get().catch(() => null),
@@ -69,6 +88,9 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
   const byChapter = new Map();
   const byExamInventory = {
     jee: { verified: jeeVerified, pending: 0 },
+    jee_main: { verified: jeeMainVerified, pending: 0 },
+    jee_advanced: { verified: jeeAdvVerified, pending: 0 },
+    jee_legacy: { verified: Math.max(0, jeeVerified - jeeMainVerified - jeeAdvVerified), pending: 0 },
     neet: { verified: neetVerified, pending: 0 },
     mhtcet: { verified: cetVerified, pending: 0 },
   };
@@ -88,6 +110,7 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
 
   for (const q of docs) {
     const exam = String(q.exam || "unknown").toLowerCase();
+    const bankKey = resolveDocBankKey(q);
     const subject = String(q.subject || "").trim() || "Unspecified";
     const topic = String(q.topic || "").trim() || "Unspecified";
     const verified = q.verified === true;
@@ -126,6 +149,9 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
     if (exam in byExamInventory && !verified) {
       byExamInventory[exam].pending += 1;
     }
+    if (bankKey !== exam && bankKey in byExamInventory && !verified) {
+      byExamInventory[bankKey].pending += 1;
+    }
 
     // Track subject counts within sample
     if (!bySubject[subject]) bySubject[subject] = { subject, verified: 0, pending: 0, issues: 0 };
@@ -133,10 +159,10 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
     else bySubject[subject].pending += 1;
     if (issues.length > 0) bySubject[subject].issues += 1;
 
-    // Chapter coverage
-    const chKey = `${exam}|${subject}|${topic}`;
+    // Chapter coverage (scoped separately for jee_main vs jee_advanced vs jee_legacy)
+    const chKey = `${bankKey}|${subject}|${topic}`;
     if (!byChapter.has(chKey)) {
-      byChapter.set(chKey, { exam, subject, topic, verified: 0, pending: 0, issues: 0 });
+      byChapter.set(chKey, { exam, bankKey, subject, topic, verified: 0, pending: 0, issues: 0 });
     }
     const ch = byChapter.get(chKey);
     if (verified) ch.verified += 1;
@@ -148,7 +174,7 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
     if (normStem.length >= 16) {
       const h = crypto.createHash("sha1").update(normStem).digest("hex").slice(0, 16);
       if (!stemHashes.has(h)) stemHashes.set(h, []);
-      stemHashes.get(h).push({ id: q.id, exam, subject, topic, snippet: String(q.question || "").slice(0, 110) });
+      stemHashes.get(h).push({ id: q.id, exam, bankKey, subject, topic, snippet: String(q.question || "").slice(0, 110) });
     }
 
     // Growth trend if timestamps exist
@@ -161,6 +187,7 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
     inspectedRows.push({
       id: q.id,
       exam,
+      bankKey,
       subject,
       topic,
       difficulty: String(q.difficulty || "—"),
@@ -190,9 +217,14 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
   duplicateGroups.sort((a, b) => b.count - a.count);
 
   // Filter chapter coverage
+  const matchesExamFilter = (row) => {
+    if (examFilter === "all") return true;
+    if (examFilter === "jee") return row.exam === "jee";
+    return row.bankKey === examFilter;
+  };
   const chapters = [...byChapter.values()]
     .filter((c) => {
-      if (examFilter !== "all" && c.exam !== examFilter) return false;
+      if (!matchesExamFilter(c)) return false;
       if (subjFilter !== "all" && c.subject.toLowerCase() !== subjFilter) return false;
       if (chapterSearch && !c.topic.toLowerCase().includes(chapterSearch)) return false;
       return true;
@@ -203,7 +235,7 @@ export async function computeQuestionBankIntel(db, body = {}, nowMs = Date.now()
   // Filter preview rows
   const filteredRows = inspectedRows
     .filter((r) => {
-      if (examFilter !== "all" && r.exam !== examFilter) return false;
+      if (!matchesExamFilter(r)) return false;
       if (subjFilter !== "all" && r.subject.toLowerCase() !== subjFilter) return false;
       if (chapterSearch && !r.topic.toLowerCase().includes(chapterSearch)) return false;
       if (statusFilter === "verified" && !r.verified) return false;

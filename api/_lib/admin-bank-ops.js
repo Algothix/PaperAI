@@ -5,12 +5,46 @@
  * work seamlessly with queryBankQuestions(), scoring, and Exam Simulator/Strict Mode.
  */
 import crypto from "node:crypto";
+import { getMarksScheme } from "./exam-patterns.js";
 
 export const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
-export const VALID_TYPES = new Set(["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL"]);
+export const VALID_TYPES = new Set(["MCQ_SINGLE", "MCQ_MULTI", "MCQ_MULTIPLE", "NUMERICAL"]);
 export const MAX_IMPORT_BATCH = 100;
 export const MAX_BULK_DELETE = 100;
 const MAX_LIST_SCAN = 600;
+
+function resolveAdminBankKey(rawExam, rawPaper, rawBankKey) {
+  const bk = String(rawBankKey || "").trim().toLowerCase();
+  if (bk === "jee_main") return { exam: "jee", paper: "main", bankKey: "jee_main" };
+  if (bk === "jee_advanced") return { exam: "jee", paper: "advanced", bankKey: "jee_advanced" };
+  if (bk === "neet") return { exam: "neet", paper: null, bankKey: "neet" };
+  if (bk === "mhtcet") return { exam: "mhtcet", paper: null, bankKey: "mhtcet" };
+
+  const ex = String(rawExam || "").trim().toLowerCase();
+  if (ex === "jee_main") return { exam: "jee", paper: "main", bankKey: "jee_main" };
+  if (ex === "jee_advanced" || ex === "jee_adv") return { exam: "jee", paper: "advanced", bankKey: "jee_advanced" };
+  if (ex === "jee") {
+    const p = String(rawPaper || "").trim().toLowerCase();
+    const isAdv = p === "advanced" || p === "adv";
+    return { exam: "jee", paper: isAdv ? "advanced" : "main", bankKey: isAdv ? "jee_advanced" : "jee_main" };
+  }
+  if (ex === "neet") return { exam: "neet", paper: null, bankKey: "neet" };
+  if (ex === "mhtcet") return { exam: "mhtcet", paper: null, bankKey: "mhtcet" };
+  return { exam: ex, paper: null, bankKey: ex };
+}
+
+function getRowDisplayBankKey(q = {}) {
+  const bk = String(q.bankKey || "").trim().toLowerCase();
+  if (bk === "jee_main" || bk === "jee_advanced" || bk === "neet" || bk === "mhtcet") return bk;
+  const ex = String(q.exam || "").trim().toLowerCase();
+  if (ex === "jee") {
+    const p = String(q.paper || "").trim().toLowerCase();
+    if (p === "advanced") return "jee_advanced";
+    if (p === "main") return "jee_main";
+    return "jee_legacy";
+  }
+  return ex || "unknown";
+}
 
 export function normalizeQuestionTextLocal(text) {
   return String(text || "")
@@ -59,9 +93,14 @@ function normalizeOptions(rawOpts) {
  */
 export function normalizeBankQuestionInput(raw = {}, defaults = {}, nowMs = Date.now()) {
   const errors = [];
-  const exam = String(raw.exam || defaults.exam || "").trim().toLowerCase();
+  const resolved = resolveAdminBankKey(
+    raw.exam || defaults.exam,
+    raw.paper || defaults.paper,
+    raw.bankKey || defaults.bankKey
+  );
+  const { exam, paper, bankKey } = resolved;
   if (!VALID_EXAMS.has(exam)) {
-    errors.push(`Invalid exam "${exam || "(empty)"}" (expected jee, neet, or mhtcet).`);
+    errors.push(`Invalid exam "${exam || "(empty)"}" (expected jee_main, jee_advanced, jee, neet, or mhtcet).`);
   }
 
   const classVal = String(raw.class ?? raw.classStd ?? defaults.classStd ?? "both").trim() || "both";
@@ -73,7 +112,11 @@ export function normalizeBankQuestionInput(raw = {}, defaults = {}, nowMs = Date
 
   const difficulty = String(raw.difficulty || defaults.difficulty || "Moderate").trim().slice(0, 40) || "Moderate";
   const rawType = String(raw.type || defaults.type || "MCQ_SINGLE").trim().toUpperCase();
-  const type = VALID_TYPES.has(rawType) ? rawType : "MCQ_SINGLE";
+  let type = VALID_TYPES.has(rawType) ? rawType : "MCQ_SINGLE";
+  if (type === "MCQ_MULTI") type = "MCQ_MULTIPLE";
+  if (bankKey === "jee_main" && type === "MCQ_MULTIPLE") {
+    errors.push("MCQ_MULTIPLE is only allowed in JEE Advanced, not JEE Main.");
+  }
 
   const question = String(raw.question ?? "").trim();
   if (question.length < 5) errors.push("Question text must be at least 5 characters.");
@@ -102,11 +145,13 @@ export function normalizeBankQuestionInput(raw = {}, defaults = {}, nowMs = Date
     return { ok: false, errors };
   }
 
-  const chapterKey = buildChapterKeyLocal(exam, classVal, subject, topic);
+  const isJeeSplit = bankKey === "jee_main" || bankKey === "jee_advanced";
+  const chapterKey = buildChapterKeyLocal(isJeeSplit ? bankKey : exam, classVal, subject, topic);
   return {
     ok: true,
     doc: {
       exam,
+      ...(isJeeSplit ? { bankKey, paper, marksScheme: getMarksScheme(bankKey) } : { bankKey }),
       class: classVal,
       subject,
       topic,
@@ -145,6 +190,8 @@ export async function listBankQuestionsAdmin(db, body = {}) {
     return {
       id: d.id,
       exam: String(q.exam || ""),
+      paper: q.paper ? String(q.paper) : null,
+      bankKey: getRowDisplayBankKey(q),
       class: String(q.class || q.classStd || ""),
       subject: String(q.subject || ""),
       topic: String(q.topic || ""),
@@ -175,14 +222,20 @@ export async function listBankQuestionsAdmin(db, body = {}) {
 
   const filtered = rows
     .filter((r) => {
-      if (examFilter !== "all" && r.exam.toLowerCase() !== examFilter) return false;
+      if (examFilter !== "all") {
+        if (examFilter === "jee") {
+          if (r.exam.toLowerCase() !== "jee") return false;
+        } else if (r.bankKey !== examFilter) {
+          return false;
+        }
+      }
       if (subjFilter !== "all" && r.subject.toLowerCase() !== subjFilter) return false;
       if (statusFilter === "verified" && !r.verified) return false;
       if (statusFilter === "pending" && r.verified) return false;
       if (statusFilter === "issues" && !hasIssue(r)) return false;
       if (
         search &&
-        !`${r.id} ${r.question} ${r.topic} ${r.subject} ${r.exam}`.toLowerCase().includes(search)
+        !`${r.id} ${r.question} ${r.topic} ${r.subject} ${r.exam} ${r.bankKey}`.toLowerCase().includes(search)
       ) {
         return false;
       }
@@ -221,6 +274,22 @@ export async function createBankQuestionAdmin(db, payload = {}, { nowMs = Date.n
   const docId = hashQuestionLocal(norm.doc.question);
   const ref = db.collection("questionBank").doc(docId);
   const existing = await ref.get();
+  if (existing.exists) {
+    const existingBk = getRowDisplayBankKey(existing.data() || {});
+    if (
+      (norm.doc.bankKey === "jee_main" || norm.doc.bankKey === "jee_advanced") &&
+      (existingBk === "jee_main" || existingBk === "jee_advanced") &&
+      existingBk !== norm.doc.bankKey
+    ) {
+      return {
+        statusCode: 409,
+        body: {
+          error: `Cross-bank conflict: this question already belongs to ${existingBk}. JEE Main and JEE Advanced banks are strictly isolated.`,
+          existingId: docId,
+        },
+      };
+    }
+  }
   if (existing.exists && payload.overwrite !== true) {
     return {
       statusCode: 409,

@@ -30,7 +30,11 @@ export const EXAM_CONFIG = {
     // Full Paper: 75 questions, 300 marks, 180 minutes.
     timeMapSec: {
       15: 35 * 60,
+      18: 60 * 60,
+      27: 90 * 60,
       30: 60 * 60,
+      36: 120 * 60,
+      54: 180 * 60,
       60: 120 * 60,
       75: 180 * 60,
     },

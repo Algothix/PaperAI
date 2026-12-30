@@ -100,6 +100,18 @@ export function renderQuestionBankIntel(panel, data, { filters = {}, onFilterCha
     ["Empty Question", cnt.emptyQuestion],
   ];
 
+  const bkLabel = (bk, ex) => {
+    const k = String(bk || ex || "").toLowerCase();
+    if (k === "jee_main") return "JEE MAIN";
+    if (k === "jee_advanced") return "JEE ADV";
+    if (k === "jee_legacy") return "JEE LEGACY";
+    return k.toUpperCase();
+  };
+  const jeeMainV = inv.byExam?.jee_main?.verified ?? 0;
+  const jeeAdvV = inv.byExam?.jee_advanced?.verified ?? 0;
+  const jeeLegV = inv.byExam?.jee_legacy?.verified ?? 0;
+  const verifiedSub = `Main ${jeeMainV} · Adv ${jeeAdvV}${jeeLegV > 0 ? ` · Legacy ${jeeLegV}` : ""} · NEET ${inv.byExam?.neet?.verified || 0} · CET ${inv.byExam?.mhtcet?.verified || 0}`;
+
   panel.innerHTML = `
     <div class="adm2-view-head">
       <div>
@@ -118,7 +130,7 @@ export function renderQuestionBankIntel(panel, data, { filters = {}, onFilterCha
     <div class="adm2-section-label">Inventory &amp; Quality Summary</div>
     <div class="adm2-kpi-grid">
       ${kpiCard("Total Inventory", fmtNum(inv.total), "Verified + pending")}
-      ${kpiCard("Verified", fmtNum(inv.verified), `JEE ${inv.byExam?.jee?.verified || 0} · NEET ${inv.byExam?.neet?.verified || 0} · CET ${inv.byExam?.mhtcet?.verified || 0}`, "emerald")}
+      ${kpiCard("Verified", fmtNum(inv.verified), verifiedSub, "emerald")}
       ${kpiCard("Pending Review", fmtNum(inv.pending), "verified == false", "amber")}
       ${kpiCard("Rejected (Stats)", fmtNum(inv.rejected), inv.acceptanceRate != null ? `Accept rate: ${inv.acceptanceRate}%` : "No verification stats yet", "red")}
       ${kpiCard("Duplicate Groups", fmtNum(dups.duplicateGroups), `${fmtNum(dups.extraDuplicateDocs)} extra duplicate doc(s)`, dups.duplicateGroups > 0 ? "amber" : "emerald")}
@@ -157,7 +169,9 @@ export function renderQuestionBankIntel(panel, data, { filters = {}, onFilterCha
       <div class="adm2-filters">
         <select id="adm2QbExam" class="adm2-select" aria-label="Filter by exam">
           <option value="all">Exam: All</option>
-          <option value="jee" ${filters.exam === "jee" ? "selected" : ""}>JEE</option>
+          <option value="jee_main" ${filters.exam === "jee_main" ? "selected" : ""}>JEE Main</option>
+          <option value="jee_advanced" ${filters.exam === "jee_advanced" ? "selected" : ""}>JEE Advanced</option>
+          <option value="jee_legacy" ${filters.exam === "jee_legacy" ? "selected" : ""}>JEE Legacy (untagged)</option>
           <option value="neet" ${filters.exam === "neet" ? "selected" : ""}>NEET</option>
           <option value="mhtcet" ${filters.exam === "mhtcet" ? "selected" : ""}>MHT-CET</option>
         </select>
@@ -181,7 +195,7 @@ export function renderQuestionBankIntel(panel, data, { filters = {}, onFilterCha
           ? renderEmptyState("No chapters match the current filters.")
           : `<div class="adm2-table-wrap"><table class="adm2-table"><thead><tr><th>Exam</th><th>Subject</th><th>Chapter</th><th>Verified</th><th>Pending</th><th>Issues</th></tr></thead><tbody>${chapters
               .map(
-                (ch) => `<tr><td>${esc(ch.exam.toUpperCase())}</td><td>${esc(ch.subject)}</td><td><strong>${esc(ch.topic)}</strong></td><td>${fmtNum(ch.verified)}</td><td>${fmtNum(ch.pending)}</td><td>${ch.issues > 0 ? `<span class="adm2-badge is-amber">${fmtNum(ch.issues)}</span>` : "0"}</td></tr>`
+                (ch) => `<tr><td>${esc(bkLabel(ch.bankKey, ch.exam))}</td><td>${esc(ch.subject)}</td><td><strong>${esc(ch.topic)}</strong></td><td>${fmtNum(ch.verified)}</td><td>${fmtNum(ch.pending)}</td><td>${ch.issues > 0 ? `<span class="adm2-badge is-amber">${fmtNum(ch.issues)}</span>` : "0"}</td></tr>`
               )
               .join("")}</tbody></table></div>`
       }
@@ -192,7 +206,7 @@ export function renderQuestionBankIntel(panel, data, { filters = {}, onFilterCha
           ? renderEmptyState("No question rows match the current filters.")
           : `<div class="adm2-table-wrap"><table class="adm2-table"><thead><tr><th>Exam / Subj</th><th>Chapter</th><th>Status</th><th>Difficulty</th><th>Flags</th><th>Stem Preview</th></tr></thead><tbody>${rows
               .map(
-                (r) => `<tr><td>${esc(r.exam.toUpperCase())} · ${esc(r.subject)}</td><td>${esc(r.topic)}</td><td>${r.verified ? '<span class="adm2-badge is-green">Verified</span>' : '<span class="adm2-badge is-amber">Pending</span>'}</td><td>${esc(r.difficulty)}</td><td>${r.issues.length ? r.issues.map((i) => `<span class="adm2-badge is-red">${esc(i)}</span>`).join(" ") : "OK"}</td><td>${esc(r.snippet)}</td></tr>`
+                (r) => `<tr><td>${esc(bkLabel(r.bankKey, r.exam))} · ${esc(r.subject)}</td><td>${esc(r.topic)}</td><td>${r.verified ? '<span class="adm2-badge is-green">Verified</span>' : '<span class="adm2-badge is-amber">Pending</span>'}</td><td>${esc(r.difficulty)}</td><td>${r.issues.length ? r.issues.map((i) => `<span class="adm2-badge is-red">${esc(i)}</span>`).join(" ") : "OK"}</td><td>${esc(r.snippet)}</td></tr>`
               )
               .join("")}</tbody></table></div>`
       }
@@ -249,6 +263,18 @@ export function renderAiMonitoring(panel, data, { makeChart, destroyPrefix } = {
   const providers = Array.isArray(data.byProvider) ? data.byProvider : [];
   const models = Array.isArray(data.byModel) ? data.byModel : [];
   const trend = Array.isArray(data.trend) ? data.trend : [];
+
+  const bkLabel = (bk, ex) => {
+    const k = String(bk || ex || "").toLowerCase();
+    if (k === "jee_main") return "JEE MAIN";
+    if (k === "jee_advanced") return "JEE ADV";
+    if (k === "jee_legacy") return "JEE LEGACY";
+    return k.toUpperCase();
+  };
+  const jeeMainV = inv.byExam?.jee_main?.verified ?? 0;
+  const jeeAdvV = inv.byExam?.jee_advanced?.verified ?? 0;
+  const jeeLegV = inv.byExam?.jee_legacy?.verified ?? 0;
+  const verifiedSub = `Main ${jeeMainV} · Adv ${jeeAdvV}${jeeLegV > 0 ? ` · Legacy ${jeeLegV}` : ""} · NEET ${inv.byExam?.neet?.verified || 0} · CET ${inv.byExam?.mhtcet?.verified || 0}`;
 
   panel.innerHTML = `
     <div class="adm2-view-head">
@@ -345,6 +371,18 @@ export function renderSystemHealth(panel, data) {
     if (s === "warn") return `<span class="adm2-badge is-amber">${esc(s)}</span>`;
     return `<span class="adm2-badge is-blue">${esc(s)}</span>`;
   };
+
+  const bkLabel = (bk, ex) => {
+    const k = String(bk || ex || "").toLowerCase();
+    if (k === "jee_main") return "JEE MAIN";
+    if (k === "jee_advanced") return "JEE ADV";
+    if (k === "jee_legacy") return "JEE LEGACY";
+    return k.toUpperCase();
+  };
+  const jeeMainV = inv.byExam?.jee_main?.verified ?? 0;
+  const jeeAdvV = inv.byExam?.jee_advanced?.verified ?? 0;
+  const jeeLegV = inv.byExam?.jee_legacy?.verified ?? 0;
+  const verifiedSub = `Main ${jeeMainV} · Adv ${jeeAdvV}${jeeLegV > 0 ? ` · Legacy ${jeeLegV}` : ""} · NEET ${inv.byExam?.neet?.verified || 0} · CET ${inv.byExam?.mhtcet?.verified || 0}`;
 
   panel.innerHTML = `
     <div class="adm2-view-head">

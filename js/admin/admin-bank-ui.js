@@ -7,8 +7,8 @@
  */
 import { esc, renderEmptyState, renderErrorState, renderSkeletonCards } from "./admin-shell.js";
 
-const VALID_EXAMS = new Set(["jee", "neet", "mhtcet"]);
-const VALID_TYPES = new Set(["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL"]);
+const VALID_EXAMS = new Set(["jee", "jee_main", "jee_advanced", "neet", "mhtcet"]);
+const VALID_TYPES = new Set(["MCQ_SINGLE", "MCQ_MULTI", "MCQ_MULTIPLE", "NUMERICAL"]);
 const IMPORT_CHUNK_SIZE = 50;
 
 export function parseImportedQuestionsJson(rawText) {
@@ -167,8 +167,10 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
       <div class="adm2-filters">
         <input id="adm2BmSearch" type="search" class="adm2-input" placeholder="Search question text, topic, ID..." aria-label="Search question bank" />
         <select id="adm2BmExam" class="adm2-select" aria-label="Filter exam">
-          <option value="all">Exam: All</option>
-          <option value="jee">JEE</option>
+          <option value="all">Bank: All</option>
+          <option value="jee_main">JEE Main</option>
+          <option value="jee_advanced">JEE Advanced</option>
+          <option value="jee_legacy">JEE Legacy (untagged)</option>
           <option value="neet">NEET</option>
           <option value="mhtcet">MHT-CET</option>
         </select>
@@ -213,9 +215,10 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
           <form id="adm2QForm" class="adm2-modal-body" novalidate>
             <input type="hidden" id="adm2QId" />
             <div class="adm2-form-grid">
-              <label class="adm2-field"><span>Exam *</span>
+              <label class="adm2-field"><span>Question Bank *</span>
                 <select id="adm2QExam" class="adm2-select" required>
-                  <option value="jee">JEE</option>
+                  <option value="jee_main">JEE Main</option>
+                  <option value="jee_advanced">JEE Advanced</option>
                   <option value="neet">NEET</option>
                   <option value="mhtcet">MHT-CET</option>
                 </select>
@@ -246,7 +249,7 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
               <label class="adm2-field"><span>Question Type</span>
                 <select id="adm2QType" class="adm2-select">
                   <option value="MCQ_SINGLE">MCQ_SINGLE</option>
-                  <option value="MCQ_MULTI">MCQ_MULTI</option>
+                  <option value="MCQ_MULTIPLE">MCQ_MULTIPLE (Adv only)</option>
                   <option value="NUMERICAL">NUMERICAL</option>
                 </select>
               </label>
@@ -310,12 +313,13 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
               <textarea id="adm2ImpText" rows="7" class="adm2-input" placeholder='[{"exam":"jee","class":"12","subject":"Physics","topic":"Electrostatics","type":"MCQ_SINGLE","question":"...","options":["...","...","...","..."],"correctAnswer":"A","explanation":"..."}]'></textarea>
             </label>
             <div class="adm2-form-grid">
-              <label class="adm2-field"><span>Default Exam (fallback)</span>
+              <label class="adm2-field"><span>Default Bank (fallback)</span>
                 <select id="adm2ImpDefExam" class="adm2-select">
                   <option value="">None (must be in JSON)</option>
-                  <option value="jee">jee</option>
-                  <option value="neet">neet</option>
-                  <option value="mhtcet">mhtcet</option>
+                  <option value="jee_main">JEE Main (jee_main)</option>
+                  <option value="jee_advanced">JEE Advanced (jee_advanced)</option>
+                  <option value="neet">NEET</option>
+                  <option value="mhtcet">MHT-CET</option>
                 </select>
               </label>
               <label class="adm2-field"><span>Default Class (fallback)</span>
@@ -359,10 +363,24 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
     `;
     document.body.appendChild(wrap);
 
-    // Sync MCQ options visibility on type change
-    document.getElementById("adm2QType")?.addEventListener("change", (e) => {
-      document.getElementById("adm2QOptsWrap")?.classList.toggle("hidden", e.target.value === "NUMERICAL");
-    });
+    // Sync MCQ options visibility & MCQ_MULTIPLE availability by bank
+    const syncTypeOptions = () => {
+      const bankVal = document.getElementById("adm2QExam")?.value || "jee_main";
+      const typeSel = document.getElementById("adm2QType");
+      if (!typeSel) return;
+      const multiOpt = [...typeSel.options].find((o) => o.value === "MCQ_MULTIPLE");
+      if (multiOpt) {
+        const allowMulti = bankVal === "jee_advanced";
+        multiOpt.disabled = !allowMulti;
+        multiOpt.hidden = !allowMulti;
+        if (!allowMulti && typeSel.value === "MCQ_MULTIPLE") {
+          typeSel.value = "MCQ_SINGLE";
+        }
+      }
+      document.getElementById("adm2QOptsWrap")?.classList.toggle("hidden", typeSel.value === "NUMERICAL");
+    };
+    document.getElementById("adm2QExam")?.addEventListener("change", syncTypeOptions);
+    document.getElementById("adm2QType")?.addEventListener("change", syncTypeOptions);
 
     // Close modals on Escape or button click
     const hideAll = () => {
@@ -435,10 +453,13 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
                 .map((it) => {
                   const ansPreview = String(it.correctAnswer ?? "").slice(0, 24);
                   const snip = String(it.question || "").replace(/\s+/g, " ").trim().slice(0, 110);
+                  const bk = String(it.bankKey || it.exam || "").toLowerCase();
+                  const bkText = bk === "jee_main" ? "JEE MAIN" : bk === "jee_advanced" ? "JEE ADV" : bk === "jee_legacy" ? "JEE LEGACY" : bk.toUpperCase();
+                  const bkCls = bk === "jee_advanced" ? "is-amber" : bk === "jee_main" ? "is-blue" : bk === "neet" ? "is-red" : bk === "mhtcet" ? "is-green" : "";
                   return `
                   <tr>
                     <td><input type="checkbox" data-bm-chk="${esc(it.id)}" aria-label="Select question" ${selectedIds.has(it.id) ? "checked" : ""} /></td>
-                    <td><strong>${esc(it.exam.toUpperCase())}</strong> · ${esc(it.class || "—")}<div style="font-size:10px;color:#5b6472;">${esc(it.subject)}</div></td>
+                    <td><span class="adm2-badge ${bkCls}">${esc(bkText)}</span> · ${esc(it.class || "—")}<div style="font-size:10px;color:#5b6472;margin-top:2px;">${esc(it.subject)}</div></td>
                     <td><strong>${esc(it.topic)}</strong><div style="font-size:10px;color:#5b6472;">${esc(it.type)} · ${esc(it.difficulty || "—")}</div></td>
                     <td><button type="button" class="adm2-badge ${it.verified ? "is-green" : "is-amber"}" style="cursor:pointer;" data-bm-toggle="${esc(it.id)}" data-bm-next="${String(!it.verified)}">${it.verified ? "Verified" : "Pending"}</button></td>
                     <td>${esc(snip)}<div style="font-size:10px;color:#5b6472;">Ans: <strong>${esc(ansPreview || "—")}</strong>${it.type !== "NUMERICAL" ? ` · ${(it.options || []).length} opts` : ""}</div></td>
@@ -531,14 +552,20 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
     errEl?.classList.add("hidden");
     document.getElementById("adm2QModalTitle").textContent = existing ? "Edit Question" : "Add New Question";
     document.getElementById("adm2QId").value = existing ? existing.id : "";
-    document.getElementById("adm2QExam").value = existing?.exam || "jee";
+    const existingBk =
+      existing?.bankKey === "jee_advanced"
+        ? "jee_advanced"
+        : existing?.bankKey === "jee_main" || existing?.exam === "jee"
+        ? "jee_main"
+        : existing?.exam || "jee_main";
+    document.getElementById("adm2QExam").value = existingBk;
     document.getElementById("adm2QClass").value = existing?.class || "12";
     document.getElementById("adm2QSubject").value = existing?.subject || "";
     document.getElementById("adm2QTopic").value = existing?.topic || "";
     document.getElementById("adm2QDifficulty").value = existing?.difficulty || "Moderate";
     const t = existing?.type || "MCQ_SINGLE";
     document.getElementById("adm2QType").value = t;
-    document.getElementById("adm2QOptsWrap")?.classList.toggle("hidden", t === "NUMERICAL");
+    document.getElementById("adm2QExam")?.dispatchEvent(new Event("change"));
     document.getElementById("adm2QText").value = existing?.question || "";
     const opts = Array.isArray(existing?.options) ? existing.options : [];
     document.getElementById("adm2QOptA").value = opts[0] || "";
@@ -559,8 +586,13 @@ export function mountBankManager(hostEl, { apiPost, onChanged } = {}) {
       const saveBtn = document.getElementById("adm2QSaveBtn");
       const editId = document.getElementById("adm2QId").value;
       const typeVal = document.getElementById("adm2QType").value;
+      const rawBank = document.getElementById("adm2QExam").value;
+      const mappedExam = rawBank === "jee_main" || rawBank === "jee_advanced" ? "jee" : rawBank;
+      const mappedPaper = rawBank === "jee_advanced" ? "advanced" : rawBank === "jee_main" ? "main" : null;
       const payload = {
-        exam: document.getElementById("adm2QExam").value,
+        exam: mappedExam,
+        paper: mappedPaper,
+        bankKey: rawBank,
         class: document.getElementById("adm2QClass").value,
         subject: document.getElementById("adm2QSubject").value.trim(),
         topic: document.getElementById("adm2QTopic").value.trim(),
