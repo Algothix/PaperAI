@@ -10,11 +10,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Note: Firestore Rules cannot read process.env.ADMIN_EMAILS; keep this email list in sync with ADMIN_EMAILS.
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.admin == true ||
+        request.auth.token.role == "admin" ||
         (request.auth.token.email_verified == true &&
-         request.auth.token.email in [
+         request.auth.token.email.lower() in [
            'adityagawande2709@gmail.com',
            'paperaitestgenerator@gmail.com'
          ])
@@ -26,7 +28,8 @@ service cloud.firestore {
         .hasAny([
           'testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount',
           'xp', 'streak', 'longestStreak', 'badges', 'lastActiveDate', 'freezeCount', 'freezeTokens',
-          'weekendStreak', 'role', 'admin', 'isAdmin', 'status', 'autoVerified'
+          'weekendStreak', 'role', 'admin', 'isAdmin', 'status', 'autoVerified',
+          'stats', 'topicAnalytics', 'testHistory', 'league', 'tenantId'
         ]);
     }
 
@@ -35,15 +38,32 @@ service cloud.firestore {
         .hasAny([
           'testCount', 'firstTestTimestamp', 'lastGeneratedAt', 'summaryQuotaDate', 'summaryQuotaCount',
           'xp', 'streak', 'longestStreak', 'badges', 'lastActiveDate', 'freezeCount', 'freezeTokens',
-          'weekendStreak', 'role', 'admin', 'isAdmin', 'status', 'autoVerified'
+          'weekendStreak', 'role', 'admin', 'isAdmin', 'status', 'autoVerified',
+          'stats', 'topicAnalytics', 'testHistory', 'league', 'tenantId'
         ]);
     }
 
+    function allowedUserWriteFieldsOnCreate() {
+      return request.resource.data.keys()
+        .hasOnly(['preferredExam', 'displayName', 'photoURL', 'email', 'updatedAt', 'lastLoginAt']);
+    }
+
+    function allowedUserWriteFieldsOnUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['preferredExam', 'displayName', 'photoURL', 'email', 'updatedAt', 'lastLoginAt']);
+    }
+
     match /users/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
-      allow create: if isOwner(uid) && noProtectedUserFieldsOnCreate();
-      allow update: if isOwner(uid) && protectedUserFieldsUnchanged();
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) && noProtectedUserFieldsOnCreate() && allowedUserWriteFieldsOnCreate();
+      allow update: if isOwner(uid) && protectedUserFieldsUnchanged() && allowedUserWriteFieldsOnUpdate();
       allow delete: if false;
+
+      match /mastery/{conceptId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
 
       match /private/{docId} {
         allow read, write: if false;
@@ -312,6 +332,72 @@ service cloud.firestore {
     }
 
     match /teacherIdempotencyKeys/{docId} {
+      allow read, write: if false;
+    }
+
+    // Pi Engine Knowledge Base & Exam Sessions (server-only via Firebase Admin SDK)
+    match /exams/{examId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /subjects/{subjectId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /chapters/{chapterId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /concepts/{conceptId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /syllabus_versions/{versionId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /questions/{questionId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /question_variants/{variantId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /sources/{sourceId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /review_tasks/{taskId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /model_evaluations/{evalId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /exam_sessions/{sessionId} {
+      allow read: if false;
+      allow write: if false;
+      match /answerKeyMap/{docId} {
+        allow read, write: if false;
+      }
+      match /{sub=**} {
+        allow read, write: if false;
+      }
+    }
+
+    match /exam_sessions_private/{sessionId} {
       allow read, write: if false;
     }
 

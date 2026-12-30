@@ -18,6 +18,8 @@ import {
 import { stripSecretsFromValue } from "../_lib/exam-engine.js";
 import { extractByokHeaders, enforceHourlySessionCap } from "../_lib/byok.js";
 import { runWithIdempotency } from "../_lib/idempotency.js";
+import { recordActivityEvent } from "../_lib/telemetry.js";
+import { resolveBankKey, resolvePaperPart, getMarksScheme } from "../_lib/exam-patterns.js";
 
 const INJECTION_RE = /(?:ignore\s+(?:all\s+)?previous|system\s+prompt|you\s+are\s+now|disregard\s+(?:rules|instructions)|return\s+json|```|<script|<\/)/i;
 
@@ -359,9 +361,14 @@ export async function runSessionStart(
           }))
       : [];
 
+  const resolvedPaper = exam === "jee" ? (body.paper === "advanced" ? "advanced" : "main") : null;
+  const resolvedBankKey = resolveBankKey({ exam, paper: resolvedPaper });
+  const resolvedPaperPart = resolvedBankKey === "jee_advanced" ? resolvePaperPart({ paperPart: body.paperPart }) : null;
   const config = {
     exam,
-    paper: body.paper === "advanced" ? "advanced" : body.paper === "main" ? "main" : null,
+    paper: resolvedPaper,
+    ...(exam === "jee" ? { bankKey: resolvedBankKey, marksScheme: getMarksScheme(resolvedBankKey) } : {}),
+    ...(resolvedPaperPart ? { paperPart: resolvedPaperPart } : {}),
     classStd: body.classStd ? sanitizeTopicLabel(body.classStd).slice(0, 30) : body.class ? sanitizeTopicLabel(body.class).slice(0, 30) : "",
     group: body.group === "PCB" ? "PCB" : body.group === "PCM" ? "PCM" : null,
     subjects,
@@ -458,8 +465,9 @@ export async function runSessionStart(
     plan = buildBatchPlan(config, bankQuestions);
 
     try {
+      // Read-only check here; generate-batch.js charges users/{uid}.testCount atomically only once all batches succeed.
       quotaSummary = await enforceOrReadQuota(db, uid, email, {
-        chargeQuota: keyMode === "shared" && plan.generateCount > 0,
+        chargeQuota: false,
         now,
       });
     } catch (err) {
@@ -478,9 +486,9 @@ export async function runSessionStart(
       };
     }
   } else {
-    // Standard / Weak mode: fail-closed server-time quota enforcement before querying bank (skipped on BYOK)
+    // Standard / Weak mode: read-only server-time quota check (actual charge happens once in generate-batch.js upon completion)
     try {
-      quotaSummary = await enforceOrReadQuota(db, uid, email, { chargeQuota: keyMode === "shared", now });
+      quotaSummary = await enforceOrReadQuota(db, uid, email, { chargeQuota: false, now });
     } catch (err) {
       if (err instanceof QuotaExceededError) {
         return {
@@ -509,6 +517,8 @@ export async function runSessionStart(
         ? (
             await queryBankQuestionsFn(db, {
               exam,
+              paper: config.paper,
+              bankKey: resolvedBankKey,
               classStd: config.classStd,
               subjects: selectedSubjects,
               topics: selectedTopics,
@@ -535,12 +545,20 @@ export async function runSessionStart(
       String(body.examMode || "").toLowerCase() === "strict" ||
       String(body.examMode || "").toLowerCase() === "simulator"
   );
+  const isBankOnlyReady = plan.generateCount === 0 && bankQuestions.length > 0;
+  if (isBankOnlyReady) {
+    // 100% bank-served paper skips generate-batch, so read/verify quota without burning live AI budget
+    quotaSummary = {
+      ...quotaSummary,
+      servedFromBank: true,
+    };
+  }
   const sessionId = crypto.randomUUID();
   try {
     await db.collection("sessions").doc(sessionId).set({
       uid,
       createdAt: now,
-      status: "active",
+      status: isBankOnlyReady ? "ready" : "active",
       blindMode,
       keyMode,
       model: sessionModel,
@@ -548,11 +566,14 @@ export async function runSessionStart(
       plan,
       bankQuestions,
       bankIds: servedRealBankIds,
+      ...(isBankOnlyReady ? { completedAt: now, servedFromBank: true } : {}),
     });
   } catch (err) {
     console.error("Failed to persist session:", err?.message || err);
     return { status: 500, body: { error: "Could not initialize test session." } };
   }
+
+  recordActivityEvent(db, { uid, type: "test_generated", exam, sessionId, nowMs: now }).catch(() => {});
 
   return {
     status: 200,

@@ -190,7 +190,7 @@
 <!-- ============ FULLSCREEN LAUNCH MODAL ============ -->
 <div id="startModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-paper border-4 border-ink max-w-md w-full p-6 sm:p-8 shadow-2xl text-center my-auto">
-    <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">âš ï¸</div>
+    <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">⚠️</div>
     <h3 class="font-display font-bold text-2xl text-ink mb-2">Ready to Start Test</h3>
     <p class="font-serif text-pencil text-sm mb-6">
       Your exam has been generated. Clicking below will switch your browser to <strong class="text-ink">Fullscreen Mode</strong> and start the timer.
@@ -207,7 +207,7 @@
 <!-- ============ MOBILE / DESKTOP CAUTION MODAL ============ -->
 <div id="cautionModal" role="alertdialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-paper border-4 border-examred max-w-md w-full p-5 sm:p-8 shadow-2xl text-center my-auto">
-    <div class="w-10 h-10 sm:w-12 sm:h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mx-auto mb-3">âš ï¸</div>
+    <div class="w-10 h-10 sm:w-12 sm:h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mx-auto mb-3">⚠️</div>
     <h3 class="font-display font-bold text-xl sm:text-2xl text-ink mb-2">Test Interrupted</h3>
     <p class="font-serif text-pencil text-xs sm:text-sm mb-2" id="cautionReasonText">
       You exited full screen or switched app focus. Timer keeps running under Strict Mode.
@@ -238,7 +238,7 @@
     </div>
     <div class="flex items-center gap-2.5 text-xs font-mono text-pencil">
       <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
-        ðŸŒ™ DARK
+        🌙 DARK
       </button>
       <div id="authNavContainer" class="flex items-center gap-2">
         <button id="loginHeaderBtn" class="inline-flex items-center gap-2 border-2 border-ink bg-ink text-paper px-3 py-1.5 font-display font-bold uppercase text-xs paper-stamp-shadow hover:bg-examred transition-colors cursor-pointer">
@@ -295,23 +295,23 @@
           <!-- Description -->
           <p class="font-serif text-pencil text-base sm:text-lg mt-4 max-w-2xl leading-relaxed">
             Generate fresh, syllabus-aligned JEE Main & JEE Advanced question papers
-            from Physics, Chemistry and Mathematics â€” tailored to your class,
+            from Physics, Chemistry and Mathematics — tailored to your class,
             difficulty and selected topics.
           </p>
 
           <!-- Feature Pills -->
           <div class="flex flex-wrap gap-2 mt-5">
             <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
-              âœ“ JEE Main Pattern
+              ✓ JEE Main Pattern
             </span>
             <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
-              âœ“ JEE Advanced Pattern
+              ✓ JEE Advanced Pattern
             </span>
             <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
-              âœ“ Topic-wise Tests
+              ✓ Topic-wise Tests
             </span>
             <span class="font-mono text-[10px] text-ink border border-gridline bg-white px-2.5 py-1.5">
-              âœ“ Instant Solutions
+              ✓ Instant Solutions
             </span>
           </div>
 
@@ -322,7 +322,7 @@
             </span>
 
             <span class="font-mono text-xs sm:text-sm font-semibold text-ink border border-gridline bg-white px-3 py-1.5 tracking-[0.2em]">
-              <span id="setCode">â€” â€” â€” â€”</span>
+              <span id="setCode">— — — —</span>
             </span>
           </div>
 
@@ -462,7 +462,7 @@
 
     <!-- Step 1: Class Selection -->
     <div class="step-card p-5 sm:p-6">
-      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 01 â€” CLASS SELECTION</p>
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 01 — CLASS SELECTION</p>
       <div class="flex flex-wrap gap-3" id="classButtons">
         <button type="button" data-value="11" class="class-btn px-5 py-2.5 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Class 11th Syllabus</button>
         <button type="button" data-value="12" class="class-btn px-5 py-2.5 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Class 12th Syllabus</button>
@@ -472,7 +472,7 @@
 
     <!-- Step 2: Paper type -->
     <div class="step-card p-5 sm:p-6">
-      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 02 â€” PAPER PATTERN</p>
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 02 — PAPER PATTERN</p>
       <div class="grid sm:grid-cols-2 gap-3" id="paperButtons">
         <button type="button" data-value="main" class="paper-btn text-left px-5 py-3 border-2 border-ink hover:bg-ink hover:text-paper transition-colors group">
           <span class="block font-display font-medium">JEE Main</span>
@@ -488,7 +488,7 @@
     <!-- Step 3: Subjects & topics -->
     <div class="step-card p-5 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <p class="font-mono text-xs text-jeeblue tracking-widest">STEP 03 â€” SYLLABUS</p>
+        <p class="font-mono text-xs text-jeeblue tracking-widest">STEP 03 — SYLLABUS</p>
         <div class="flex items-center gap-3">
           <button type="button" id="adaptiveModeBtn" class="font-mono text-[11px] border border-examred bg-examred/5 text-examred hover:bg-examred hover:text-paper px-2.5 py-1 uppercase transition-colors cursor-pointer">Auto-Pick Weak Topics</button>
           <p class="font-mono text-[11px] text-pencil"><span id="topicCount">0</span> topics selected</p>
@@ -502,7 +502,7 @@
 
     <!-- Step 4: Configuration -->
     <div class="step-card p-5 sm:p-6">
-      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 04 â€” PAPER SETTINGS</p>
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 04 — PAPER SETTINGS</p>
       <div class="grid sm:grid-cols-2 gap-5">
         <label class="block">
           <span class="font-mono text-xs text-pencil">TOTAL QUESTIONS & TIME</span>
@@ -527,7 +527,7 @@
 
     <!-- Anti-cheat Warning Notice -->
     <div class="p-4 bg-examred/10 border-2 border-examred text-xs font-mono text-examred">
-      <strong>âš ï¸ STRICT EXAM SYSTEM ACTIVE:</strong> Generating this test enforces Fullscreen Mode. Your server-synced timer keeps running, and 3 focus/fullscreen violations auto-submit the test.
+      <strong>⚠️ STRICT EXAM SYSTEM ACTIVE:</strong> Generating this test enforces Fullscreen Mode. Your server-synced timer keeps running, and 3 focus/fullscreen violations auto-submit the test.
     </div>
 
     <!-- Generate + Stitch Progress Stepper -->
@@ -563,7 +563,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button id="submitTestBtn" class="px-4 py-2 border-2 border-examred bg-examred text-white font-display font-semibold text-xs tracking-wide hover:bg-white hover:text-examred transition-colors">SUBMIT TEST</button>
-        <button id="retryBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">â†º RESET</button>
+        <button id="retryBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">↺ RESET</button>
         <button id="printBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">PRINT / PDF</button>
         <button id="newTestBtn" class="px-3 py-2 border border-pencil font-mono text-xs text-pencil hover:border-ink hover:text-ink transition-colors">+ NEW TEST</button>
       </div>
@@ -582,7 +582,7 @@
 
 <footer class="no-print border-t border-ink/10 mt-10">
   <div class="max-w-6xl mx-auto px-5 py-6 text-xs font-mono text-pencil">
-    AI-generated questions can contain errors â€” double-check anything that affects real revision. Not affiliated with NTA or JEE.
+    AI-generated questions can contain errors — double-check anything that affects real revision. Not affiliated with NTA or JEE.
   </div>
 </footer>
 
@@ -1129,7 +1129,7 @@
 
   function setLoading(isLoading) {
     generateBtn.disabled = isLoading;
-    generateBtnText.textContent = isLoading ? "SETTING THE PAPERâ€¦" : "GENERATE PAPER";
+    generateBtnText.textContent = isLoading ? "SETTING THE PAPER…" : "GENERATE PAPER";
     generateSpinner.classList.toggle("hidden", !isLoading);
   }
 
@@ -1142,12 +1142,12 @@
 
     const classDisplay = data.class === 'both' ? "Class 11th & 12th" : `Class ${data.class}`;
     const markingHint = data.paper === "advanced"
-      ? "TYPICAL MARKING (JEE Adv) &mdash; Single: +3 / âˆ’1 &nbsp;|&nbsp; Multiple: +4 (+3/+2/+1 partial) / âˆ’2 &nbsp;|&nbsp; Numerical: +4 / 0"
-      : "OFFICIAL MARKING (JEE Main 2025/2026) &mdash; MCQ: +4 / âˆ’1 &nbsp;|&nbsp; Numerical: +4 / âˆ’1";
+      ? "TYPICAL MARKING (JEE Adv) &mdash; Single: +3 / −1 &nbsp;|&nbsp; Multiple: +4 (+3/+2/+1 partial) / −2 &nbsp;|&nbsp; Numerical: +4 / 0"
+      : "OFFICIAL MARKING (JEE Main 2025/2026) &mdash; MCQ: +4 / −1 &nbsp;|&nbsp; Numerical: +4 / −1";
 
     paperMeta.innerHTML = `
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="font-display text-2xl font-bold text-ink">Practice Paper â€” ${paperLabel}</h2>
+        <h2 class="font-display text-2xl font-bold text-ink">Practice Paper — ${paperLabel}</h2>
         <span class="font-mono text-xs text-pencil">${new Date().toLocaleDateString()}</span>
       </div>
       <p class="font-mono text-xs text-pencil mt-1">${escapeHtml(classDisplay)} &middot; ${questions.length} questions &middot; ${escapeHtml(data.difficulty)} &middot; ${escapeHtml(subjectsUsed.join(", "))}</p>
@@ -1166,7 +1166,7 @@
 
       const sectionHeader = document.createElement("h3");
       sectionHeader.className = "font-display font-semibold text-ink text-sm tracking-widest border-b border-ink pb-1.5 mt-6";
-      sectionHeader.textContent = `SECTION â€” ${subject.toUpperCase()}`;
+      sectionHeader.textContent = `SECTION — ${subject.toUpperCase()}`;
       paperBody.appendChild(sectionHeader);
 
       const wrap = document.createElement("div");
@@ -1368,7 +1368,7 @@
       : "";
 
     applyServerSolutionsToCards(paperBody, currentPaper.questions, solutions, {
-      explanationLabel: "SOLUTION â€”",
+      explanationLabel: "SOLUTION —",
       formatMath: formatMathText,
       getCorrectLettersFn: getCorrectLetters,
     });
@@ -1457,7 +1457,7 @@
           <div class="border-2 border-ink px-4 py-2 bg-paper text-right">
             <span class="font-mono text-[10px] text-pencil block uppercase font-bold">TOTAL SCORE</span>
             <span class="font-display text-2xl font-bold text-ink">${score} <span class="text-xs font-normal text-pencil">/ ${maxMarks}</span></span>
-            <span class="font-mono text-[10px] text-examred block">âˆ’${negativeMarksLost} neg marks</span>
+            <span class="font-mono text-[10px] text-examred block">−${negativeMarksLost} neg marks</span>
           </div>
           <div class="border-2 border-jeeblue px-4 py-2 bg-jeeblue/5 text-right">
             <span class="font-mono text-[10px] text-jeeblue block uppercase font-bold">EST. PERCENTILE${paperAIPercentile != null ? " / PAPER AI" : ""}</span>
@@ -1559,7 +1559,7 @@
         <td class="p-3 text-right font-bold text-jeeblue">
           ${subjectPercentiles[subj] != null
             ? `${subjectPercentiles[subj]}%ile`
-            : "â€”"}
+            : "—"}
         </td>
 
       </tr>
@@ -1592,7 +1592,7 @@
 
         <div class="p-4 border-2 border-emerald-600/30 bg-emerald-600/5">
           <div class="flex items-center gap-2 mb-2.5">
-            <span class="w-5 h-5 bg-emerald-700 text-white text-xs flex items-center justify-center font-bold rounded-full">âœ“</span>
+            <span class="w-5 h-5 bg-emerald-700 text-white text-xs flex items-center justify-center font-bold rounded-full">✓</span>
             <h5 class="font-display font-bold text-sm text-ink uppercase">Mastered Topics (High Accuracy)</h5>
           </div>
           ${strongTopics.length > 0 ? `

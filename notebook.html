@@ -252,7 +252,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm pt-xs">
                 <button id="revForgotBtn" type="button" class="paper-btn-secondary w-full border-examred text-examred hover:bg-examred hover:text-paper">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
-                  <span>Didn't Know (Box 1 Â· Tomorrow)</span>
+                  <span>Didn't Know (Box 1 · Tomorrow)</span>
                 </button>
                 <button id="revKnewBtn" type="button" class="paper-btn-primary w-full bg-emerald border-ink hover:bg-ink">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
@@ -315,7 +315,7 @@
                 <span class="material-symbols-outlined text-label-md text-ink" aria-hidden="true">event</span>
                 <span>Next due</span>
               </span>
-              <span id="sumNextDue" class="font-label text-label-md text-ink font-semibold uppercase">â€”</span>
+              <span id="sumNextDue" class="font-label text-label-md text-ink font-semibold uppercase">—</span>
             </div>
 
             <div class="w-full flex flex-col gap-sm pt-xs">
@@ -405,7 +405,7 @@
         <!-- Inline Vault Practice Runner -->
         <div id="vaultPracticeView" class="hidden space-y-md max-w-3xl mx-auto">
           <div class="bg-paper border-2 border-ink px-lg py-md flex items-center justify-between gap-sm">
-            <span id="vaultPracticeMeta" class="font-label text-xs uppercase font-bold text-ink">Vault Practice Â· 0 / 0</span>
+            <span id="vaultPracticeMeta" class="font-label text-xs uppercase font-bold text-ink">Vault Practice · 0 / 0</span>
             <button id="exitVaultPracticeBtn" type="button" class="font-label text-xs text-examred uppercase hover:underline cursor-pointer">Close Practice</button>
           </div>
           <div id="vaultPracticeCards" class="space-y-lg"></div>
@@ -415,7 +415,7 @@
           <div id="emptyVaultMascot" class="flex justify-center"></div>
           <h2 class="font-display text-headline-md text-ink">Your Question Vault is empty</h2>
           <p class="font-body text-body-md text-graphite max-w-md mx-auto">
-            After submitting any mock test or Most Missed question, click the star button (<strong>â˜† Vault</strong>) on cards you want to save for zero-quota drills.
+            After submitting any mock test or Most Missed question, click the star button (<strong>☆ Vault</strong>) on cards you want to save for zero-quota drills.
           </p>
           <a href="practice.html" class="paper-btn-primary">Start a Test</a>
         </div>
@@ -677,7 +677,7 @@
   if (tabSheetsBtn) tabSheetsBtn.addEventListener("click", () => setTab("sheets"));
   if (tabVaultBtn) tabVaultBtn.addEventListener("click", () => setTab("vault"));
 
-  // â”€â”€ Vault Management & Zero-Quota Practice Set (Part B4) â”€â”€
+  // ── Vault Management & Zero-Quota Practice Set (Part B4) ──
   let vaultItems = [];
   let vaultLoadedForUid = null;
   const vaultExamFilter = document.getElementById("vaultExamFilter");
@@ -753,18 +753,18 @@
                 <span class="font-label text-xs font-semibold text-ink">${escapeHtml(v.subject || "General")}</span>
                 <span class="font-label text-xs text-pencil">&middot; ${escapeHtml(v.topic || "Topic")}</span>
               </div>
-              <button type="button" data-vault-remove="${escapeHtml(v.id)}" class="px-2 py-1 border border-examred text-examred font-label text-[10px] uppercase hover:bg-examred hover:text-paper cursor-pointer">Remove â˜…</button>
+              <button type="button" data-vault-remove="${escapeHtml(v.id)}" class="px-2 py-1 border border-examred text-examred font-label text-[10px] uppercase hover:bg-examred hover:text-paper cursor-pointer">Remove ★</button>
             </div>
             <div class="font-body text-body-md text-ink leading-relaxed">${formatMathText(v.question || "")}</div>
             ${optHtml}
             <div class="bg-emerald-tint border border-emerald px-sm py-xs text-xs font-label text-ink font-semibold">
-              Answer: ${escapeHtml(v.correctAnswer || "â€”")}
+              Answer: ${escapeHtml(v.correctAnswer || "—")}
             </div>
             <div class="bg-paper border-l-2 border-jeeblue px-sm py-xs text-xs text-graphite">
               ${formatMathText(v.explanation || "No explanation saved.")}
             </div>
             <div class="flex items-center gap-xs pt-xs">
-              <input type="text" value="${escapeHtml(v.note || "")}" data-vault-note="${escapeHtml(v.id)}" placeholder="Add personal recall noteâ€¦" class="flex-1 border border-gridline bg-paper px-sm py-1 text-xs text-ink" />
+              <input type="text" value="${escapeHtml(v.note || "")}" data-vault-note="${escapeHtml(v.id)}" placeholder="Add personal recall note…" class="flex-1 border border-gridline bg-paper px-sm py-1 text-xs text-ink" />
               <button type="button" data-vault-save-note="${escapeHtml(v.id)}" class="px-2.5 py-1 border border-ink bg-white text-ink font-label text-[10px] uppercase hover:bg-ink hover:text-paper cursor-pointer">Save Note</button>
             </div>
           </article>
@@ -854,7 +854,7 @@
     }
     const set = pool.slice(0, VAULT_PRACTICE_DEFAULT_SIZE);
     const letters = ["A", "B", "C", "D"];
-    document.getElementById("vaultPracticeMeta").textContent = `Vault Practice Â· ${set.length} Questions Â· 0 Quota Used`;
+    document.getElementById("vaultPracticeMeta").textContent = `Vault Practice · ${set.length} Questions · 0 Quota Used`;
     vaultPracticeCards.innerHTML = set
       .map((q, idx) => {
         const opts = Array.isArray(q.options) ? q.options : [];
@@ -873,7 +873,7 @@
               <button type="button" data-vp-reveal="${idx}" class="paper-btn-secondary py-1.5 px-3 text-xs">Show Answer &amp; Solution</button>
             </div>
             <div class="hidden border-t border-gridline pt-sm space-y-xs" data-vp-sol="${idx}">
-              <div class="font-label text-xs text-emerald font-bold">Correct Answer: ${escapeHtml(q.correctAnswer || "â€”")}</div>
+              <div class="font-label text-xs text-emerald font-bold">Correct Answer: ${escapeHtml(q.correctAnswer || "—")}</div>
               <div class="bg-paper border-l-2 border-jeeblue px-sm py-xs text-xs text-graphite">${formatMathText(q.explanation || "")}</div>
             </div>
           </article>
@@ -907,7 +907,7 @@
     vaultListEl.classList.remove("hidden");
   });
 
-  // â”€â”€ Chapter Revision Sheets (Part B1) â”€â”€
+  // ── Chapter Revision Sheets (Part B1) ──
   const sheetExamSelect = document.getElementById("sheetExamSelect");
   const sheetSubjectSelect = document.getElementById("sheetSubjectSelect");
   const sheetChapterSelect = document.getElementById("sheetChapterSelect");
@@ -994,10 +994,10 @@
     if (!subject || !chapter) return;
     const tier = getChapterWeightageLevel(exam, subject, chapter);
     loadSheetBtn.disabled = true;
-    loadSheetBtn.textContent = "Loadingâ€¦";
+    loadSheetBtn.textContent = "Loading…";
     if (statusBox) {
       statusBox.classList.remove("hidden");
-      statusBox.textContent = `Fetching revision sheet for ${subject} Â· ${chapter}...`;
+      statusBox.textContent = `Fetching revision sheet for ${subject} · ${chapter}...`;
     }
 
     try {
@@ -1007,10 +1007,10 @@
       const formulas = Array.isArray(sheet.keyFormulas) ? sheet.keyFormulas : [];
       const pitfalls = Array.isArray(sheet.commonPitfalls) ? sheet.commonPitfalls : [];
 
-      if (badgeEl) badgeEl.textContent = `${exam.toUpperCase()} Â· ${subject.toUpperCase()}`;
+      if (badgeEl) badgeEl.textContent = `${exam.toUpperCase()} · ${subject.toUpperCase()}`;
       if (titleEl) titleEl.textContent = chapter;
       if (weightNoteEl) {
-        weightNoteEl.textContent = `Exam Weightage: ${tier} Â· ${res?.cached ? "Loaded from shared cache (0 quota used)" : "Freshly generated sheet"}`;
+        weightNoteEl.textContent = `Exam Weightage: ${tier} · ${res?.cached ? "Loaded from shared cache (0 quota used)" : "Freshly generated sheet"}`;
       }
       if (ctaEl) {
         ctaEl.href = `${examGeneratorUrl(exam)}?topic=${encodeURIComponent(chapter)}&weak=1`;
@@ -1100,7 +1100,7 @@
       mistakesList.innerHTML = "";
       renderEmptyState(notebookEmptyState, {
         title: "Your Mistake Notebook is clean",
-        body: "Complete a practice test first â€” every wrong question you score lands here for spaced revision.",
+        body: "Complete a practice test first — every wrong question you score lands here for spaced revision.",
         actionLabel: "Practise a New Paper",
         actionHref: "practice.html",
         withMascot: true,
@@ -1169,8 +1169,8 @@
                 .join("")}
             </div>`
           : `<div class="mt-sm flex flex-wrap gap-md font-label text-xs">
-              <span class="border border-examred px-2 py-0.5 text-examred">Your answer: ${escapeHtml(m.lastGiven || "â€”")}</span>
-              <span class="border border-emerald bg-emerald-tint px-2 py-0.5 text-ink font-semibold">Correct: ${escapeHtml(m.correctAnswer || "â€”")}</span>
+              <span class="border border-examred px-2 py-0.5 text-examred">Your answer: ${escapeHtml(m.lastGiven || "—")}</span>
+              <span class="border border-emerald bg-emerald-tint px-2 py-0.5 text-ink font-semibold">Correct: ${escapeHtml(m.correctAnswer || "—")}</span>
             </div>`;
 
         const tagButtonsHtml = Object.values(MISTAKE_TAGS)
@@ -1484,14 +1484,14 @@
     const nextWinBox = Math.min(5, box + 1);
     const nextWinDays = SRS_INTERVALS_DAYS[nextWinBox] || 1;
     document.getElementById("revKnewLabel").textContent =
-      nextWinBox >= 5 ? "Got It (Master Â· Box 5)" : `Got It (Box ${nextWinBox} Â· +${nextWinDays}d)`;
+      nextWinBox >= 5 ? "Got It (Master · Box 5)" : `Got It (Box ${nextWinBox} · +${nextWinDays}d)`;
 
     const badge = examBadgeInfo(card.exam);
     const revExamChip = document.getElementById("revExamChip");
     revExamChip.textContent = badge.label;
     revExamChip.className = `font-label text-[10px] border px-2 py-0.5 uppercase font-bold ${badge.cls}`;
 
-    document.getElementById("revSubjectTopic").textContent = `${card.subject || ""} Â· ${card.topic || ""}`;
+    document.getElementById("revSubjectTopic").textContent = `${card.subject || ""} · ${card.topic || ""}`;
     const tagInfo = MISTAKE_TAGS[card.tag] || MISTAKE_TAGS.concept;
     const revTagChip = document.getElementById("revTagChip");
     revTagChip.textContent = tagInfo.shortLabel;
@@ -1557,7 +1557,7 @@
       }
     });
 
-    document.getElementById("revCorrectAnswer").textContent = String(card.correctAnswer || "â€”");
+    document.getElementById("revCorrectAnswer").textContent = String(card.correctAnswer || "—");
     document.getElementById("revExplanation").innerHTML = card.explanation
       ? formatMathText(card.explanation)
       : "Review the formula or NCERT concept carefully before rating your recall.";
@@ -1601,9 +1601,9 @@
 
     document.getElementById("sumReviewedCount").textContent = String(total);
     document.getElementById("sumCorrectFrac").textContent = `${localKnew} / ${total}`;
-    document.getElementById("sumXpBadge").textContent = "SAVINGâ€¦";
-    document.getElementById("sumStreakVal").textContent = "â€”";
-    document.getElementById("sumNextDue").textContent = "Updating scheduleâ€¦";
+    document.getElementById("sumXpBadge").textContent = "SAVING…";
+    document.getElementById("sumStreakVal").textContent = "—";
+    document.getElementById("sumNextDue").textContent = "Updating schedule…";
     document.getElementById("sumFooterStats").textContent = "";
 
     let summary = null;
@@ -1662,7 +1662,7 @@
         movedToBox1Count: movedToBox1,
         promotedCount: promoted,
         tomorrowCount,
-        nextDueLabel: tomorrowCount > 0 ? `Tomorrow Â· ${tomorrowCount} card${tomorrowCount === 1 ? "" : "s"}` : "Schedule updated",
+        nextDueLabel: tomorrowCount > 0 ? `Tomorrow · ${tomorrowCount} card${tomorrowCount === 1 ? "" : "s"}` : "Schedule updated",
         xpAwarded: total > 0 ? 20 : 0,
         streak: 1,
         streakGrew: false,
@@ -1680,7 +1680,7 @@
     document.getElementById("sumStreakVal").textContent = `${streak} ${streak === 1 ? "weekend" : "weekends"}`;
     document.getElementById("sumStreakSub").textContent = summary?.streakGrew ? "Weekend streak grew +1" : streak > 0 ? "Weekend streak active" : "Do a Sat/Sun session to start";
     document.getElementById("sumNextDue").textContent = summary?.nextDueLabel || "Schedule updated";
-    document.getElementById("sumFooterStats").textContent = `${moved1} card${moved1 === 1 ? "" : "s"} moved to Box 1 Â· ${promoted} card${promoted === 1 ? "" : "s"} promoted`;
+    document.getElementById("sumFooterStats").textContent = `${moved1} card${moved1 === 1 ? "" : "s"} moved to Box 1 · ${promoted} card${promoted === 1 ? "" : "s"} promoted`;
   }
 
   function normalizeMistakeCard(id, data = {}) {

@@ -341,7 +341,7 @@
       const d = typeof isoOrTs === "number" ? new Date(isoOrTs) : new Date(isoOrTs);
       return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
     } catch {
-      return "â€”";
+      return "—";
     }
   }
 
@@ -655,7 +655,7 @@
     historyList.innerHTML = filtered
       .map((h, idx) => {
         const acc = h.accuracy != null ? Math.round(Number(h.accuracy)) : 0;
-        const scoreText = h.score != null && h.maxMarks != null ? `${h.score} / ${h.maxMarks}` : "â€”";
+        const scoreText = h.score != null && h.maxMarks != null ? `${h.score} / ${h.maxMarks}` : "—";
         const percentile = h.percentile != null ? `${Number(h.percentile).toFixed(1)} %ILE` : null;
         const metaParts = [h.paperType, h.classStd, h.difficulty].filter(Boolean);
         const skipped = h.skipped != null ? h.skipped : Math.max(0, (h.totalQuestions || 0) - (h.attempted || 0));
@@ -667,7 +667,7 @@
                 <span class="px-sm py-xs border font-label text-label-md uppercase font-semibold ${examBadgeCls(h.exam)}">${examLabel(h.exam)}</span>
                 <span class="font-label text-label-md text-pencil uppercase tabular-nums">${formatDate(h.date || h.timestamp)}</span>
               </div>
-              <h2 class="font-title text-title-md text-ink leading-snug">${escapeHtml(metaParts.join(" Â· ") || "Practice Paper")}</h2>
+              <h2 class="font-title text-title-md text-ink leading-snug">${escapeHtml(metaParts.join(" · ") || "Practice Paper")}</h2>
               <div class="grid grid-cols-2 gap-sm border-t border-gridline pt-sm">
                 <div class="flex flex-col gap-xs">
                   <span class="font-label text-label-sm text-pencil uppercase">Score</span>
@@ -758,10 +758,10 @@
     const skipped = computed ? computed.skipped : (h.skipped != null ? h.skipped : Math.max(0, totalQuestions - attempted));
     const negMarksLost = computed ? computed.negativeMarksLost : (h.negativeMarksLost ?? null);
     const acc = computed ? computed.accuracy : (h.accuracy != null ? Math.round(Number(h.accuracy)) : 0);
-    const scoreText = score != null && maxMarks != null ? `${score} / ${maxMarks}` : "â€”";
+    const scoreText = score != null && maxMarks != null ? `${score} / ${maxMarks}` : "—";
     const pct = score != null && maxMarks ? Math.round((score / maxMarks) * 100) : null;
     const estPercentileVal = computed ? computed.percentileEst : h.percentile;
-    const percentile = estPercentileVal != null ? Number(estPercentileVal).toFixed(2) : "â€”";
+    const percentile = estPercentileVal != null ? Number(estPercentileVal).toFixed(2) : "—";
     const rankEst = computed ? computed.rankEst : h.rankEst;
     const bd = computed ? computed.subjectBreakdown : (h.subjectBreakdown || {});
     const keys = Object.keys(bd);
@@ -789,7 +789,7 @@
                       <td class="p-sm text-center">${s.attempted || 0} / ${s.total || 0}</td>
                       <td class="p-sm text-center text-emerald font-bold">${s.correct || 0}</td>
                       <td class="p-sm text-center text-examred font-bold">${s.incorrect ?? s.wrong ?? 0}</td>
-                      <td class="p-sm text-right font-bold text-ink">${s.marks != null ? `${s.marks}${s.maxMarks ? `/${s.maxMarks}` : ""}` : "â€”"}</td>
+                      <td class="p-sm text-right font-bold text-ink">${s.marks != null ? `${s.marks}${s.maxMarks ? `/${s.maxMarks}` : ""}` : "—"}</td>
                     </tr>`;
                   })
                   .join("")}
@@ -803,7 +803,7 @@
       <div class="flex flex-wrap items-start justify-between gap-md">
         <div>
           <span class="px-sm py-xs border font-label text-[10px] uppercase font-bold ${examBadgeCls(exam)}">${examLabel(exam)}</span>
-          <h2 class="font-display text-headline-lg text-ink mt-sm">${escapeHtml([h.paperType, h.classStd, h.difficulty].filter(Boolean).join(" Â· ") || "Saved Test Scorecard")}</h2>
+          <h2 class="font-display text-headline-lg text-ink mt-sm">${escapeHtml([h.paperType, h.classStd, h.difficulty].filter(Boolean).join(" · ") || "Saved Test Scorecard")}</h2>
           <p class="font-label text-xs text-pencil mt-xs">${formatDate(h.date || h.timestamp)} &middot; ${formatDuration(h.timeSpentSeconds)}</p>
         </div>
         <div class="flex flex-wrap gap-sm">
@@ -825,17 +825,17 @@
         </div>
         <div class="bg-white border-2 border-jeeblue p-md">
           <span class="font-label text-[10px] text-jeeblue uppercase block">Est. Percentile</span>
-          <span class="font-display text-headline-md text-jeeblue font-bold tabular-nums">${percentile === "â€”" ? "â€”" : `${percentile}%`}</span>
+          <span class="font-display text-headline-md text-jeeblue font-bold tabular-nums">${percentile === "—" ? "—" : `${percentile}%`}</span>
           ${rankEst ? `<span class="font-label text-[10px] text-pencil block">Est. AIR ~${rankEst.toLocaleString()}</span>` : ""}
         </div>
         <div class="bg-white border-2 border-ink p-md">
           <span class="font-label text-[10px] text-pencil uppercase block">Neg. Marks</span>
-          <span class="font-display text-headline-md text-examred font-bold tabular-nums">${negMarksLost != null ? `-${negMarksLost}` : "â€”"}</span>
+          <span class="font-display text-headline-md text-examred font-bold tabular-nums">${negMarksLost != null ? `-${negMarksLost}` : "—"}</span>
           <span class="font-label text-[10px] text-pencil block">${skipped} skipped</span>
         </div>
       </div>
 
-      ${percentile !== "â€”" ? `<p class="font-label text-xs text-pencil">${ESTIMATE_DISCLAIMER}</p>` : ""}
+      ${percentile !== "—" ? `<p class="font-label text-xs text-pencil">${ESTIMATE_DISCLAIMER}</p>` : ""}
 
       ${subjectRows}
       <div id="historyTimeAnalysisBox"></div>

@@ -1,6 +1,7 @@
 import { authenticateRequest, hasRecentAuthTime, isAdminIdentity, sendJson } from "../_lib/auth.js";
 import { isValidFirestoreDocId } from "../_lib/http.js";
 import { awardTestRewards } from "../_lib/rewards.js";
+import { recordAdminAudit } from "../_lib/telemetry.js";
 import { getExamBenchmarkSecPerQ } from "../../js/exam-config.js";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
@@ -256,6 +257,15 @@ export default async function handler(req, res) {
         decision: body.decision,
         adminEmail: email || "",
       });
+      if (out.statusCode === 200) {
+        recordAdminAudit(db, {
+          adminEmail: email || "",
+          action: "resolve_integrity",
+          category: "integrity",
+          targetId: String(body.sessionId || ""),
+          summary: `Marked integrity review ${body.decision}`,
+        }).catch(() => {});
+      }
       return sendJson(res, out.statusCode, out.body, corsHeaders);
     }
     if (action === "get-accommodation") {
@@ -272,12 +282,30 @@ export default async function handler(req, res) {
         extraMinutes: body.extraMinutes,
         adminEmail: email || "",
       });
+      if (out.statusCode === 200) {
+        recordAdminAudit(db, {
+          adminEmail: email || "",
+          action: "set_accommodation",
+          category: "students",
+          targetId: String(body.targetUid || ""),
+          summary: `Updated extra time: ${out.body?.extraTimePercent || 0}% / ${out.body?.extraMinutes || 0}m`,
+        }).catch(() => {});
+      }
       return sendJson(res, out.statusCode, out.body, corsHeaders);
     }
 
     const metrics = await collectAdminMetrics(db, {
       pruneSessions: action === "prune-sessions",
     });
+    if (action === "prune-sessions") {
+      recordAdminAudit(db, {
+        adminEmail: email || "",
+        action: "prune_sessions",
+        category: "system",
+        targetId: "",
+        summary: `Pruned ${metrics.prunedSessions || 0} expired session doc(s)`,
+      }).catch(() => {});
+    }
     return sendJson(res, 200, metrics, corsHeaders);
   } catch (err) {
     console.error("admin-metrics error:", err?.message || "unknown");

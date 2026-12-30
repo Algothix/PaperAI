@@ -201,7 +201,7 @@ export async function consumeUidRateLimit(
         },
         { merge: true }
       );
-      return { allowed: true, count: countAfter(nextCount), limit, resetAt, retryAfterSec: 0 };
+      return { allowed: true, count: nextCount, limit, resetAt, retryAfterSec: 0 };
     });
   } catch {
     if (uidRlFallback.size > 2000) uidRlFallback.clear();

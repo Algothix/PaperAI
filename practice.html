@@ -22,7 +22,7 @@
     <section class="flex flex-col gap-xs motion-enter">
       <span class="font-label text-label-md text-pencil uppercase tracking-widest">TEST GENERATOR</span>
       <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">What are we practising today?</h1>
-      <p class="font-body text-body-md text-graphite">Configure your exam, mode, class, and question count â€” then open your paper generator ready to launch.</p>
+      <p class="font-body text-body-md text-graphite">Configure your exam, mode, class, and question count — then open your paper generator ready to launch.</p>
     </section>
 
     <!-- 1. Exam Selection Cards -->
@@ -83,7 +83,7 @@
       </div>
     </section>
 
-    <!-- 2b. Unified Exam Security Mode Selector (Strict vs Simulator â€” No Practice Mode) -->
+    <!-- 2b. Unified Exam Security Mode Selector (Strict vs Simulator — No Practice Mode) -->
     <section id="examEngineModeSection" class="flex flex-col gap-xs">
       <div class="flex items-center justify-between gap-sm">
         <span class="font-label text-label-md text-pencil uppercase tracking-widest">EXAM ENGINE</span>
@@ -277,7 +277,7 @@
         moreWrap.classList.toggle("hidden", !hasHidden);
         moreBtn.textContent = showAllPracticeExams
           ? "Show only my goal exams"
-          : `More exams (${resolved.otherExamKeys.map((k) => (k === "mhtcet" ? "MHT-CET" : k.toUpperCase())).join(", ")}) â†’`;
+          : `More exams (${resolved.otherExamKeys.map((k) => (k === "mhtcet" ? "MHT-CET" : k.toUpperCase())).join(", ")}) →`;
       }
 
       syncExamUI();
@@ -394,7 +394,7 @@
           const active = state.numQuestions === c;
           return `<button type="button" data-count="${c}" class="count-choice min-h-11 px-sm py-xs border-2 border-ink font-label text-xs uppercase cursor-pointer ${
             active ? "bg-ink text-paper paper-stamp-shadow" : "bg-white text-ink hover:bg-paper"
-          }">${c} Qs Â· ${mins}m</button>`;
+          }">${c} Qs · ${mins}m</button>`;
         })
         .join("");
       wrap.querySelectorAll(".count-choice").forEach((b) =>
@@ -406,7 +406,7 @@
 
       const chip = document.getElementById("countSummaryChip");
       const durMin = Math.round(getExamDurationSec(state.exam, state.numQuestions) / 60);
-      if (chip) chip.textContent = `${state.numQuestions} Qs Â· ${durMin}m`;
+      if (chip) chip.textContent = `${state.numQuestions} Qs · ${durMin}m`;
     }
 
     function syncModeUI() {
@@ -604,7 +604,7 @@
           const byokOn = isByokActive();
           const sourceChip = document.getElementById("practiceKeySourceChip");
           if (sourceChip) {
-            sourceChip.textContent = byokOn ? `Your key Â· ${getByokModel()}` : "Paper AI key";
+            sourceChip.textContent = byokOn ? `Your key · ${getByokModel()}` : "Paper AI key";
             sourceChip.classList.toggle("border-emerald", byokOn);
             sourceChip.classList.toggle("text-emerald", byokOn);
           }
@@ -632,7 +632,7 @@
             const updateCountdown = () => {
               const diff = firstTs + QUOTA_WINDOW_MS - Date.now();
               if (used === 0 || diff <= 0) {
-                document.getElementById("quotaResetLabel").textContent = `${left} of ${QUOTA_LIMIT} left Â· Full quota ready`;
+                document.getElementById("quotaResetLabel").textContent = `${left} of ${QUOTA_LIMIT} left · Full quota ready`;
               } else {
                 const h = Math.floor(diff / 3600000);
                 const m = Math.floor((diff % 3600000) / 60000);

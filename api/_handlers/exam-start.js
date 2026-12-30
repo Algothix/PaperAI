@@ -14,6 +14,8 @@ import {
 } from "../_lib/exam-engine.js";
 import { finalizeExamSession } from "../_lib/exam-finalize.js";
 import { runWithIdempotency } from "../_lib/idempotency.js";
+import { recordActivityEvent } from "../_lib/telemetry.js";
+import { resolveBankKey, resolvePaperPart, getMarksScheme } from "../_lib/exam-patterns.js";
 
 const ALLOWED_MODES = new Set([EXAM_MODES.STRICT, EXAM_MODES.SIMULATOR]);
 
@@ -306,11 +308,15 @@ export async function runExamStart(
   const deadline = startAt + totalDurationSec * 1000;
   const watermark = buildWatermarkMeta(displayName, email, sessionId);
 
+  const resolvedBankKey = resolveBankKey({ exam: examKey, paper: config.paper, bankKey: config.bankKey });
   const examSessionDoc = {
     sessionId,
     uid,
     exam: examKey,
     paper: config.paper || null,
+    bankKey: resolvedBankKey,
+    ...(resolvedBankKey === "jee_advanced" ? { paperPart: resolvePaperPart(config) } : {}),
+    marksScheme: getMarksScheme(resolvedBankKey),
     group: config.group || null,
     classStd: config.classStd || "",
     difficulty: config.difficulty || "",
@@ -373,6 +379,8 @@ export async function runExamStart(
     console.error("exam-start write failed:", err?.message || err);
     return { status: 500, body: { error: "Could not start strict exam session." } };
   }
+
+  recordActivityEvent(db, { uid, type: "test_started", exam: examKey, sessionId, nowMs: startAt }).catch(() => {});
 
   return {
     status: 200,

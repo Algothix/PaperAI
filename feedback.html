@@ -51,19 +51,19 @@
             <span id="ratingLabelText" class="font-mono text-label-md text-pencil uppercase">Select 1 to 5 stars</span>
           </div>
           <div id="starRadioGroup" role="radiogroup" aria-label="Rate Paper AI from 1 to 5 stars" class="flex items-center gap-sm">
-            <button type="button" role="radio" aria-checked="false" aria-label="1 star â€” Needs work" data-rating="1" tabindex="0" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+            <button type="button" role="radio" aria-checked="false" aria-label="1 star — Needs work" data-rating="1" tabindex="0" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
               <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="2 stars â€” Fair" data-rating="2" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+            <button type="button" role="radio" aria-checked="false" aria-label="2 stars — Fair" data-rating="2" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
               <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="3 stars â€” Good" data-rating="3" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+            <button type="button" role="radio" aria-checked="false" aria-label="3 stars — Good" data-rating="3" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
               <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="4 stars â€” Very good" data-rating="4" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+            <button type="button" role="radio" aria-checked="false" aria-label="4 stars — Very good" data-rating="4" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
               <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="5 stars â€” Love it" data-rating="5" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
+            <button type="button" role="radio" aria-checked="false" aria-label="5 stars — Love it" data-rating="5" tabindex="-1" class="star-btn w-12 h-12 border-2 border-ink bg-paper flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-ink">
               <span class="material-symbols-outlined text-[26px] text-pencil select-none">star</span>
             </button>
           </div>
@@ -115,7 +115,7 @@
             class="w-full border-2 border-ink bg-white p-md font-body text-body-md text-ink resize-y"
           ></textarea>
           <p class="font-mono text-[11px] text-pencil">
-            Minimum 10 characters Â· Plain text only (links and HTML tags are blocked for student safety).
+            Minimum 10 characters · Plain text only (links and HTML tags are blocked for student safety).
           </p>
         </div>
 
@@ -124,7 +124,7 @@
           <label class="flex items-start gap-sm cursor-pointer">
             <input id="allowPublicInput" type="checkbox" class="mt-1 w-4 h-4 border-2 border-ink accent-jeeblue shrink-0" />
             <span class="font-body text-body-md text-graphite">
-              You may feature my quote in Student Voices on the home page (displayed strictly as first name + last initial, e.g. <strong id="previewDisplayName" class="text-ink">Meera K.</strong> â€” never my email).
+              You may feature my quote in Student Voices on the home page (displayed strictly as first name + last initial, e.g. <strong id="previewDisplayName" class="text-ink">Meera K.</strong> — never my email).
             </span>
           </label>
           <label class="flex items-start gap-sm cursor-pointer">
@@ -256,7 +256,7 @@
 
     function applyStarSelection(rating, { popIndex = 0 } = {}) {
       selectedRating = rating;
-      ratingLabelText.textContent = rating ? `${rating}/5 Â· ${RATING_LABELS[rating]}` : "Select 1 to 5 stars";
+      ratingLabelText.textContent = rating ? `${rating}/5 · ${RATING_LABELS[rating]}` : "Select 1 to 5 stars";
       starButtons.forEach((btn) => {
         const val = Number(btn.dataset.rating);
         const icon = btn.querySelector(".material-symbols-outlined");

@@ -1,0 +1,1141 @@
+/* Paper Admin Dashboard 2.0 — Phase 1 Scoped Styles
+ * Preserves Paper AI navy/blue/off-white grid aesthetic, sharp 0px corners,
+ * light & dark themes (html.dark / body.dark), and zero backdrop-blur.
+ */
+
+.adm2-shell {
+  display: flex;
+  min-height: calc(100vh - 57px);
+  width: 100%;
+  position: relative;
+}
+
+/* Sidebar (Desktop sticky, Mobile drawer) */
+.adm2-sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  background-color: #ffffff;
+  border-right: 2px solid #0b1d33;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 57px;
+  height: calc(100vh - 57px);
+  overflow-y: auto;
+  z-index: 25;
+  transition: width 0.16s ease;
+}
+
+.adm2-sidebar.adm2-collapsed {
+  width: 66px;
+}
+
+.adm2-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px;
+  border-bottom: 1px solid #dce6f0;
+  gap: 8px;
+}
+
+.adm2-sidebar-title {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5b6472;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm2-sidebar.adm2-collapsed .adm2-sidebar-title,
+.adm2-sidebar.adm2-collapsed .adm2-nav-group-label,
+.adm2-sidebar.adm2-collapsed .adm2-nav-label,
+.adm2-sidebar.adm2-collapsed .adm2-nav-pill,
+.adm2-sidebar.adm2-collapsed .adm2-sidebar-foot {
+  display: none;
+}
+
+.adm2-icon-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #0b1d33;
+  background-color: #f7f4ec;
+  color: #0b1d33;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.adm2-icon-btn:hover {
+  background-color: #0b1d33;
+  color: #f7f4ec;
+}
+
+.adm2-nav-group {
+  padding: 10px 8px 4px;
+}
+
+.adm2-nav-group-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5b6472;
+  padding: 4px 8px 6px;
+}
+
+.adm2-nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #0b1d33;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 2px;
+}
+
+.adm2-sidebar.adm2-collapsed .adm2-nav-btn {
+  justify-content: center;
+  padding: 9px 6px;
+}
+
+.adm2-nav-btn:hover {
+  background-color: #f7f4ec;
+  border-color: #dce6f0;
+}
+
+.adm2-nav-btn[aria-current="page"] {
+  background-color: #0b1d33;
+  color: #f7f4ec;
+  border-color: #0b1d33;
+}
+
+.adm2-nav-btn:focus-visible,
+.adm2-icon-btn:focus-visible,
+.adm2-range-btn:focus-visible,
+.adm2-btn:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.adm2-nav-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.adm2-nav-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm2-nav-pill {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border: 1px solid #dce6f0;
+  color: #5b6472;
+  background-color: #f7f4ec;
+  flex-shrink: 0;
+}
+
+.adm2-nav-btn[aria-current="page"] .adm2-nav-pill {
+  border-color: rgba(247, 244, 236, 0.4);
+  color: #f7f4ec;
+  background-color: transparent;
+}
+
+.adm2-nav-pill.is-alert {
+  border-color: #c83e37;
+  background-color: #c83e37;
+  color: #ffffff;
+}
+
+.adm2-sidebar-foot {
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid #dce6f0;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  color: #5b6472;
+  line-height: 1.5;
+}
+
+/* Mobile drawer scrim (no backdrop-blur for low-RAM performance) */
+.adm2-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background-color: rgba(11, 29, 51, 0.58);
+}
+
+.adm2-scrim.is-open {
+  display: block;
+}
+
+.adm2-mobile-menu-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid #0b1d33;
+  background-color: #ffffff;
+  color: #0b1d33;
+  padding: 5px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* Main workspace column */
+.adm2-workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adm2-topbar {
+  background-color: #ffffff;
+  border-bottom: 2px solid #0b1d33;
+  padding: 10px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adm2-range-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.adm2-range-btn {
+  border: 1.5px solid #0b1d33;
+  background-color: #ffffff;
+  color: #0b1d33;
+  padding: 4px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.adm2-range-btn:hover {
+  background-color: #f7f4ec;
+}
+
+.adm2-range-btn[aria-pressed="true"] {
+  background-color: #0b1d33;
+  color: #f7f4ec;
+}
+
+.adm2-custom-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+
+.adm2-custom-dates.hidden {
+  display: none;
+}
+
+.adm2-input,
+.adm2-select {
+  border: 1.5px solid #0b1d33;
+  background-color: #f7f4ec;
+  color: #0b1d33;
+  padding: 5px 8px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+
+.adm2-input:focus,
+.adm2-select:focus {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 0;
+  border-color: #1d4ed8;
+}
+
+.adm2-meta-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  color: #5b6472;
+}
+
+.adm2-btn {
+  border: 1.5px solid #0b1d33;
+  background-color: #0b1d33;
+  color: #f7f4ec;
+  padding: 5px 11px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.adm2-btn:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.adm2-btn-secondary {
+  background-color: #ffffff;
+  color: #0b1d33;
+}
+
+.adm2-btn-secondary:hover {
+  background-color: #f7f4ec;
+  color: #0b1d33;
+  border-color: #0b1d33;
+}
+
+.adm2-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Override main max-width cleanly inside workspace */
+.adm2-workspace > main {
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 20px 40px;
+}
+
+/* Hide legacy horizontal tab strip once sidebar shell is mounted */
+body.adm2-mounted [role="tablist"][aria-label="Admin Portal Sections"] {
+  display: none !important;
+}
+
+/* Hide legacy duplicate student table on overview when v2 Student Directory exists */
+body.adm2-mounted #adm2LegacyTableWrap {
+  display: none;
+}
+
+/* Cards & Typography */
+.adm2-view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.adm2-kicker {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1d4ed8;
+  margin: 0 0 2px;
+}
+
+.adm2-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #0b1d33;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.adm2-subtitle {
+  font-family: "Source Serif 4", serif;
+  font-size: 13px;
+  color: #5b6472;
+  margin: 3px 0 0;
+}
+
+.adm2-section-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5b6472;
+  margin: 18px 0 8px;
+}
+
+.adm2-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+}
+
+.adm2-card {
+  background-color: #ffffff;
+  border: 2px solid #0b1d33;
+  padding: 14px 16px;
+  box-shadow: 3px 3px 0 #0b1d33;
+}
+
+.adm2-kpi-card {
+  background-color: #ffffff;
+  border: 2px solid #0b1d33;
+  padding: 12px 14px;
+  box-shadow: 2px 2px 0 #0b1d33;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.adm2-kpi-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5b6472;
+}
+
+.adm2-kpi-value {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #0b1d33;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm2-kpi-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  color: #5b6472;
+}
+
+.adm2-kpi-value.is-blue { color: #1d4ed8; }
+.adm2-kpi-value.is-emerald { color: #047857; }
+.adm2-kpi-value.is-red { color: #c83e37; }
+.adm2-kpi-value.is-amber { color: #b45309; }
+
+.adm2-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.adm2-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #dce6f0;
+}
+
+.adm2-chart-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0b1d33;
+  margin: 0;
+}
+
+.adm2-chart-meta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  color: #5b6472;
+  text-transform: uppercase;
+}
+
+.adm2-chart-box {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+
+/* Callouts & Notices */
+.adm2-callout {
+  border: 1.5px solid #0b1d33;
+  border-left: 4px solid #1d4ed8;
+  background-color: #f7f4ec;
+  padding: 10px 14px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: #0b1d33;
+  line-height: 1.55;
+  margin-top: 14px;
+}
+
+.adm2-callout.is-warn {
+  border-left-color: #b45309;
+}
+
+.adm2-callout.is-error {
+  border-color: #c83e37;
+  border-left-color: #c83e37;
+  color: #c83e37;
+}
+
+.adm2-callout ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* Tables */
+.adm2-table-wrap {
+  overflow-x: auto;
+  border: 2px solid #0b1d33;
+  background-color: #ffffff;
+}
+
+.adm2-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.adm2-table thead {
+  background-color: #f7f4ec;
+  border-bottom: 1.5px solid #0b1d33;
+}
+
+.adm2-table th {
+  padding: 9px 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5b6472;
+  white-space: nowrap;
+}
+
+.adm2-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #dce6f0;
+  color: #0b1d33;
+  vertical-align: middle;
+}
+
+.adm2-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.adm2-table tbody tr.is-clickable:hover {
+  background-color: #f7f4ec;
+}
+
+.adm2-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  border: 1px solid #0b1d33;
+  background-color: #f7f4ec;
+  color: #0b1d33;
+}
+
+.adm2-badge.is-green { border-color: #047857; color: #047857; background-color: #ecfdf5; }
+.adm2-badge.is-blue { border-color: #1d4ed8; color: #1d4ed8; background-color: #eff6ff; }
+.adm2-badge.is-amber { border-color: #b45309; color: #b45309; background-color: #fffbeb; }
+.adm2-badge.is-red { border-color: #c83e37; color: #c83e37; background-color: #fef2f2; }
+
+/* Retention Cohort Heatmap Cells */
+.adm2-heat-cell {
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #dce6f0;
+  min-width: 72px;
+}
+.adm2-heat-0 { background-color: #f7f4ec; color: #5b6472; }
+.adm2-heat-1 { background-color: #dbeafe; color: #1e3a8a; }
+.adm2-heat-2 { background-color: #93c5fd; color: #0b1d33; }
+.adm2-heat-3 { background-color: #3b82f6; color: #ffffff; }
+.adm2-heat-4 { background-color: #1d4ed8; color: #ffffff; }
+
+/* Assessment Lifecycle Funnel */
+.adm2-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm2-funnel-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 78px;
+  align-items: center;
+  gap: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+
+.adm2-funnel-track {
+  height: 22px;
+  border: 1.5px solid #0b1d33;
+  background-color: #f7f4ec;
+  position: relative;
+}
+
+.adm2-funnel-fill {
+  height: 100%;
+  background-color: #1d4ed8;
+}
+
+/* Filter Toolbar */
+.adm2-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.adm2-filters .adm2-input[type="search"] {
+  min-width: 220px;
+  flex: 1;
+}
+
+/* Pagination */
+.adm2-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: #5b6472;
+}
+
+/* Loading Skeletons & Empty States */
+.adm2-skeleton {
+  height: 76px;
+  border: 2px solid #dce6f0;
+  background-color: #f1ede2;
+}
+
+.adm2-empty {
+  border: 2px dashed #5b6472;
+  background-color: #f7f4ec;
+  padding: 28px 20px;
+  text-align: center;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+  color: #5b6472;
+}
+
+/* Phase 2 / 3 Structured Pending Modules */
+.adm2-roadmap-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.adm2-roadmap-item {
+  border: 1.5px solid #0b1d33;
+  background-color: #f7f4ec;
+  padding: 12px;
+}
+
+.adm2-roadmap-item h4 {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b1d33;
+  margin: 0 0 4px;
+}
+
+.adm2-roadmap-item p {
+  font-family: "Source Serif 4", serif;
+  font-size: 12px;
+  color: #5b6472;
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1024px) {
+  .adm2-mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .adm2-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: 268px;
+    transform: translateX(-100%);
+    transition: transform 0.18s ease;
+    z-index: 45;
+    box-shadow: 6px 0 0 rgba(11, 29, 51, 0.2);
+  }
+
+  .adm2-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .adm2-sidebar.adm2-collapsed {
+    width: 268px;
+  }
+
+  .adm2-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .adm2-topbar {
+    padding: 10px 12px;
+  }
+  .adm2-workspace > main {
+    padding: 14px 12px 32px;
+  }
+  .adm2-funnel-row {
+    grid-template-columns: 92px 1fr 56px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm2-sidebar {
+    transition: none;
+  }
+}
+
+/* ============ DARK MODE (html.dark / body.dark) ============ */
+html.dark .adm2-sidebar,
+body.dark .adm2-sidebar,
+html.dark .adm2-topbar,
+body.dark .adm2-topbar,
+html.dark .adm2-card,
+body.dark .adm2-card,
+html.dark .adm2-kpi-card,
+body.dark .adm2-kpi-card,
+html.dark .adm2-table-wrap,
+body.dark .adm2-table-wrap {
+  background-color: #121e2d;
+  border-color: #1e2d40;
+  color: #e2e8f0;
+  box-shadow: 2px 2px 0 #050a12;
+}
+
+html.dark .adm2-sidebar-head,
+body.dark .adm2-sidebar-head,
+html.dark .adm2-sidebar-foot,
+body.dark .adm2-sidebar-foot,
+html.dark .adm2-chart-head,
+body.dark .adm2-chart-head,
+html.dark .adm2-table td,
+body.dark .adm2-table td {
+  border-color: #1e2d40;
+}
+
+html.dark .adm2-title,
+body.dark .adm2-title,
+html.dark .adm2-kpi-value,
+body.dark .adm2-kpi-value,
+html.dark .adm2-chart-title,
+body.dark .adm2-chart-title,
+html.dark .adm2-table td,
+body.dark .adm2-table td,
+html.dark .adm2-nav-btn,
+body.dark .adm2-nav-btn,
+html.dark .adm2-roadmap-item h4,
+body.dark .adm2-roadmap-item h4 {
+  color: #e2e8f0;
+}
+
+html.dark .adm2-subtitle,
+body.dark .adm2-subtitle,
+html.dark .adm2-kpi-label,
+body.dark .adm2-kpi-label,
+html.dark .adm2-kpi-sub,
+body.dark .adm2-kpi-sub,
+html.dark .adm2-section-label,
+body.dark .adm2-section-label,
+html.dark .adm2-chart-meta,
+body.dark .adm2-chart-meta,
+html.dark .adm2-sidebar-title,
+body.dark .adm2-sidebar-title,
+html.dark .adm2-nav-group-label,
+body.dark .adm2-nav-group-label,
+html.dark .adm2-sidebar-foot,
+body.dark .adm2-sidebar-foot,
+html.dark .adm2-meta-right,
+body.dark .adm2-meta-right,
+html.dark .adm2-pager,
+body.dark .adm2-pager,
+html.dark .adm2-table th,
+body.dark .adm2-table th,
+html.dark .adm2-roadmap-item p,
+body.dark .adm2-roadmap-item p {
+  color: #94a3b8;
+}
+
+html.dark .adm2-kpi-value.is-blue, body.dark .adm2-kpi-value.is-blue { color: #60a5fa; }
+html.dark .adm2-kpi-value.is-emerald, body.dark .adm2-kpi-value.is-emerald { color: #34d399; }
+html.dark .adm2-kpi-value.is-red, body.dark .adm2-kpi-value.is-red { color: #f87171; }
+html.dark .adm2-kpi-value.is-amber, body.dark .adm2-kpi-value.is-amber { color: #fbbf24; }
+html.dark .adm2-kicker, body.dark .adm2-kicker { color: #60a5fa; }
+
+html.dark .adm2-nav-btn:hover,
+body.dark .adm2-nav-btn:hover,
+html.dark .adm2-table tbody tr.is-clickable:hover,
+body.dark .adm2-table tbody tr.is-clickable:hover {
+  background-color: #19283b;
+  border-color: #2c4159;
+}
+
+html.dark .adm2-nav-btn[aria-current="page"],
+body.dark .adm2-nav-btn[aria-current="page"] {
+  background-color: #e2e8f0;
+  color: #0b1420;
+  border-color: #e2e8f0;
+}
+
+html.dark .adm2-nav-pill,
+body.dark .adm2-nav-pill {
+  background-color: #0b1420;
+  border-color: #1e2d40;
+  color: #94a3b8;
+}
+
+html.dark .adm2-nav-btn[aria-current="page"] .adm2-nav-pill,
+body.dark .adm2-nav-btn[aria-current="page"] .adm2-nav-pill {
+  border-color: #0b1420;
+  color: #0b1420;
+}
+
+html.dark .adm2-icon-btn,
+body.dark .adm2-icon-btn,
+html.dark .adm2-mobile-menu-btn,
+body.dark .adm2-mobile-menu-btn,
+html.dark .adm2-range-btn,
+body.dark .adm2-range-btn,
+html.dark .adm2-btn-secondary,
+body.dark .adm2-btn-secondary,
+html.dark .adm2-input,
+body.dark .adm2-input,
+html.dark .adm2-select,
+body.dark .adm2-select,
+html.dark .adm2-table thead,
+body.dark .adm2-table thead,
+html.dark .adm2-callout,
+body.dark .adm2-callout,
+html.dark .adm2-empty,
+body.dark .adm2-empty,
+html.dark .adm2-roadmap-item,
+body.dark .adm2-roadmap-item,
+html.dark .adm2-funnel-track,
+body.dark .adm2-funnel-track,
+html.dark .adm2-badge,
+body.dark .adm2-badge {
+  background-color: #0b1420;
+  border-color: #2c4159;
+  color: #e2e8f0;
+}
+
+html.dark .adm2-range-btn[aria-pressed="true"],
+body.dark .adm2-range-btn[aria-pressed="true"],
+html.dark .adm2-btn,
+body.dark .adm2-btn {
+  background-color: #e2e8f0;
+  color: #0b1420;
+  border-color: #e2e8f0;
+}
+
+html.dark .adm2-btn-secondary,
+body.dark .adm2-btn-secondary {
+  background-color: #0b1420;
+  color: #e2e8f0;
+  border-color: #2c4159;
+}
+
+html.dark .adm2-skeleton,
+body.dark .adm2-skeleton {
+  background-color: #19283b;
+  border-color: #1e2d40;
+}
+
+html.dark .adm2-heat-cell,
+body.dark .adm2-heat-cell { border-color: #1e2d40; }
+html.dark .adm2-heat-0, body.dark .adm2-heat-0 { background-color: #0b1420; color: #94a3b8; }
+html.dark .adm2-heat-1, body.dark .adm2-heat-1 { background-color: #172554; color: #bfdbfe; }
+html.dark .adm2-heat-2, body.dark .adm2-heat-2 { background-color: #1e40af; color: #eff6ff; }
+html.dark .adm2-heat-3, body.dark .adm2-heat-3 { background-color: #2563eb; color: #ffffff; }
+html.dark .adm2-heat-4, body.dark .adm2-heat-4 { background-color: #3b82f6; color: #0b1420; }
+
+html.dark .adm2-badge.is-green, body.dark .adm2-badge.is-green { border-color: #34d399; color: #34d399; background-color: #06281f; }
+html.dark .adm2-badge.is-blue, body.dark .adm2-badge.is-blue { border-color: #60a5fa; color: #60a5fa; background-color: #0c1f3f; }
+html.dark .adm2-badge.is-amber, body.dark .adm2-badge.is-amber { border-color: #fbbf24; color: #fbbf24; background-color: #2d1f05; }
+html.dark .adm2-badge.is-red, body.dark .adm2-badge.is-red { border-color: #f87171; color: #f87171; background-color: #2e1112; }
+
+/* ============ PRINT / PDF GRANT REPORT ============ */
+@media print {
+  header,
+  footer,
+  .adm2-sidebar,
+  .adm2-scrim,
+  .adm2-topbar,
+  .adm2-no-print,
+  #adminAuthModal,
+  #deleteConfirmModal,
+  #userModal {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .adm2-shell,
+  .adm2-workspace,
+  .adm2-workspace > main {
+    background: #ffffff !important;
+    color: #000000 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .adm2-card,
+  .adm2-kpi-card,
+  .adm2-callout,
+  .adm2-table-wrap {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .adm2-title,
+  .adm2-kpi-value,
+  .adm2-chart-title,
+  .adm2-table td,
+  .adm2-table th {
+    color: #000000 !important;
+  }
+}
+
+/* ============ QUESTION BANK MANAGER & MODALS (NO BACKDROP-BLUR) ============ */
+.adm2-modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(11, 29, 51, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.adm2-modal-scrim.hidden {
+  display: none !important;
+}
+
+.adm2-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background-color: #f7f4ec;
+  border: 3px solid #0b1d33;
+  box-shadow: 6px 6px 0 #0b1d33;
+  color: #0b1d33;
+}
+
+.adm2-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background-color: #ffffff;
+  border-bottom: 2px solid #0b1d33;
+}
+
+.adm2-modal-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm2-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dce6f0;
+}
+
+.adm2-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .adm2-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.adm2-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.adm2-field textarea {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+  resize: vertical;
+  width: 100%;
+}
+
+.adm2-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border: 2px solid #0b1d33;
+  background-color: #f7f4ec;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.adm2-bulk-bar.hidden {
+  display: none;
+}
+
+.adm2-bm-msg {
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  border: 1.5px solid #0b1d33;
+}
+
+.adm2-bm-msg.is-ok {
+  border-color: #047857;
+  background-color: #ecfdf5;
+  color: #047857;
+}
+
+.adm2-bm-msg.is-error {
+  border-color: #c83e37;
+  background-color: #fef2f2;
+  color: #c83e37;
+}
+
+.adm2-bm-msg.hidden {
+  display: none;
+}
+
+.adm2-btn-danger {
+  background-color: #b23327;
+  border-color: #b23327;
+  color: #ffffff;
+}
+
+.adm2-btn-danger:hover {
+  background-color: #8f261c;
+  border-color: #8f261c;
+}
+
+html.dark .adm2-modal,
+body.dark .adm2-modal {
+  background-color: #0b131e;
+  border-color: #334b68;
+  box-shadow: 6px 6px 0 #050910;
+  color: #e2e8f0;
+}
+
+html.dark .adm2-modal-head,
+body.dark .adm2-modal-head {
+  background-color: #121e2d;
+  border-bottom-color: #334b68;
+}
+
+html.dark .adm2-modal-foot,
+body.dark .adm2-modal-foot {
+  border-top-color: #1e2d40;
+}
+
+html.dark .adm2-field,
+body.dark .adm2-field {
+  color: #94a3b8;
+}
+
+html.dark .adm2-bulk-bar,
+body.dark .adm2-bulk-bar {
+  background-color: #0f1926;
+  border-color: #334b68;
+  color: #e2e8f0;
+}
+
+html.dark .adm2-bm-msg.is-ok,
+body.dark .adm2-bm-msg.is-ok {
+  border-color: #34d399;
+  background-color: #06281f;
+  color: #6ee7b7;
+}
+
+html.dark .adm2-bm-msg.is-error,
+body.dark .adm2-bm-msg.is-error {
+  border-color: #f87171;
+  background-color: #2e1112;
+  color: #fca5a5;
+}
+
+html.dark .adm2-btn-danger,
+body.dark .adm2-btn-danger {
+  background-color: #b23327;
+  border-color: #f87171;
+  color: #f7f4ec;
+}

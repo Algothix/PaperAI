@@ -269,6 +269,15 @@ function isKeyRejectedError(statusCode, parsedBody) {
   );
 }
 
+function emitTelemetry(opts, payload) {
+  if (typeof opts?.onCallTelemetry !== "function") return;
+  try {
+    opts.onCallTelemetry(payload);
+  } catch {
+    // Telemetry must never break AI calls
+  }
+}
+
 function isHighDemandOrRateError(statusCode, serverMsg = "") {
   if (statusCode === 429 || statusCode === 503) return true;
   return /high demand|overloaded|temporarily unavailable|try again later|rate limit/i.test(String(serverMsg));
@@ -370,6 +379,7 @@ async function runGroqProvider({
 
       let res;
       let rawBodyText = "";
+      const callStartedAt = Date.now();
       try {
         res = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
           method: "POST",
@@ -391,9 +401,27 @@ async function runGroqProvider({
               502
             );
         if (hasNextModel || hasNextProvider) {
+          emitTelemetry(opts, {
+            provider: "groq",
+            model,
+            ok: false,
+            statusCode: isAbort ? 504 : 502,
+            latencyMs: Date.now() - callStartedAt,
+            task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+            errorMessage: isAbort ? "Request timed out" : "Network error",
+          });
           console.warn(`[groq] ${model} ${isAbort ? "timed out" : "network error"}; failing over.`);
           break;
         }
+        emitTelemetry(opts, {
+          provider: "groq",
+          model,
+          ok: false,
+          statusCode: isAbort ? 504 : 502,
+          latencyMs: Date.now() - callStartedAt,
+          task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+          errorMessage: isAbort ? "Request timed out" : "Network error",
+        });
         return { ok: false, error: lastError, allHardQuota };
       } finally {
         clearTimeout(timer);
@@ -411,6 +439,15 @@ async function runGroqProvider({
       const serverMsg = redactKeyFromText(parsedBody?.error?.message || "", secretsToRedact);
 
       if (!res.ok) {
+        emitTelemetry(opts, {
+          provider: "groq",
+          model,
+          ok: false,
+          statusCode: res.status,
+          latencyMs: Date.now() - callStartedAt,
+          task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+          errorMessage: serverMsg || `HTTP ${res.status}`,
+        });
         if (res.status === 401 || res.status === 403) {
           console.warn(`[groq] ${model} rejected GROQ_API_KEY (HTTP ${res.status}); skipping Groq.`);
           return {
@@ -538,6 +575,17 @@ async function runGroqProvider({
       if (typeof opts.onModelUsed === "function") {
         opts.onModelUsed(model, attempt, "groq");
       }
+      const gUsage = parsedBody?.usage || {};
+      emitTelemetry(opts, {
+        provider: "groq",
+        model,
+        ok: true,
+        statusCode: res.status,
+        latencyMs: Date.now() - callStartedAt,
+        promptTokens: Number.isFinite(Number(gUsage.prompt_tokens)) ? Number(gUsage.prompt_tokens) : null,
+        completionTokens: Number.isFinite(Number(gUsage.completion_tokens)) ? Number(gUsage.completion_tokens) : null,
+        task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+      });
       console.info(`[groq] Succeeded via ${model} (attempt ${attempt + 1}).`);
       return { ok: true, data: parsedJson };
     }
@@ -621,6 +669,7 @@ async function runGeminiProvider({
 
       let res;
       let rawBodyText = "";
+      const callStartedAt = Date.now();
       try {
         res = await fetch(url, {
           method: "POST",
@@ -643,6 +692,15 @@ async function runGeminiProvider({
             );
 
         if (isAbort && (hasNextModel || hasNextProvider)) {
+          emitTelemetry(opts, {
+            provider: "gemini",
+            model,
+            ok: false,
+            statusCode: 504,
+            latencyMs: Date.now() - callStartedAt,
+            task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+            errorMessage: "Request timed out",
+          });
           console.warn(`[gemini] ${model} timed out after ${effectiveTimeoutMs}ms; failing over.`);
           break;
         }
@@ -679,6 +737,15 @@ async function runGeminiProvider({
       const serverMsg = redactKeyFromText(parsedBody?.error?.message || "", secretsToRedact);
 
       if (!res.ok && (TRANSIENT_STATUS.has(res.status) || isHighDemandOrRateError(res.status, serverMsg))) {
+        emitTelemetry(opts, {
+          provider: "gemini",
+          model,
+          ok: false,
+          statusCode: res.status,
+          latencyMs: Date.now() - callStartedAt,
+          task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+          errorMessage: serverMsg || `HTTP ${res.status}`,
+        });
         const parsedRetrySec = extractRetryAfterSec(res, parsedBody);
         const hardQuota =
           res.status === 429 &&
@@ -733,6 +800,15 @@ async function runGeminiProvider({
       }
 
       if (!res.ok) {
+        emitTelemetry(opts, {
+          provider: "gemini",
+          model,
+          ok: false,
+          statusCode: res.status,
+          latencyMs: Date.now() - callStartedAt,
+          task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+          errorMessage: serverMsg || `HTTP ${res.status}`,
+        });
         if (isKeyRejectedError(res.status, parsedBody)) {
           if (keyMode === "byok") {
             return {
@@ -842,6 +918,17 @@ async function runGeminiProvider({
       if (typeof opts.onModelUsed === "function") {
         opts.onModelUsed(model, attempt, "gemini");
       }
+      const gmUsage = parsedBody?.usageMetadata || {};
+      emitTelemetry(opts, {
+        provider: "gemini",
+        model,
+        ok: true,
+        statusCode: res.status,
+        latencyMs: Date.now() - callStartedAt,
+        promptTokens: Number.isFinite(Number(gmUsage.promptTokenCount)) ? Number(gmUsage.promptTokenCount) : null,
+        completionTokens: Number.isFinite(Number(gmUsage.candidatesTokenCount)) ? Number(gmUsage.candidatesTokenCount) : null,
+        task: opts.task || (isGenerationCall(schema, opts) ? "generate" : "light"),
+      });
       if (modelIdx > 0) {
         console.info(`[gemini] Succeeded via fallback model ${model} (attempt ${attempt + 1}).`);
       }

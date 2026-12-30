@@ -1,5 +1,6 @@
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
 import { callGemini, GeminiError } from "./_lib/gemini.js";
+import { recordAiCallStat } from "./_lib/telemetry.js";
 import { consumeUserDailyFeatureQuota, consumeGlobalGeminiBudget } from "./_lib/quotas.js";
 import { extractByokHeaders } from "./_lib/byok.js";
 import { DEFAULT_GEMINI_MODEL } from "../js/config.js";
@@ -137,6 +138,10 @@ export async function classifyItemsWithDeps({
     temperature: 0.2,
     maxRetries: 2,
     timeoutMs: 18000,
+    task: "classify",
+    onCallTelemetry: (info) => {
+      if (keyMode === "shared" && db) recordAiCallStat(db, info).catch(() => {});
+    },
   });
 
   const rawList = Array.isArray(aiResult?.classifications) ? aiResult.classifications : [];

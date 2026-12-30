@@ -1,5 +1,6 @@
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
 import { callGemini, GeminiError } from "./_lib/gemini.js";
+import { recordAiCallStat, recordSystemEvent } from "./_lib/telemetry.js";
 import { extractByokHeaders } from "./_lib/byok.js";
 import { BYOK_WRITES_TO_BANK, DEFAULT_GEMINI_MODEL } from "../js/config.js";
 import {
@@ -290,7 +291,7 @@ export async function runVerifyBatch(
 
       const config = session.config || {};
       const prompt = buildVerificationPrompt(config, rawQuestions);
-      const systemInstruction = getVerifySystemPrompt(config.exam);
+      const systemInstruction = getVerifySystemPrompt(config.exam, config);
       const writeToBank = sessionKeyMode === "shared" || Boolean(byokWritesToBank);
 
       try {
@@ -302,6 +303,20 @@ export async function runVerifyBatch(
           timeoutMs: 18000,
           maxRetries: 1,
           deadlineMs: 52000,
+          task: "verify",
+          onCallTelemetry: (info) => {
+            if (sessionKeyMode === "shared") {
+              recordAiCallStat(db, info).catch(() => {});
+              if (!info.ok && (info.statusCode === 429 || info.statusCode >= 500)) {
+                recordSystemEvent(db, {
+                  category: "ai",
+                  severity: info.statusCode === 429 ? "warn" : "error",
+                  route: "/api/verify-batch",
+                  message: `${info.provider}/${info.model} HTTP ${info.statusCode}: ${info.errorMessage || "verify failed"}`,
+                }).catch(() => {});
+              }
+            }
+          },
         });
         const out = await persistVerifiedResult({
           db,

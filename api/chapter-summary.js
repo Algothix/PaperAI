@@ -1,5 +1,6 @@
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
 import { callGemini } from "./_lib/gemini.js";
+import { recordAiCallStat } from "./_lib/telemetry.js";
 import { consumeUserDailyFeatureQuota, consumeGlobalGeminiBudget } from "./_lib/quotas.js";
 import { extractByokHeaders } from "./_lib/byok.js";
 import { DEFAULT_GEMINI_MODEL } from "../js/config.js";
@@ -180,6 +181,10 @@ export async function getOrGenerateChapterSummaryWithDeps({
       temperature: 0.35,
       maxRetries: 1,
       timeoutMs: 25000,
+      task: "summary",
+      onCallTelemetry: (info) => {
+        if (!useByok && db) recordAiCallStat(db, info).catch(() => {});
+      },
       systemInstruction:
         "You are an Indian competitive exam tutor creating ultra-concise original revision sheets with standard $...$ LaTeX.",
     });

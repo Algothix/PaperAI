@@ -57,7 +57,7 @@
           <div id="leagueStaleBar" class="hidden mb-2"></div>
           <div class="flex flex-wrap items-center gap-sm">
             <span id="leagueCohortSubtitle" class="font-label text-label-md text-pencil uppercase tracking-widest">WEEKLY COHORT</span>
-            <span id="leagueCountdown" class="font-label text-label-md text-pencil uppercase tabular-nums border border-gridline bg-white px-2 py-0.5">â€”</span>
+            <span id="leagueCountdown" class="font-label text-label-md text-pencil uppercase tabular-nums border border-gridline bg-white px-2 py-0.5">—</span>
           </div>
           <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-ink">This week&apos;s league</h1>
         </div>
@@ -222,14 +222,14 @@
     const minSize = GAMIFICATION_CONFIG.LEAGUE_MIN_GROUP_SIZE || 5;
     const isSmallGroup = members.length < minSize;
 
-    let subtitleText = `${groupLabel.toUpperCase()} COHORT Â· ${members.length} ${members.length === 1 ? "STUDENT" : "STUDENTS"}`;
+    let subtitleText = `${groupLabel.toUpperCase()} COHORT · ${members.length} ${members.length === 1 ? "STUDENT" : "STUDENTS"}`;
     if (gamData?.pendingLeagueGroup && gamData.pendingLeagueGroup !== leagueGroup) {
       const pendingLbl = LEAGUE_GROUP_LABELS[gamData.pendingLeagueGroup] || gamData.pendingLeagueGroup;
-      subtitleText += ` Â· MOVES TO ${pendingLbl.toUpperCase()} NEXT MONDAY`;
+      subtitleText += ` · MOVES TO ${pendingLbl.toUpperCase()} NEXT MONDAY`;
     }
     document.getElementById("leagueCohortSubtitle").textContent = subtitleText;
     document.getElementById("leagueCountdown").textContent = formatWeekCountdown();
-    document.getElementById("leagueTierBadge").textContent = `${groupLabel.toUpperCase()} Â· ${tierInfo.name.toUpperCase()}`;
+    document.getElementById("leagueTierBadge").textContent = `${groupLabel.toUpperCase()} · ${tierInfo.name.toUpperCase()}`;
 
     const podiumSection = document.getElementById("podiumSection");
     const listWrap = document.getElementById("rankedListSection");
@@ -242,7 +242,7 @@
           <span class="font-label text-label-md text-jeeblue uppercase tracking-widest block">${escapeHtml(groupLabel.toUpperCase())} WEEKLY COHORT</span>
           <h2 class="font-display text-headline-md text-ink">Your league starts when ${minSize} ${escapeHtml(groupLabel)} students join this week</h2>
           <p class="font-body text-body-md text-graphite max-w-md mx-auto">
-            ${members.length} of ${minSize} ${escapeHtml(groupLabel)} students active so far. Keep completing tests &amp; revisions â€” every XP earned still builds your total level and weekend streak.
+            ${members.length} of ${minSize} ${escapeHtml(groupLabel)} students active so far. Keep completing tests &amp; revisions — every XP earned still builds your total level and weekend streak.
           </p>
           <a href="practice.html" class="paper-btn-primary inline-flex">Practise Now &rarr;</a>
         </article>` +

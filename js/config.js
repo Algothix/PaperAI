@@ -9,8 +9,14 @@ export const QUOTA_LIMIT = 5;
 export const QUOTA_WINDOW_HOURS = 6;
 export const QUOTA_WINDOW_MS = QUOTA_WINDOW_HOURS * 60 * 60 * 1000;
 
-/** Share of questions drawn from the verified bank before fresh AI fills the remainder (0.7 = 70% bank + 30% fresh AI). */
-export const BANK_FIRST_SHARE = 0.7;
+/** Share of questions drawn from the verified bank before fresh AI fills the remainder (default 1.0 = 100% bank-first, configurable via BANK_FIRST_SHARE env var). */
+function resolveBankFirstShare() {
+  const raw = globalThis.process?.env?.BANK_FIRST_SHARE;
+  if (raw === undefined || raw === null || String(raw).trim() === "") return 1.0;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : 1.0;
+}
+export const BANK_FIRST_SHARE = resolveBankFirstShare();
 
 // ── Part A: Unified Strict & Simulator Exam Engine ──────────────────────────────────────────
 export const EXAM_MODES = Object.freeze({

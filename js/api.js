@@ -194,6 +194,43 @@ export function apiDelete(path, body = null, opts = {}) {
 }
 
 /**
+ * Client-side retry session cache: when a student retries a failed/partial generation with the
+ * exact same configuration, reuse `sessionId` (and batch idempotency keys) instead of creating
+ * a new session or burning extra quota. Cleared when config changes or exam-start succeeds.
+ */
+let activeGenSessionCache = null;
+
+export function buildGenerationFingerprint(payload = {}) {
+  const normObj = (obj) => {
+    if (!obj || typeof obj !== "object") return obj;
+    if (Array.isArray(obj)) return obj.map(normObj);
+    const out = {};
+    for (const k of Object.keys(obj).sort()) {
+      out[k] = normObj(obj[k]);
+    }
+    return out;
+  };
+  return JSON.stringify(
+    normObj({
+      exam: payload.exam || "",
+      paper: payload.paper || null,
+      classStd: payload.classStd || "",
+      group: payload.group || null,
+      subjects: payload.subjects || {},
+      numQuestions: Number(payload.numQuestions) || 0,
+      difficulty: payload.difficulty || "",
+      mode: payload.mode || "normal",
+      examMode: payload.examMode || "",
+      adaptiveTargets: Array.isArray(payload.adaptiveTargets) ? payload.adaptiveTargets : [],
+    })
+  );
+}
+
+export function clearCachedGenerationSession() {
+  activeGenSessionCache = null;
+}
+
+/**
  * Shared client orchestrator for Phase 3 bank-first hybrid generation + automated verification.
  * Splits generation and verification across separate batches to stay well within Vercel function & Gemini RPM limits.
  */
@@ -202,6 +239,15 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
   const norm = (list) => (typeof normalizeFn === "function" ? normalizeFn(list) : list);
   const allQuestions = [];
   const targetCount = Number(payload.numQuestions) || 10;
+  const fingerprint = buildGenerationFingerprint(payload);
+  const nowMs = Date.now();
+  const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+
+  const canReuseSession =
+    activeGenSessionCache &&
+    activeGenSessionCache.fingerprint === fingerprint &&
+    activeGenSessionCache.session?.sessionId &&
+    nowMs - (activeGenSessionCache.createdAt || 0) < CACHE_TTL_MS;
 
   const makeCancelErr = () => {
     const e = new Error("Generation cancelled by user.");
@@ -235,24 +281,38 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
 
   if (signal?.aborted) throw makeCancelErr();
 
-  report(0, "CHECKING QUOTA…", "Checking 6-hour quota and querying verified question bank...");
-  const startIdemKey =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? `sess_${crypto.randomUUID()}`
-      : (() => {
-          const buf = new Uint8Array(8);
-          crypto.getRandomValues(buf);
-          return `sess_${Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("")}`;
-        })();
-  try {
-    session = await apiPost("/api/session-start", payload, {
-      idempotencyKey: startIdemKey,
-      timeoutMs: 35000,
-      signal,
-    });
-  } catch (err) {
-    if (signal?.aborted || err?.name === "AbortError" || err?.isCancelled) throw makeCancelErr();
-    throw err;
+  if (canReuseSession) {
+    session = activeGenSessionCache.session;
+    report(0, "RESUMING SESSION…", "Resuming previous test session and checking cached batches...");
+  } else {
+    activeGenSessionCache = null;
+    report(0, "CHECKING QUOTA…", "Checking 6-hour quota and querying verified question bank...");
+    const startIdemKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `sess_${crypto.randomUUID()}`
+        : (() => {
+            const buf = new Uint8Array(8);
+            crypto.getRandomValues(buf);
+            return `sess_${Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+          })();
+    try {
+      session = await apiPost("/api/session-start", payload, {
+        idempotencyKey: startIdemKey,
+        timeoutMs: 35000,
+        signal,
+      });
+      if (session?.sessionId) {
+        activeGenSessionCache = {
+          fingerprint,
+          session,
+          createdAt: nowMs,
+          completedBatches: new Map(),
+        };
+      }
+    } catch (err) {
+      if (signal?.aborted || err?.name === "AbortError" || err?.isCancelled) throw makeCancelErr();
+      throw err;
+    }
   }
 
   const rawBank = Array.isArray(session.bankQuestions) ? session.bankQuestions : [];
@@ -333,8 +393,19 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
 
   for (let i = 0; i < batches.length; i++) {
     if (signal?.aborted) throw makeCancelErr();
-    if (i > 0) await sleepMs(1500);
     const bIdx = batches[i].batchIndex;
+
+    // Skip batches already completed in a prior attempt on this same sessionId
+    const cachedBatch = activeGenSessionCache?.session?.sessionId === session.sessionId
+      ? activeGenSessionCache.completedBatches?.get(bIdx)
+      : null;
+    if (cachedBatch && Array.isArray(cachedBatch.questions) && cachedBatch.questions.length > 0) {
+      allQuestions.push(...cachedBatch.questions);
+      rejectedTotal += Number(cachedBatch.rejectedCount) || 0;
+      continue;
+    }
+
+    if (i > 0) await sleepMs(1500);
     report(
       1,
       `GENERATING BATCH ${i + 1}/${batches.length}…`,
@@ -361,6 +432,9 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
     } catch (batchErr) {
       if (signal?.aborted || batchErr?.name === "AbortError" || batchErr?.isCancelled) {
         throw makeCancelErr();
+      }
+      if (batchErr?.status === 404 || batchErr?.status === 410) {
+        activeGenSessionCache = null;
       }
       if (allQuestions.length > 0) {
         batchErr.partialQuestions = allQuestions.slice();
@@ -399,14 +473,23 @@ export async function generateAndVerifySession(payload, { normalizeFn = null, on
         { maxAttempts: 2, allowRateLimit: false }
       );
       const verifiedBatch = Array.isArray(verifyRes.questions) ? norm(verifyRes.questions) : [];
-      allQuestions.push(...verifiedBatch.map((q) => ({ ...q, verified: true })));
-      rejectedTotal += Number(verifyRes.rejectedCount) || 0;
+      const stamped = verifiedBatch.map((q) => ({ ...q, verified: true }));
+      const rej = Number(verifyRes.rejectedCount) || 0;
+      allQuestions.push(...stamped);
+      rejectedTotal += rej;
+      if (activeGenSessionCache?.session?.sessionId === session.sessionId && stamped.length > 0) {
+        activeGenSessionCache.completedBatches.set(bIdx, { questions: stamped, rejectedCount: rej });
+      }
     } catch (verifyErr) {
       if (signal?.aborted || verifyErr?.name === "AbortError" || verifyErr?.isCancelled) {
         throw makeCancelErr();
       }
       console.warn("Verification pass failed transiently; keeping unverified batch:", verifyErr?.message || verifyErr);
-      allQuestions.push(...candidates.map((q) => ({ ...q, verified: false })));
+      const unverified = candidates.map((q) => ({ ...q, verified: false }));
+      allQuestions.push(...unverified);
+      if (activeGenSessionCache?.session?.sessionId === session.sessionId && unverified.length > 0) {
+        activeGenSessionCache.completedBatches.set(bIdx, { questions: unverified, rejectedCount: 0 });
+      }
     }
   }
 

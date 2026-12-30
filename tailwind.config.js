@@ -4,7 +4,7 @@
  * Used by the static Tailwind CSS build.
  */
 module.exports = {
-  content: ["./*.html", "./js/**/*.js"],
+  content: ["./*.html", "./js/**/*.js", "./teacher/**/*.html", "./teacher/js/**/*.js"],
   darkMode: "class",
   theme: {
     extend: {

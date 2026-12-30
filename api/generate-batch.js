@@ -1,11 +1,12 @@
 import { authenticateRequest, sendJson } from "./_lib/auth.js";
 import { isValidFirestoreDocId } from "./_lib/http.js";
 import { callGemini, GeminiError } from "./_lib/gemini.js";
+import { recordAiCallStat, recordSystemEvent } from "./_lib/telemetry.js";
 import { consumeGlobalGeminiBudget, refundGlobalGeminiBudget } from "./_lib/quotas.js";
 import { getIstDateKey } from "./_lib/rewards.js";
 import { stripSecretsFromValue } from "./_lib/exam-engine.js";
 import { extractByokHeaders } from "./_lib/byok.js";
-import { DEFAULT_GEMINI_MODEL } from "../js/config.js";
+import { DEFAULT_GEMINI_MODEL, QUOTA_LIMIT, QUOTA_WINDOW_MS } from "../js/config.js";
 import { runWithIdempotency, sanitizeOutcomeForStorage } from "./_lib/idempotency.js";
 import {
   getSystemPrompt,
@@ -47,7 +48,8 @@ async function commitBatchAndChargeIfComplete(
   db,
   { uid, sessionRef, batchRef, batchIndex, questions, blindMode, sessionKeyMode, nowMs }
 ) {
-  const quotaRef = db.collection("users").doc(uid).collection("private").doc("quotas");
+  const userRef = db.collection("users").doc(uid);
+  const quotaRef = userRef.collection("private").doc("quotas");
   const todayKey = getIstDateKey(nowMs);
 
   return db.runTransaction(async (tx) => {
@@ -65,7 +67,9 @@ async function commitBatchAndChargeIfComplete(
     // Firestore requires all reads before any writes inside a transaction
     const batchRefs = txBatches.map((_, idx) => sessionRef.collection("batches").doc(String(idx)));
     const allBatchSnaps = await Promise.all(batchRefs.map((ref) => tx.get(ref)));
-    const quotaSnap = sessionKeyMode === "shared" ? await tx.get(quotaRef) : null;
+    const [quotaSnap, userSnap] = sessionKeyMode === "shared"
+      ? await Promise.all([tx.get(quotaRef), tx.get(userRef)])
+      : [null, null];
 
     const currentSnap = allBatchSnaps[batchIndex];
     const alreadySaved = currentSnap?.exists && hasValidQuestions(currentSnap.data());
@@ -87,9 +91,26 @@ async function commitBatchAndChargeIfComplete(
 
     let quotaChargedNow = false;
     let testsUsedToday = null;
+    let testCountUsed = null;
 
     if (allBatchesComplete) {
       if (sessionKeyMode === "shared" && !sessData.quotaCharged) {
+        const prevUser = userSnap?.exists ? userSnap.data() || {} : {};
+        const prevFirst = Number(prevUser.firstTestTimestamp);
+        const inWindow = Number.isFinite(prevFirst) && prevFirst > 0 && nowMs - prevFirst <= QUOTA_WINDOW_MS;
+        const nextTestCount = (inWindow ? Math.max(0, Number(prevUser.testCount) || 0) : 0) + 1;
+        const firstTestTimestamp = inWindow ? prevFirst : nowMs;
+
+        tx.set(
+          userRef,
+          {
+            testCount: nextTestCount,
+            firstTestTimestamp,
+            lastGeneratedAt: nowMs,
+          },
+          { merge: true }
+        );
+
         const prevQuota = quotaSnap?.exists ? quotaSnap.data() || {} : {};
         const entry = prevQuota[STUDENT_TEST_QUOTA_KEY] || {};
         const usedToday = entry.date === todayKey ? Math.max(0, Number(entry.count) || 0) : 0;
@@ -120,6 +141,7 @@ async function commitBatchAndChargeIfComplete(
 
         quotaChargedNow = true;
         testsUsedToday = nextCount;
+        testCountUsed = Math.min(QUOTA_LIMIT, nextTestCount);
       } else if (sessData.status !== "ready") {
         tx.set(
           sessionRef,
@@ -141,6 +163,7 @@ async function commitBatchAndChargeIfComplete(
         allBatchesComplete,
         quotaCharged: Boolean(sessData.quotaCharged || quotaChargedNow),
         ...(testsUsedToday !== null ? { testsUsedToday } : {}),
+        ...(testCountUsed !== null ? { testCountUsed } : {}),
         ...(alreadySaved ? { cached: true } : {}),
       },
     };
@@ -309,8 +332,8 @@ export async function runGenerateBatch(
           batchIndex,
           totalBatches: batches.length,
         });
-        schema = getResponseSchema(config.exam);
-        systemInstruction = getSystemPrompt(config.exam);
+        schema = getResponseSchema(config.exam, config);
+        systemInstruction = getSystemPrompt(config.exam, config);
         temperature = getDefaultTemperature(config.exam);
       } catch (err) {
         console.error("generate-batch prompt build error:", err?.stack || err?.message || "unknown");
@@ -343,6 +366,20 @@ export async function runGenerateBatch(
           timeoutMs: 18000,
           maxRetries: 1,
           deadlineMs: 55000,
+          task: "generate",
+          onCallTelemetry: (info) => {
+            if (sessionKeyMode === "shared") {
+              recordAiCallStat(db, info).catch(() => {});
+              if (!info.ok && (info.statusCode === 429 || info.statusCode >= 500)) {
+                recordSystemEvent(db, {
+                  category: "ai",
+                  severity: info.statusCode === 429 ? "warn" : "error",
+                  route: "/api/generate-batch",
+                  message: `${info.provider}/${info.model} HTTP ${info.statusCode}: ${info.errorMessage || "call failed"}`,
+                }).catch(() => {});
+              }
+            }
+          },
         });
 
         const rawQuestions = parsed?.questions;

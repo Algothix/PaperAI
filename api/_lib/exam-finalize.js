@@ -14,6 +14,8 @@ import {
   VIOLATION_MAX_STRIKES,
 } from "../../js/config.js";
 import { awardTestRewards } from "./rewards.js";
+import { recordActivityEvent } from "./telemetry.js";
+import { resolveBankKey, computePaperScore, getMarksScheme } from "./exam-patterns.js";
 import { resolveMistakeDocId, inferAutoMistakeTag } from "../../js/srs.js";
 import {
   sanitizeAnswersMap,
@@ -272,7 +274,48 @@ export async function finalizeExamSession({
     };
   });
 
-  const scoreResult = scoreTest(examKey, questionsWithKeys, finalAnswers, { paper, group });
+  const baseScoreResult = scoreTest(examKey, questionsWithKeys, finalAnswers, { paper, group });
+  const resolvedBankKey = resolveBankKey({
+    exam: examKey,
+    paper,
+    bankKey: sessionData.bankKey || sessionData.config?.bankKey,
+  });
+  const isJeeSplit = resolvedBankKey === "jee_main" || resolvedBankKey === "jee_advanced";
+  const authScore = isJeeSplit
+    ? computePaperScore(questionsWithKeys, finalAnswers, resolvedBankKey)
+    : null;
+
+  const scoreResult = authScore
+    ? {
+        ...baseScoreResult,
+        // Authoritative backend marks/counts for JEE Main vs JEE Advanced
+        score: authScore.totalMarks,
+        totalMarks: authScore.totalMarks,
+        maxMarks: authScore.maxMarks,
+        negativeMarksLost: authScore.negativeMarksLost,
+        correct: authScore.correct + authScore.partial,
+        wrong: authScore.incorrect,
+        incorrect: authScore.incorrect,
+        skipped: authScore.unattempted,
+        unattempted: authScore.unattempted,
+        attempted: authScore.attempted,
+        accuracy: authScore.accuracy,
+        scorePct: authScore.scorePct,
+        perQuestion: authScore.perQuestion,
+        // Additive metadata fields (existing UI ignores unknown fields safely)
+        bankKey: resolvedBankKey,
+        marksScheme: authScore.marksScheme,
+        markingScheme: authScore.marksScheme,
+        partialCount: authScore.partial,
+        sectionBreakdown: authScore.perSection,
+      }
+    : {
+        ...baseScoreResult,
+        bankKey: resolvedBankKey,
+        marksScheme: getMarksScheme(resolvedBankKey),
+        markingScheme: getMarksScheme(resolvedBankKey),
+        partialCount: 0,
+      };
 
   const integrity = evaluateIntegrityFlags({
     scoreResult,
@@ -556,6 +599,10 @@ export async function finalizeExamSession({
     beyondGrace,
     sessionId,
     exam: examKey,
+    bankKey: resolvedBankKey,
+    marksScheme: scoreResult.marksScheme,
+    partialCount: scoreResult.partialCount || 0,
+    ...(authScore ? { sectionBreakdown: authScore.perSection } : {}),
     mode: sessionData.mode || "strict",
     timeSpentSeconds,
     allocatedSec: totalDurationSec,
@@ -740,5 +787,7 @@ export async function finalizeExamSession({
   }
 
   await Promise.all(writePromises);
+  recordActivityEvent(db, { uid, type: "test_submitted", exam: examKey, sessionId, nowMs }).catch(() => {});
+  recordActivityEvent(db, { uid, type: "test_completed", exam: examKey, sessionId, nowMs }).catch(() => {});
   return { statusCode: 200, body: resultPayload };
 }

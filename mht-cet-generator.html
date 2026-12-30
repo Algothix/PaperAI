@@ -131,7 +131,7 @@
 <!-- ============ FULLSCREEN LAUNCH MODAL ============ -->
 <div id="startModal" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-paper border-4 border-ink max-w-md w-full p-6 sm:p-8 shadow-2xl text-center my-auto">
-    <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">âš ï¸</div>
+    <div class="w-12 h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-xl mx-auto mb-4">⚠️</div>
     <h3 class="font-display font-bold text-2xl text-ink mb-2">Ready to Start MHT-CET Test</h3>
     <p class="font-serif text-pencil text-sm mb-6">
       Your exam paper is ready. Clicking below will launch <strong class="text-ink">Fullscreen Mode</strong> and start the timer.
@@ -148,7 +148,7 @@
 <!-- ============ MOBILE / DESKTOP CAUTION MODAL ============ -->
 <div id="cautionModal" role="alertdialog" aria-modal="true" class="hidden fixed inset-0 z-50 bg-ink/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-paper border-4 border-examred max-w-md w-full p-5 sm:p-8 shadow-2xl text-center my-auto">
-    <div class="w-10 h-10 sm:w-12 sm:h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mx-auto mb-3">âš ï¸</div>
+    <div class="w-10 h-10 sm:w-12 sm:h-12 border-2 border-examred text-examred rounded-full flex items-center justify-center font-bold text-lg sm:text-xl mx-auto mb-3">⚠️</div>
     <h3 class="font-display font-bold text-xl sm:text-2xl text-ink mb-2">Test Interrupted</h3>
     <p class="font-serif text-pencil text-xs sm:text-sm mb-2" id="cautionReasonText">
       You exited full screen or switched app focus. Timer keeps running under Strict Mode.
@@ -179,7 +179,7 @@
     </div>
     <div class="flex items-center gap-2.5 text-xs font-mono text-pencil">
       <button id="themeToggleBtn" type="button" class="border border-ink bg-white px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-ink hover:text-paper transition-colors uppercase cursor-pointer">
-        ðŸŒ™ DARK
+        🌙 DARK
       </button>
       <div id="authNavContainer" class="flex items-center gap-2">
         <button id="loginHeaderBtn" class="inline-flex items-center gap-2 border-2 border-ink bg-ink text-paper px-3 py-1.5 font-display font-bold uppercase text-xs paper-stamp-shadow hover:bg-examred transition-colors cursor-pointer">
@@ -229,7 +229,7 @@
 
         <div class="font-mono text-[10px] text-pencil tracking-widest">
           SET CODE
-          <span id="setCode" class="text-ink font-bold ml-1">â€” â€” â€” â€”</span>
+          <span id="setCode" class="text-ink font-bold ml-1">— — — —</span>
         </div>
 
       </div>
@@ -262,22 +262,22 @@
 
             <span class="font-mono text-[10px] font-semibold text-ink
                          border border-gridline bg-white px-3 py-2">
-              âœ“ FRESH MCQs
+              ✓ FRESH MCQs
             </span>
 
             <span class="font-mono text-[10px] font-semibold text-ink
                          border border-gridline bg-white px-3 py-2">
-              âœ“ TOPIC-WISE
+              ✓ TOPIC-WISE
             </span>
 
             <span class="font-mono text-[10px] font-semibold text-ink
                          border border-gridline bg-white px-3 py-2">
-              âœ“ TIMED MODE
+              ✓ TIMED MODE
             </span>
 
             <span class="font-mono text-[10px] font-semibold text-ink
                          border border-gridline bg-white px-3 py-2">
-              âœ“ INSTANT SCORE
+              ✓ INSTANT SCORE
             </span>
 
           </div>
@@ -366,7 +366,7 @@
               </span>
 
               <span class="font-mono text-[10px] font-bold text-emerald-700">
-                â— LIVE
+                ● LIVE
               </span>
             </div>
 
@@ -382,11 +382,11 @@
 
         <div class="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] text-pencil">
           <span>CLASS 11 & 12</span>
-          <span>â€¢</span>
+          <span>•</span>
           <span>PCM & PCB</span>
-          <span>â€¢</span>
+          <span>•</span>
           <span>SYLLABUS-ALIGNED</span>
-          <span>â€¢</span>
+          <span>•</span>
           <span>AI GENERATED</span>
         </div>
 
@@ -409,7 +409,7 @@
 
     <!-- Step 01: Class Selection -->
     <div class="step-card p-5 sm:p-6">
-      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 01 â€” CLASS SELECTION</p>
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 01 — CLASS SELECTION</p>
       <div class="flex flex-wrap gap-3" id="classButtons">
         <button type="button" data-value="Class 11th" class="class-btn px-6 py-3 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Class 11th Syllabus (~20% Weightage)</button>
         <button type="button" data-value="Class 12th" class="class-btn px-6 py-3 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">Class 12th Syllabus (~80% Weightage)</button>
@@ -419,7 +419,7 @@
 
     <!-- Step 02: Subject Group -->
     <div class="step-card p-5 sm:p-6">
-      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 02 â€” GROUP SELECTION</p>
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 02 — GROUP SELECTION</p>
       <div class="flex flex-wrap gap-3" id="groupButtons">
         <button type="button" data-value="PCM" class="group-btn px-6 py-3 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">PCM Group (Physics, Chemistry, Maths)</button>
         <button type="button" data-value="PCB" class="group-btn px-6 py-3 border-2 border-ink font-display font-medium text-ink hover:bg-ink hover:text-paper transition-colors">PCB Group (Physics, Chemistry, Biology)</button>
@@ -429,7 +429,7 @@
     <!-- Step 03: Subjects & topics -->
     <div class="step-card p-5 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <p class="font-mono text-xs text-jeeblue tracking-widest">STEP 03 â€” SYLLABUS TOPICS</p>
+        <p class="font-mono text-xs text-jeeblue tracking-widest">STEP 03 — SYLLABUS TOPICS</p>
         <div class="flex items-center gap-3">
           <button type="button" id="adaptiveModeBtn" class="font-mono text-[11px] border border-examred bg-examred/5 text-examred hover:bg-examred hover:text-paper px-2.5 py-1 uppercase transition-colors cursor-pointer">Auto-Pick Weak Topics</button>
           <p class="font-mono text-[11px] text-pencil"><span id="topicCount">0</span> topics selected</p>
@@ -443,7 +443,7 @@
 
     <!-- Step 04: Settings -->
     <div class="step-card p-5 sm:p-6">
-      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 04 â€” PAPER CONFIGURATION</p>
+      <p class="font-mono text-xs text-jeeblue tracking-widest mb-3">STEP 04 — PAPER CONFIGURATION</p>
       <div class="grid sm:grid-cols-2 gap-5">
         <label class="block">
           <span class="font-mono text-xs text-pencil">TOTAL QUESTIONS & TIME</span>
@@ -451,7 +451,7 @@
             <option value="20" selected>20 Questions (30 Mins)</option>
             <option value="50">50 Questions (45 Mins)</option>
             <option value="100">100 Questions (90 Mins)</option>
-            <option value="150">150 Questions â€” Full Paper (180 Mins, 200 Marks PCM)</option>
+            <option value="150">150 Questions — Full Paper (180 Mins, 200 Marks PCM)</option>
           </select>
         </label>
         <label class="block">
@@ -467,7 +467,7 @@
 
     <!-- Anti-cheat Warning Notice -->
     <div class="p-4 bg-examred/10 border-2 border-examred text-xs font-mono text-examred">
-      <strong>âš ï¸ STRICT EXAM SYSTEM ACTIVE:</strong> Generating this test enforces Fullscreen Mode. Your server-synced timer keeps running, and 3 focus/fullscreen violations auto-submit the test.
+      <strong>⚠️ STRICT EXAM SYSTEM ACTIVE:</strong> Generating this test enforces Fullscreen Mode. Your server-synced timer keeps running, and 3 focus/fullscreen violations auto-submit the test.
     </div>
 
     <!-- Generate + Stitch Progress Stepper -->
@@ -503,7 +503,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button id="submitTestBtn" class="px-4 py-2 border-2 border-examred bg-examred text-white font-display font-semibold text-xs tracking-wide hover:bg-white hover:text-examred transition-colors">SUBMIT TEST</button>
-        <button id="retryBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">â†º RESET</button>
+        <button id="retryBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">↺ RESET</button>
         <button id="printBtn" class="px-3 py-2 border border-ink font-mono text-xs text-ink hover:bg-ink hover:text-paper transition-colors">PRINT / PDF</button>
         <button id="newTestBtn" class="px-3 py-2 border border-pencil font-mono text-xs text-pencil hover:border-ink hover:text-ink transition-colors">+ NEW TEST</button>
       </div>
@@ -522,7 +522,7 @@
 
 <footer class="no-print border-t border-ink/10 mt-10">
   <div class="max-w-6xl mx-auto px-5 py-6 text-xs font-mono text-pencil">
-    AI-generated questions can contain errors â€” verify with Maharashtra State Board curriculum. Not affiliated with State CET Cell.
+    AI-generated questions can contain errors — verify with Maharashtra State Board curriculum. Not affiliated with State CET Cell.
   </div>
 </footer>
 
@@ -912,7 +912,7 @@
     return questions.map((q) => {
       const subject = normalizeSubject(q.subject);
       let options = Array.isArray(q.options) ? q.options.slice(0, 4) : [];
-      while (options.length < 4) options.push("â€”");
+      while (options.length < 4) options.push("—");
       let correctAnswer = String(q.correctAnswer || "A").trim().toUpperCase();
       // Accept "1"/"2"/"3"/"4" or full option text occasionally
       if (["1", "2", "3", "4"].includes(correctAnswer)) {
@@ -1117,7 +1117,7 @@
 
   function setLoading(isLoading) {
     generateBtn.disabled = isLoading;
-    generateBtnText.textContent = isLoading ? "GENERATING PAPERâ€¦" : "GENERATE MHT-CET PAPER";
+    generateBtnText.textContent = isLoading ? "GENERATING PAPER…" : "GENERATE MHT-CET PAPER";
     generateSpinner.classList.toggle("hidden", !isLoading);
   }
 
@@ -1130,14 +1130,14 @@
 
     paperMeta.innerHTML = `
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="font-display text-2xl font-bold text-ink">MHT-CET Practice Paper (${escapeHtml(data.classStd)}) â€” ${escapeHtml(data.group)} Group</h2>
+        <h2 class="font-display text-2xl font-bold text-ink">MHT-CET Practice Paper (${escapeHtml(data.classStd)}) — ${escapeHtml(data.group)} Group</h2>
         <span class="font-mono text-xs text-pencil">${new Date().toLocaleDateString()}</span>
       </div>
       <p class="font-mono text-xs text-pencil mt-1">${questions.length} Questions &middot; ${escapeHtml(data.difficulty)} &middot; ${escapeHtml(activeSubjects.join(", "))}</p>
       <p class="font-mono text-[11px] text-pencil mt-3 border border-gridline inline-block px-3 py-1.5 bg-white">
         MARKING SCHEME &mdash; Maths: +2 / 0 &nbsp;|&nbsp; Physics/Chemistry/Biology: +1 / 0 &nbsp;|&nbsp; No Negative Marking
-        ${Number(state.numQuestions) === 150 && data.group === "PCM" ? " &nbsp;|&nbsp; Full Paper: 150 Q Â· 200 Marks Â· 180 Mins" : ""}
-        ${Number(state.numQuestions) === 150 && data.group === "PCB" ? " &nbsp;|&nbsp; Full Paper: 150 Q Â· 150 Marks Â· 180 Mins" : ""}
+        ${Number(state.numQuestions) === 150 && data.group === "PCM" ? " &nbsp;|&nbsp; Full Paper: 150 Q · 200 Marks · 180 Mins" : ""}
+        ${Number(state.numQuestions) === 150 && data.group === "PCB" ? " &nbsp;|&nbsp; Full Paper: 150 Q · 150 Marks · 180 Mins" : ""}
       </p>`;
 
     paperBody.innerHTML = "";
@@ -1158,7 +1158,7 @@
 
       const sectionHeader = document.createElement("h3");
       sectionHeader.className = "font-display font-semibold text-ink text-sm tracking-widest border-b border-ink pb-1.5 mt-6";
-      sectionHeader.textContent = `SECTION â€” ${subject.toUpperCase()} (${subject === "Maths" ? "+2 Marks Each" : "+1 Mark Each"})`;
+      sectionHeader.textContent = `SECTION — ${subject.toUpperCase()} (${subject === "Maths" ? "+2 Marks Each" : "+1 Mark Each"})`;
       paperBody.appendChild(sectionHeader);
 
       const wrap = document.createElement("div");
@@ -1176,7 +1176,7 @@
     if (globalIndex === 0 && questions.length > 0) {
       const sectionHeader = document.createElement("h3");
       sectionHeader.className = "font-display font-semibold text-ink text-sm tracking-widest border-b border-ink pb-1.5 mt-6";
-      sectionHeader.textContent = "SECTION â€” QUESTIONS";
+      sectionHeader.textContent = "SECTION — QUESTIONS";
       paperBody.appendChild(sectionHeader);
       const wrap = document.createElement("div");
       wrap.className = "space-y-6 mt-4 mb-8";
@@ -1317,7 +1317,7 @@
       : "";
 
     applyServerSolutionsToCards(paperBody, currentPaper.questions, solutions, {
-      explanationLabel: "SOLUTION â€”",
+      explanationLabel: "SOLUTION —",
       formatMath: formatMathText,
       getCorrectLettersFn: getCorrectLetters,
     });
@@ -1451,20 +1451,20 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-display text-2xl font-bold text-ink">${score} <span class="text-xs font-normal text-pencil">/ ${maxMarks}</span></span>
             <span class="font-mono text-sm border-2 border-jeeblue text-jeeblue px-3 py-1.5 font-bold">
-              ${estimatedPercentile != null ? `EST. ${estimatedPercentile}%ile${paperAIPercentile != null ? ` Â· Paper AI: ${paperAIPercentile}%ile` : ""}` : "Percentile pending"}
+              ${estimatedPercentile != null ? `EST. ${estimatedPercentile}%ile${paperAIPercentile != null ? ` · Paper AI: ${paperAIPercentile}%ile` : ""}` : "Percentile pending"}
             </span>
           </div>
         </div>
         <p class="font-mono text-[10px] text-pencil mb-5">${escapeHtml(estimateDisclaimer || ESTIMATE_DISCLAIMER)}</p>
 
-        ${submissionNote ? `<p class="font-mono text-xs text-examred mb-4 font-semibold">âš ï¸ Notice: ${escapeHtml(submissionNote)}</p>` : ''}
+        ${submissionNote ? `<p class="font-mono text-xs text-examred mb-4 font-semibold">⚠️ Notice: ${escapeHtml(submissionNote)}</p>` : ''}
 
         <!-- Top Metric Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
           <div class="p-3.5 bg-paper border border-gridline text-center">
             <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Total Score</p>
             <p class="font-display text-2xl font-bold text-ink mt-0.5">${score} <span class="text-xs font-normal text-pencil">/ ${maxMarks}</span></p>
-            <p class="font-mono text-[10px] text-pencil">Neg: âˆ’${negativeMarksLost} (No neg marking)</p>
+            <p class="font-mono text-[10px] text-pencil">Neg: −${negativeMarksLost} (No neg marking)</p>
           </div>
           <div class="p-3.5 bg-paper border border-gridline text-center">
             <p class="font-mono text-[10px] text-pencil uppercase tracking-wider">Accuracy Rate</p>

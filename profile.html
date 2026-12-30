@@ -41,7 +41,7 @@
             <img id="profileAvatarImg" src="" alt="Profile avatar" class="w-16 h-16 rounded-full border-2 border-ink object-cover shrink-0 bg-ink" referrerpolicy="no-referrer" />
             <div class="flex flex-col gap-xs min-w-0">
               <h1 id="profileDisplayName" class="font-display text-headline-md sm:text-headline-lg text-ink truncate">Student</h1>
-              <span id="profileExamTargetLabel" class="font-label text-label-md text-jeeblue uppercase font-semibold">TARGET Â· JEE MAIN</span>
+              <span id="profileExamTargetLabel" class="font-label text-label-md text-jeeblue uppercase font-semibold">TARGET · JEE MAIN</span>
               <span id="profileLevelTitle" class="font-label text-label-md text-pencil">Level 1: First Page</span>
             </div>
           </div>
@@ -93,7 +93,7 @@
         </div>
 
         <div id="studyGoalsSummaryBody" class="space-y-sm">
-          <p class="font-body text-sm text-graphite">Not personalised yet â€” pick your class and target exams so Paper focuses on your goals.</p>
+          <p class="font-body text-sm text-graphite">Not personalised yet — pick your class and target exams so Paper focuses on your goals.</p>
         </div>
 
         <div id="pendingLeagueNotice" class="hidden border-2 border-jeeblue bg-paper p-sm font-label text-xs text-ink"></div>
@@ -172,7 +172,7 @@
 
         <div class="border border-gridline bg-paper p-md space-y-1 text-xs font-body text-graphite">
           <p><strong>How to get a free key:</strong> Visit <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-jeeblue underline">Google AI Studio</a>, create a key dedicated solely to Paper AI, never share it with anyone, and delete it there if it ever leaks.</p>
-          <p><strong>Honest limits &amp; privacy:</strong> Paper AI sets no test-generation limit while you use your own key (a 20 sessions/hour anti-abuse guard protects free hosting). Google's own limits and billing for your key apply. Your key stays in your browser and is passed over HTTPS headers only during active server-side generation/verification calls â€” it is never logged or saved in Firestore (<a href="docs/BYOK.md" target="_blank" class="text-jeeblue underline">details</a>).</p>
+          <p><strong>Honest limits &amp; privacy:</strong> Paper AI sets no test-generation limit while you use your own key (a 20 sessions/hour anti-abuse guard protects free hosting). Google's own limits and billing for your key apply. Your key stays in your browser and is passed over HTTPS headers only during active server-side generation/verification calls — it is never logged or saved in Firestore (<a href="docs/BYOK.md" target="_blank" class="text-jeeblue underline">details</a>).</p>
         </div>
       </section>
 
@@ -541,7 +541,7 @@
     if (!prefsDoc || !prefsDoc.onboardingCompleted) {
       const p = document.createElement("p");
       p.className = "font-body text-sm text-graphite";
-      p.textContent = "Not personalised yet â€” pick your class and target exams so Paper focuses on your goals.";
+      p.textContent = "Not personalised yet — pick your class and target exams so Paper focuses on your goals.";
       bodyEl.appendChild(p);
       if (noticeEl) noticeEl.classList.add("hidden");
       return;
@@ -623,9 +623,9 @@
     const resolvedPref = resolvePersonalisedExams(prefsDoc, userDoc.stats || null);
     const targetExamText =
       prefsDoc?.onboardingCompleted && prefsDoc.goals?.length
-        ? prefsDoc.goals.map((g) => EXAM_GOAL_META[g]?.shortLabel || g).join(" Â· ")
+        ? prefsDoc.goals.map((g) => EXAM_GOAL_META[g]?.shortLabel || g).join(" · ")
         : userDoc.preferredExam || "ALL EXAMS";
-    document.getElementById("profileExamTargetLabel").textContent = `TARGET Â· ${targetExamText}${prefsDoc?.targetYear ? ` ${prefsDoc.targetYear}` : ""}`;
+    document.getElementById("profileExamTargetLabel").textContent = `TARGET · ${targetExamText}${prefsDoc?.targetYear ? ` ${prefsDoc.targetYear}` : ""}`;
 
     const levelInfo = getLevelInfo(gamDoc.xpTotal || 0);
     const quiet = Boolean(gamDoc.quietMode);
@@ -1006,10 +1006,10 @@
       const txt = await navigator.clipboard.readText();
       if (txt) {
         byokKeyInput.value = txt.trim();
-        setByokFeedback("Pasted key â€” click Test & Save to verify it.", "info");
+        setByokFeedback("Pasted key — click Test & Save to verify it.", "info");
       }
     } catch {
-      setByokFeedback("Clipboard permission blocked â€” paste manually into the input box.", "info");
+      setByokFeedback("Clipboard permission blocked — paste manually into the input box.", "info");
     }
   });
 
@@ -1074,7 +1074,7 @@
     }
 
     const restoreByokBtn = setButtonBusy(byokTestSaveBtn, true, UX_STRINGS.common.saving);
-    setByokFeedback("Testing key with Google AI Studioâ€¦", "info");
+    setByokFeedback("Testing key with Google AI Studio…", "info");
     try {
       const res = await apiPost("/api/byok-validate", {}, { extraHeaders: { "X-User-Gemini-Key": rawKey } });
       const models = Array.isArray(res?.models) ? res.models : [];
@@ -1095,7 +1095,7 @@
         `Verified! ${models.length} Gemini model${models.length === 1 ? "" : "s"} available. Recommended: ${chosenModel}.`,
         "success"
       );
-      showToast("Your Gemini key is active â€” unlimited tests enabled!", "success");
+      showToast("Your Gemini key is active — unlimited tests enabled!", "success");
     } catch (err) {
       setByokFeedback(err?.message || "Could not validate that key.", "error");
     } finally {

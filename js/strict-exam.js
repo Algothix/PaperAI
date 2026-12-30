@@ -10,7 +10,11 @@
  * - Clean session-moved / post-submit state restoration & Verification pending banner
  */
 import { renderMascot } from "./mascot.js";
-import { escapeHtml } from "./ui.js";
+import {
+  escapeHtml,
+  showResultProcessingModal,
+  hideResultProcessingModal,
+} from "./ui.js";
 import { UX_STRINGS } from "./ux-strings.js";
 import {
   openAccessibleModal,
@@ -22,6 +26,8 @@ import {
   bindBeforeUnloadGuard,
 } from "./ui-states.js";
 import { createQuestionTimeTracker } from "./timetrack.js";
+import { initChapterPicker } from "./chapter-picker.js";
+import { attachSharePaperButton, checkAndOpenSharedPaper } from "./shared-paper-ui.js";
 import {
   EXAM_MODES,
   EXAM_MODE_META,
@@ -418,6 +424,67 @@ export function createGeneratorStrictBridge({
   let cachedRenderedPaper = null;
   let closeConsentModalFn = null;
   let unbindUnloadGuard = null;
+  let processingModalStartedAt = 0;
+  let processingModalOpen = false;
+  const MIN_RESULT_PROCESSING_MS = 400;
+
+  // Upgrade the generator's chapter/topic selection section in place (CSP-safe, preserves all state/listeners)
+  initChapterPicker({ examKey });
+
+  function setSubmitButtonLocked(locked) {
+    if (!submitBtnEl) return;
+    submitBtnEl.disabled = Boolean(locked);
+    if (locked) {
+      submitBtnEl.setAttribute("aria-busy", "true");
+    } else {
+      submitBtnEl.removeAttribute("aria-busy");
+    }
+  }
+
+  function openResultProcessing(statusText = "Please wait while we check your answers and prepare your scorecard.") {
+    setSubmitButtonLocked(true);
+    examRuntimeUI?.closePalette?.();
+    if (!processingModalOpen) {
+      processingModalStartedAt = Date.now();
+      processingModalOpen = true;
+    }
+    showResultProcessingModal({ statusText });
+  }
+
+  function closeResultProcessingImmediate() {
+    processingModalOpen = false;
+    processingModalStartedAt = 0;
+    hideResultProcessingModal();
+    setSubmitButtonLocked(false);
+  }
+
+  async function waitForMinProcessingDisplay() {
+    if (!processingModalOpen || !processingModalStartedAt) return;
+    const elapsed = Date.now() - processingModalStartedAt;
+    if (elapsed < MIN_RESULT_PROCESSING_MS) {
+      await new Promise((resolve) => setTimeout(resolve, MIN_RESULT_PROCESSING_MS - elapsed));
+    }
+  }
+
+  function revealAndFocusScorecard() {
+    if (!scoreBoxEl) return;
+    scoreBoxEl.classList.remove("hidden");
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scoreBoxEl.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+    const heading = scoreBoxEl.querySelector("h2, h1, [role='heading']");
+    if (heading && typeof heading.focus === "function") {
+      if (!heading.hasAttribute("tabindex")) {
+        heading.setAttribute("tabindex", "-1");
+      }
+      heading.focus({ preventScroll: true });
+    }
+  }
 
   function ensureStatusBannerHost() {
     if (!paperSurfaceEl) return null;
@@ -528,6 +595,7 @@ export function createGeneratorStrictBridge({
     if (retryBtnEl) retryBtnEl.classList.add("hidden"); // One attempt per paper
     if (printBtnEl) printBtnEl.classList.add("hidden"); // Blocked until submitted
     if (submitBtnEl) submitBtnEl.classList.remove("hidden");
+    setSubmitButtonLocked(false);
     updateModeAndFsLabels(modeUsed);
 
     if (paperSurfaceEl && examRes.watermark) {
@@ -548,41 +616,55 @@ export function createGeneratorStrictBridge({
       unbindUnloadGuard = null;
       draftStore.clear();
       cautionModalEl?.classList.add("hidden");
-      const currentTracker = getTimeTracker();
-      const timeRecords = currentTracker ? currentTracker.finalize() : [];
-      setTimeTracker(null);
-      onSetTestFlags({ active: false, submitted: true, paperData: cachedRenderedPaper });
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
-      }
-      if (submitBtnEl) submitBtnEl.classList.add("hidden");
-      if (retryBtnEl) retryBtnEl.classList.add("hidden");
-      if (printBtnEl) printBtnEl.classList.remove("hidden");
-      examRuntimeUI?.updateUrgency(0, false);
-      examRuntimeUI?.closePalette();
+      openResultProcessing("Preparing your scorecard and solutions...");
 
-      await onRenderSubmittedResult({
-        ...serverRes,
-        clientTimeRecords: timeRecords,
-        resumedTimeSeed,
-        paperData: cachedRenderedPaper,
-      });
-
-      if (Array.isArray(serverRes?.solutions) && serverRes.solutions.length > 0 && paperBodyEl) {
-        try {
-          const [{ attachPostSubmitVaultStars }, { auth }, { showToast }] = await Promise.all([
-            import("./vault.js"),
-            import("./firebase-init.js"),
-            import("./ui.js"),
-          ]);
-          await attachPostSubmitVaultStars(paperBodyEl, serverRes.solutions, {
-            exam: examKey,
-            getCurrentUid: () => auth.currentUser?.uid || null,
-            onToast: showToast,
-          });
-        } catch (err) {
-          console.warn("Vault star binding skipped:", err?.message || err);
+      let renderedOk = false;
+      try {
+        const currentTracker = getTimeTracker();
+        const timeRecords = currentTracker ? currentTracker.finalize() : [];
+        setTimeTracker(null);
+        onSetTestFlags({ active: false, submitted: true, paperData: cachedRenderedPaper });
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
         }
+        if (submitBtnEl) submitBtnEl.classList.add("hidden");
+        if (retryBtnEl) retryBtnEl.classList.add("hidden");
+        if (printBtnEl) printBtnEl.classList.remove("hidden");
+        examRuntimeUI?.updateUrgency(0, false);
+        examRuntimeUI?.closePalette();
+
+        await onRenderSubmittedResult({
+          ...serverRes,
+          clientTimeRecords: timeRecords,
+          resumedTimeSeed,
+          paperData: cachedRenderedPaper,
+        });
+        renderedOk = true;
+
+        if (Array.isArray(serverRes?.solutions) && serverRes.solutions.length > 0 && paperBodyEl) {
+          try {
+            const [{ attachPostSubmitVaultStars }, { auth }, { showToast }] = await Promise.all([
+              import("./vault.js"),
+              import("./firebase-init.js"),
+              import("./ui.js"),
+            ]);
+            await attachPostSubmitVaultStars(paperBodyEl, serverRes.solutions, {
+              exam: examKey,
+              getCurrentUid: () => auth.currentUser?.uid || null,
+              onToast: showToast,
+            });
+          } catch (err) {
+            console.warn("Vault star binding skipped:", err?.message || err);
+          }
+        }
+
+        await waitForMinProcessingDisplay();
+      } finally {
+        closeResultProcessingImmediate();
+      }
+
+      if (renderedOk) {
+        revealAndFocusScorecard();
       }
     };
 
@@ -682,11 +764,23 @@ export function createGeneratorStrictBridge({
         });
       },
       onMoved: (movedRes) => {
+        closeResultProcessingImmediate();
         unbindUnloadGuard?.();
         unbindUnloadGuard = null;
         draftStore.clear();
         onSetTestFlags({ active: false, submitted: true });
         showSessionMovedModal(cautionModalEl, movedRes?.message);
+      },
+      onBeforeSubmit: ({ autoReason = "" } = {}) => {
+        cautionModalEl?.classList.add("hidden");
+        const stageMsg =
+          autoReason === "time_expired"
+            ? "Time is up! Submitting your answers and preparing your scorecard."
+            : "Please wait while we check your answers and prepare your scorecard.";
+        openResultProcessing(stageMsg);
+      },
+      onSubmitError: () => {
+        closeResultProcessingImmediate();
       },
       onFinalized: handleFinalized,
     });
@@ -697,7 +791,7 @@ export function createGeneratorStrictBridge({
     outputSectionEl?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function openConsentModal({ sessionId, questionCount, durationSec, meta = {} }) {
+  function openConsentModal({ sessionId, questionCount, durationSec, meta = {}, hideShareButton = false }) {
     pendingMeta = { sessionId, questionCount, durationSec, meta };
     const startBtn = upgradeRulesConsentModal(startModalEl, {
       mode: examMode,
@@ -705,6 +799,9 @@ export function createGeneratorStrictBridge({
       questionCount,
       resumed: false,
     });
+    if (!hideShareButton && sessionId) {
+      attachSharePaperButton(startModalEl, sessionId);
+    }
     closeConsentModalFn = openAccessibleModal(startModalEl, {
       role: "dialog",
       initialFocusSelector: "#strictRulesConsentCheckbox",
@@ -732,6 +829,10 @@ export function createGeneratorStrictBridge({
             deviceId: getOrCreateTabDeviceId(),
             durationSec: pendingMeta.durationSec,
           }, { idempotencyKey: createIdempotencyKey("exstart") });
+          try {
+            const { clearCachedGenerationSession } = await import("./api.js");
+            clearCachedGenerationSession();
+          } catch {}
           closeConsentModalFn?.();
           await launchOrResumeExamSession(examRes, pendingMeta.meta);
         } catch (err) {
@@ -752,6 +853,13 @@ export function createGeneratorStrictBridge({
 
   async function tryResumeOnLoad() {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("paper")) {
+      return checkAndOpenSharedPaper({
+        examKey,
+        formErrorEl,
+        openConsentModal,
+      });
+    }
     const paramSessionId = (params.get("resumeSession") || "").trim();
     const hint = readActiveSessionHint();
     const targetSessionId = paramSessionId || (hint && hint.exam === examKey ? hint.sessionId : "");
@@ -798,6 +906,7 @@ export function createGeneratorStrictBridge({
       }
     },
     destroy: () => {
+      closeResultProcessingImmediate();
       unbindUnloadGuard?.();
       unbindUnloadGuard = null;
       activeCtrl?.destroy();
@@ -827,6 +936,8 @@ export function createStrictExamController({
   onMoved = () => {},
   onFinalized = () => {},
   onViolationStrike = () => {},
+  onBeforeSubmit = null,
+  onSubmitError = null,
   apiPostFn = defaultApiPost,
 } = {}) {
   let destroyed = false;
@@ -1090,9 +1201,13 @@ export function createStrictExamController({
     const eventsToSend = [...offlineQueue, ...pendingEvents];
     pendingEvents = [];
     offlineQueue = [];
+    if (typeof onBeforeSubmit === "function") {
+      onBeforeSubmit({ autoSubmitted, autoReason });
+    }
 
+    let res;
     try {
-      const res = await apiPostFn("/api/exam-submit", {
+      res = await apiPostFn("/api/exam-submit", {
         sessionId,
         deviceId,
         answers: getAnswers() || {},
@@ -1102,15 +1217,18 @@ export function createStrictExamController({
         autoSubmitted,
         autoReason,
       });
-
-      destroy();
-      clearActiveSessionHint(sessionId);
-      onFinalized(res);
-      return res;
     } catch (err) {
       submitting = false;
+      if (typeof onSubmitError === "function") {
+        onSubmitError(err);
+      }
       throw err;
     }
+
+    destroy();
+    clearActiveSessionHint(sessionId);
+    await onFinalized(res);
+    return res;
   }
 
   function destroy() {

@@ -1,5 +1,10 @@
 import crypto from "node:crypto";
 import admin from "firebase-admin";
+import {
+  resolveBankKey,
+  getMarksScheme,
+  buildScopedChapterKey,
+} from "./exam-patterns.js";
 
 const MAX_SEEN_IDS = 500;
 
@@ -54,23 +59,157 @@ export async function appendSeenIds(db, uid, newIds = []) {
 }
 
 /**
- * Query verified questions from questionBank using cheap random sampling (rand >= pivot).
- * Never performs a full-collection scan. Falls back cleanly to [] if composite index is not yet built.
+ * Build a deterministic normalized chapter key for indexed questionBank lookups:
+ * e.g. "jee_main:12:physics:electrostatics" or "jee_advanced:12:physics:electrostatics"
+ * Keeps neet and mhtcet keys cleanly scoped as "neet:..." and "mhtcet:...".
+ */
+export function buildChapterKey(examOrCfg, classStd, subject, topic, paper = null) {
+  if (examOrCfg && typeof examOrCfg === "object") {
+    return buildScopedChapterKey(examOrCfg, classStd, subject, topic);
+  }
+  const bk = resolveBankKey({ exam: examOrCfg, paper });
+  return buildScopedChapterKey(bk, classStd, subject, topic);
+}
+
+/**
+ * Query verified questions from questionBank strictly isolated by bankKey for JEE
+ * (`jee_main` vs `jee_advanced`). Legacy untagged `exam: "jee"` docs lacking `bankKey`
+ * are strictly excluded from `jee_advanced` and `jee_main` fallback queries.
+ * Leaves `neet` and `mhtcet` behavior completely unchanged.
  */
 export async function queryBankQuestions(
   db,
-  { exam, classStd, subjects = [], topics = [], difficulty, limit = 10, excludeIds = [], subjectTotals = null }
+  { exam, paper = null, bankKey = null, classStd, subjects = [], topics = [], difficulty, limit = 10, excludeIds = [], subjectTotals = null }
 ) {
   if (!db || !limit || limit <= 0) return [];
 
+  const resolvedBankKey = resolveBankKey({ exam, paper, bankKey });
+  const isJeeSplit = resolvedBankKey === "jee_main" || resolvedBankKey === "jee_advanced";
+
   const excludeSet = new Set(excludeIds);
+  const subjectSet = new Set(subjects);
+  const topicSet = new Set(topics);
+  const perSubjectUsed = {};
+  const filtered = [];
+  const seenInBatch = new Set();
+
+  const acceptCandidate = (item) => {
+    if (!item || excludeSet.has(item.bankId) || seenInBatch.has(item.bankId)) return false;
+    // Strict JEE Main vs JEE Advanced isolation (reject untagged legacy docs or opposite bank)
+    if (isJeeSplit) {
+      const itemBk = item.bankKey
+        ? String(item.bankKey).toLowerCase()
+        : item.paper === "advanced"
+        ? "jee_advanced"
+        : item.paper === "main"
+        ? "jee_main"
+        : null;
+      if (itemBk !== resolvedBankKey) return false;
+      // Never serve MCQ_MULTIPLE into JEE Main
+      if (resolvedBankKey === "jee_main" && String(item.type || "").toUpperCase() === "MCQ_MULTIPLE") {
+        return false;
+      }
+    }
+    if (subjectSet.size > 0 && !subjectSet.has(item.subject)) return false;
+    if (topicSet.size > 0 && !topicSet.has(item.topic)) return false;
+    if (
+      classStd &&
+      classStd !== "both" &&
+      classStd !== "Both (11th & 12th)" &&
+      item.class &&
+      item.class !== "both" &&
+      item.class !== "Both (11th & 12th)" &&
+      item.class !== classStd
+    ) {
+      return false;
+    }
+    if (difficulty && item.difficulty && item.difficulty.toLowerCase().includes("hard") && difficulty.toLowerCase() === "easy") {
+      return false;
+    }
+    if (subjectTotals && subjectTotals[item.subject] != null) {
+      const used = perSubjectUsed[item.subject] || 0;
+      if (used >= subjectTotals[item.subject]) return false;
+      perSubjectUsed[item.subject] = used + 1;
+    }
+    seenInBatch.add(item.bankId);
+    filtered.push({
+      bankId: item.bankId,
+      ...(isJeeSplit ? { bankKey: resolvedBankKey, paper: resolvedBankKey === "jee_advanced" ? "advanced" : "main" } : {}),
+      subject: item.subject,
+      topic: item.topic,
+      type: item.type || "MCQ_SINGLE",
+      question: item.question,
+      options: item.options || [],
+      correctAnswer: item.correctAnswer,
+      explanation: item.explanation || "",
+      difficulty: item.difficulty || "Moderate",
+      verified: true,
+      fromBank: true,
+    });
+    return true;
+  };
+
+  // 1. Targeted chapter-indexed queries when subjects & topics are specified
+  const targetClasses =
+    !classStd || classStd === "both" || classStd === "Both (11th & 12th)"
+      ? exam === "jee"
+        ? ["11", "12", "both"]
+        : ["Class 11th", "Class 12th", "both"]
+      : [classStd, "both"];
+
+  if (subjects.length > 0 && topics.length > 0 && topics.length <= 12) {
+    const chapterKeys = [];
+    for (const subj of subjects) {
+      for (const topic of topics) {
+        for (const cls of targetClasses) {
+          chapterKeys.push(buildChapterKey({ exam, paper, bankKey: resolvedBankKey }, cls, subj, topic));
+        }
+      }
+    }
+    const perKeyLimit = Math.min(20, Math.max(4, Math.ceil(limit / Math.max(1, subjects.length)) * 2));
+    const uniqueKeys = [...new Set(chapterKeys)].slice(0, 18);
+    try {
+      const pivot = Math.random();
+      const snaps = await Promise.all(
+        uniqueKeys.map(async (ck) => {
+          const runCk = async (op) => {
+            let q = db
+              .collection("questionBank")
+              .where("chapterKey", "==", ck)
+              .where("verified", "==", true);
+            if (isJeeSplit) {
+              q = q.where("bankKey", "==", resolvedBankKey);
+            }
+            q = q.where("rand", op, pivot).orderBy("rand").limit(perKeyLimit);
+            const snap = await q.get();
+            return snap.docs.map((d) => ({ bankId: d.id, ...d.data(), verified: true, fromBank: true }));
+          };
+          let rows = await runCk(">=");
+          if (rows.length < perKeyLimit) rows = rows.concat(await runCk("<"));
+          return rows;
+        })
+      );
+      for (const rows of snaps) {
+        for (const item of rows) {
+          acceptCandidate(item);
+          if (filtered.length >= limit) return filtered;
+        }
+      }
+    } catch (err) {
+      console.warn("questionBank chapterKey index fallback (deploy firestore.indexes.json):", err?.message || err);
+    }
+  }
+
+  if (filtered.length >= limit) return filtered;
+
+  // 2. Fallback window: strictly bankKey-scoped for JEE; existing (exam, verified, rand) for NEET/MHT-CET
   const pivot = Math.random();
   const fetchLimit = Math.min(45, Math.max(limit * 3, 18));
 
   const runWindow = async (operator) => {
     const q = db
       .collection("questionBank")
-      .where("exam", "==", exam)
+      .where(isJeeSplit ? "bankKey" : "exam", "==", isJeeSplit ? resolvedBankKey : exam)
       .where("verified", "==", true)
       .where("rand", operator, pivot)
       .orderBy("rand")
@@ -88,56 +227,12 @@ export async function queryBankQuestions(
       candidates = candidates.concat(wrap);
     }
   } catch (err) {
-    console.warn("questionBank query fallback (check composite index exam+verified+rand):", err?.message || err);
-    return [];
+    console.warn("questionBank query fallback (check composite indexes):", err?.message || err);
+    return filtered;
   }
 
-  const subjectSet = new Set(subjects);
-  const topicSet = new Set(topics);
-  const perSubjectUsed = {};
-
-  const filtered = [];
-  const seenInBatch = new Set();
-
   for (const item of candidates) {
-    if (excludeSet.has(item.bankId) || seenInBatch.has(item.bankId)) continue;
-    if (subjectSet.size > 0 && !subjectSet.has(item.subject)) continue;
-    if (topicSet.size > 0 && !topicSet.has(item.topic)) continue;
-    if (
-      classStd &&
-      classStd !== "both" &&
-      classStd !== "Both (11th & 12th)" &&
-      item.class &&
-      item.class !== "both" &&
-      item.class !== "Both (11th & 12th)" &&
-      item.class !== classStd
-    ) {
-      continue;
-    }
-    if (difficulty && item.difficulty && item.difficulty.toLowerCase().includes("hard") && difficulty.toLowerCase() === "easy") {
-      continue;
-    }
-
-    if (subjectTotals && subjectTotals[item.subject] != null) {
-      const used = perSubjectUsed[item.subject] || 0;
-      if (used >= subjectTotals[item.subject]) continue;
-      perSubjectUsed[item.subject] = used + 1;
-    }
-
-    seenInBatch.add(item.bankId);
-    filtered.push({
-      bankId: item.bankId,
-      subject: item.subject,
-      topic: item.topic,
-      type: item.type || "MCQ_SINGLE",
-      question: item.question,
-      options: item.options || [],
-      correctAnswer: item.correctAnswer,
-      explanation: item.explanation || "",
-      difficulty: item.difficulty || "Moderate",
-      verified: true,
-      fromBank: true,
-    });
+    acceptCandidate(item);
     if (filtered.length >= limit) break;
   }
 
@@ -146,48 +241,94 @@ export async function queryBankQuestions(
 
 /**
  * Write verified questions into questionBank/{hash}, deduplicated by SHA-1 hash.
- * Uses Firestore batched writes to keep write operations minimal.
+ * Stores explicit `bankKey`, `paper`, `marksScheme`, and bankKey-scoped `chapterKey`.
+ * Cross-bank guard: refuses to overwrite a doc owned by the opposite JEE bank (`jee_main` vs `jee_advanced`).
  */
 export async function saveVerifiedQuestions(db, questions, meta = {}) {
   if (!db || !Array.isArray(questions) || questions.length === 0) return [];
 
   const now = Date.now();
+  const defaultBankKey = resolveBankKey(meta);
+  const refs = questions.map((q) => db.collection("questionBank").doc(hashQuestion(q.question)));
+
+  let existingById = new Map();
+  try {
+    const snaps = typeof db.getAll === "function" ? await db.getAll(...refs) : await Promise.all(refs.map((r) => r.get()));
+    for (const s of snaps || []) {
+      if (s?.exists) existingById.set(s.id, s.data() || {});
+    }
+  } catch {
+    existingById = new Map();
+  }
+
   const batch = db.batch();
   const savedIds = [];
 
-  for (const q of questions) {
+  for (let i = 0; i < questions.length; i += 1) {
+    const q = questions[i];
     const hash = hashQuestion(q.question);
-    const ref = db.collection("questionBank").doc(hash);
-    batch.set(
-      ref,
-      {
-        exam: meta.exam || q.exam || "",
-        class: meta.classStd || q.class || "",
-        subject: q.subject || "",
-        topic: q.topic || "",
-        difficulty: q.difficulty || meta.difficulty || "Moderate",
-        type: q.type || "MCQ_SINGLE",
-        question: q.question,
-        options: q.options || [],
-        correctAnswer: q.correctAnswer,
-        explanation: q.explanation || "",
-        verified: true,
-        verifiedAt: now,
-        rand: Math.random(),
-        stats: {
-          served: 0,
-          attempted: 0,
-          correct: 0,
-          avgTimeSec: 0,
-        },
-        createdAt: now,
+    const ref = refs[i];
+    const examVal = meta.exam || q.exam || "";
+    const paperVal =
+      examVal === "jee"
+        ? meta.paper === "advanced" || q.paper === "advanced" || q.bankKey === "jee_advanced"
+          ? "advanced"
+          : "main"
+        : null;
+    const bankKey = resolveBankKey({ exam: examVal, paper: paperVal, bankKey: q.bankKey || meta.bankKey || defaultBankKey });
+    const isJeeSplit = bankKey === "jee_main" || bankKey === "jee_advanced";
+
+    // Cross-bank duplicate guard: never mix JEE Main and JEE Advanced docs under the same SHA-1 hash
+    if (isJeeSplit && existingById.has(hash)) {
+      const existing = existingById.get(hash) || {};
+      const existingBk = existing.bankKey
+        ? String(existing.bankKey).toLowerCase()
+        : existing.paper === "advanced"
+        ? "jee_advanced"
+        : existing.paper === "main"
+        ? "jee_main"
+        : null;
+      if (existingBk && existingBk !== bankKey) {
+        console.warn(`[bank] Cross-bank duplicate skipped: ${hash} already belongs to ${existingBk}, refusing ${bankKey}.`);
+        continue;
+      }
+    }
+
+    const classVal = meta.classStd || q.class || "";
+    const subjectVal = q.subject || "";
+    const topicVal = q.topic || "";
+    const docFields = {
+      exam: examVal,
+      ...(isJeeSplit ? { bankKey, paper: paperVal, marksScheme: getMarksScheme(bankKey) } : {}),
+      class: classVal,
+      subject: subjectVal,
+      topic: topicVal,
+      chapterKey: buildChapterKey({ exam: examVal, paper: paperVal, bankKey }, classVal, subjectVal, topicVal),
+      difficulty: q.difficulty || meta.difficulty || "Moderate",
+      type: q.type || "MCQ_SINGLE",
+      question: q.question,
+      options: q.options || [],
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation || "",
+      verified: true,
+      verifiedAt: now,
+      rand: Math.random(),
+      stats: {
+        served: 0,
+        attempted: 0,
+        correct: 0,
+        avgTimeSec: 0,
       },
-      { merge: true }
-    );
+      createdAt: now,
+    };
+
+    batch.set(ref, docFields, { merge: true });
     savedIds.push(hash);
   }
 
-  await batch.commit();
+  if (savedIds.length > 0) {
+    await batch.commit();
+  }
   return savedIds;
 }
 

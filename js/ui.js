@@ -1994,3 +1994,138 @@ export function clearExamDraft(storageKey) {
     }
   } catch {}
 }
+
+const RESULT_PROCESSING_MODAL_ID = "paperResultProcessingModal";
+let resultProcessingState = null;
+
+/**
+ * Show a non-dismissible, accessible "Processing Your Result" modal while submission/grading runs.
+ * Uses only pre-compiled Tailwind classes + css/paper.css dark mode rules and a solid ink scrim (no backdrop-blur).
+ */
+export function showResultProcessingModal({
+  kicker = "EVALUATING PAPER",
+  title = "Processing Your Result",
+  statusText = "Please wait while we check your answers and prepare your scorecard.",
+  noteText = "Do not close or refresh this tab.",
+} = {}) {
+  if (typeof document === "undefined") {
+    return {
+      update() {},
+      close() {},
+      getElapsedMs: () => 0,
+    };
+  }
+
+  if (resultProcessingState && document.contains(resultProcessingState.overlay)) {
+    updateResultProcessingModal(statusText);
+    return {
+      update: updateResultProcessingModal,
+      close: hideResultProcessingModal,
+      getElapsedMs: () => Date.now() - resultProcessingState.startedAtMs,
+    };
+  }
+
+  document.getElementById(RESULT_PROCESSING_MODAL_ID)?.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = RESULT_PROCESSING_MODAL_ID;
+  overlay.className = "fixed inset-0 z-[70] bg-ink/80 flex items-center justify-center p-lg";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", `${RESULT_PROCESSING_MODAL_ID}Title`);
+  overlay.setAttribute("aria-describedby", `${RESULT_PROCESSING_MODAL_ID}Desc`);
+
+  overlay.innerHTML = `
+    <div id="${RESULT_PROCESSING_MODAL_ID}Card" tabindex="-1" class="bg-paper border-2 border-ink paper-card-shadow max-w-sm w-full p-6 sm:p-8 text-center space-y-4 text-ink">
+      <div class="flex justify-center">
+        <span class="inline-flex items-center gap-2 font-label text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-ink bg-white text-ink">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">hourglass_bottom</span>
+          <span>${escapeHtml(kicker)}</span>
+        </span>
+      </div>
+      <div class="flex items-center justify-center text-ink" aria-hidden="true">
+        <span class="inline-block w-10 h-10 border-4 border-current border-t-transparent rounded-full animate-spin"></span>
+      </div>
+      <div class="space-y-2">
+        <h2 id="${RESULT_PROCESSING_MODAL_ID}Title" class="font-display font-bold text-2xl text-ink">${escapeHtml(title)}</h2>
+        <p id="${RESULT_PROCESSING_MODAL_ID}Desc" aria-live="polite" class="font-body text-sm text-graphite leading-relaxed">${escapeHtml(statusText)}</p>
+      </div>
+      <p class="font-label text-[11px] text-pencil border-t border-gridline pt-3">${escapeHtml(noteText)}</p>
+    </div>`;
+
+  const card = overlay.querySelector(`#${RESULT_PROCESSING_MODAL_ID}Card`);
+  const descEl = overlay.querySelector(`#${RESULT_PROCESSING_MODAL_ID}Desc`);
+
+  const prevBodyOverflow = document.body ? document.body.style.overflow : "";
+  const prevHtmlOverflow = document.documentElement ? document.documentElement.style.overflow : "";
+  if (document.body) document.body.style.overflow = "hidden";
+  if (document.documentElement) document.documentElement.style.overflow = "hidden";
+
+  const onKeyDown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      card?.focus?.({ preventScroll: true });
+    }
+  };
+
+  const onBackdropClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  document.addEventListener("keydown", onKeyDown, true);
+  overlay.addEventListener("click", onBackdropClick);
+  document.body.appendChild(overlay);
+
+  const startedAtMs = Date.now();
+  resultProcessingState = {
+    overlay,
+    descEl,
+    prevBodyOverflow,
+    prevHtmlOverflow,
+    onKeyDown,
+    onBackdropClick,
+    startedAtMs,
+  };
+
+  card?.focus?.({ preventScroll: true });
+
+  return {
+    update: updateResultProcessingModal,
+    close: hideResultProcessingModal,
+    getElapsedMs: () => Date.now() - startedAtMs,
+  };
+}
+
+/**
+ * Update the live status line inside the currently open Result Processing modal.
+ */
+export function updateResultProcessingModal(text) {
+  if (!resultProcessingState?.descEl || typeof text !== "string") return;
+  resultProcessingState.descEl.textContent = text;
+}
+
+/**
+ * Close and remove the Result Processing modal and reliably restore background scroll.
+ */
+export function hideResultProcessingModal() {
+  if (typeof document === "undefined") return;
+  const st = resultProcessingState;
+  resultProcessingState = null;
+
+  if (st) {
+    document.removeEventListener("keydown", st.onKeyDown, true);
+    st.overlay.removeEventListener("click", st.onBackdropClick);
+    if (document.body) document.body.style.overflow = st.prevBodyOverflow;
+    if (document.documentElement) document.documentElement.style.overflow = st.prevHtmlOverflow;
+    st.overlay.remove();
+  } else {
+    const stray = document.getElementById(RESULT_PROCESSING_MODAL_ID);
+    if (stray) stray.remove();
+  }
+}
